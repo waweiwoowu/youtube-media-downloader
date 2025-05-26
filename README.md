@@ -53,7 +53,7 @@ Built with Python, Tkinter, and yt-dlp, this tool allows you to fetch YouTube co
 ## Notes
 
 - This tool does **not** require you to manually export or manage cookies.
-- Downloads are rate-limited to avoid triggering YouTube’s anti-bot protections.
+- Downloads are rate-limited to avoid triggering YouTube's anti-bot protections.
 - All files are saved to your chosen output directory.
 
 ## License
@@ -72,19 +72,32 @@ pydub>=0.25.1
 > **Note:**  
 > You must have `ffmpeg` installed and available in your system PATH for audio conversion to work.
 
----
+## Building a Standalone Windows Executable
 
-## First git commit message
+You can create a single `.exe` file that includes all dependencies (except Chrome, which must be installed on the user's system):
 
-```text
-Initial commit: YouTube Media Downloader
+### Steps
 
-- GUI app for downloading/converting YouTube videos and audio (MP4, MP3, WAV)
-- Uses yt-dlp and Chrome incognito for automatic cookie handling
-- Modern Tkinter interface with progress feedback and error handling
-- Includes rate limiting, filename sanitization, and robust output management
-```
+1. **Download `ffmpeg.exe`**  
+   - Download the Windows binary from [ffmpeg.org](https://ffmpeg.org/download.html) or [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/).
+   - Place `ffmpeg.exe` in the same directory as `youtube_gui.py`.
 
----
+2. **Install PyInstaller**  
+   ```
+   pip install pyinstaller
+   ```
 
-Let me know if you want to customize any part of these files or need further instructions!
+3. **Build the executable (no console window):**  
+   ```
+   pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" youtube_gui.py
+   ```
+   - The `--windowed` flag ensures no console window appears when running the app.
+
+4. **Distribute**  
+   - The output `.exe` will be in the `dist/` directory.
+   - You can send this single `.exe` file to your friend. No Python or ffmpeg installation is required.
+
+### Notes
+
+- The app will automatically find and use the bundled `ffmpeg.exe` for all audio/video processing.
+- Chrome must be installed on the user's system for incognito cookie extraction.

@@ -1,4 +1,19 @@
 import os
+import sys
+
+# Ensure ffmpeg.exe is found by pydub and yt-dlp
+if getattr(sys, 'frozen', False):  # Running as bundled exe
+    ffmpeg_path = os.path.join(sys._MEIPASS, 'ffmpeg.exe')
+    if not os.path.exists(ffmpeg_path):
+        ffmpeg_path = os.path.join(os.path.dirname(sys.executable), 'ffmpeg.exe')
+else:
+    ffmpeg_path = os.path.join(os.path.dirname(__file__), 'ffmpeg.exe')
+
+os.environ["PATH"] = os.path.dirname(ffmpeg_path) + os.pathsep + os.environ["PATH"]
+
+from pydub import AudioSegment
+AudioSegment.converter = ffmpeg_path
+
 import glob
 import threading
 import tkinter as tk
@@ -13,7 +28,7 @@ class YouTubeDownloaderApp:
 
         self.downloader = None
         self.downloaded_mp3 = None
-        self.output_dir = os.path.abspath("./downloads")
+        self.output_dir = os.path.abspath(".")
         os.makedirs(self.output_dir, exist_ok=True)
 
         # --- YouTube URL Entry ---
