@@ -39,10 +39,8 @@ class YouTubeMediaDownloader:
         return str(error)
 
     def _sanitize_title(self, title):
-        """Improved title sanitization."""
-        # Remove emojis and special characters
-        title = re.sub(r'[^\x00-\x7F]+', '', title)
-        # Replace invalid characters
+        """Improved title sanitization that preserves Unicode characters."""
+        # Only replace invalid filesystem characters
         title = re.sub(r'[\\/*?:"<>|]', '_', title)
         # Limit length
         return title[:100]
