@@ -25,6 +25,17 @@ class YouTubeDownloaderApp:
     def __init__(self, root):
         self.root = root
         self.root.title("YouTube Media Downloader")
+        
+        # Set window and taskbar icon
+        try:
+            # Handle PyInstaller bundle path
+            if getattr(sys, 'frozen', False):
+                icon_path = os.path.join(sys._MEIPASS, 'youtube_style_icon.ico')
+            else:
+                icon_path = "youtube_style_icon.ico"
+            self.root.iconbitmap(icon_path)
+        except Exception:
+            pass  # Ignore if icon file not found
 
         self.downloader = None
         self.downloaded_mp3 = None

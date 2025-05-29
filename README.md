@@ -89,7 +89,7 @@ You can create a single `.exe` file that includes all dependencies (except Chrom
 
 3. **Build the executable (no console window):**  
    ```
-   pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" youtube_gui.py
+   pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --add-data "youtube_style_icon.ico;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" youtube_gui.py
    ```
    - The `--windowed` flag ensures no console window appears when running the app.
 

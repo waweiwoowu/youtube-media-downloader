@@ -4,13 +4,14 @@ import re
 import yt_dlp
 from pydub import AudioSegment
 from time import time, sleep
+from urllib.parse import urlparse, parse_qs
 
 class YouTubeMediaDownloader:
     DEFAULT_OUTPUT_DIR = "./downloads"
     MIN_DOWNLOAD_INTERVAL = 30  # seconds between downloads
 
     def __init__(self, url, cookies_from_browser=None, progress_hook=None, use_incognito=False):
-        self.url = url
+        self.url = self._process_playlist_url(url)  # Process playlist URLs
         self.cookies_from_browser = cookies_from_browser
         self.progress_hook = progress_hook
         self.use_incognito = use_incognito
@@ -22,6 +23,20 @@ class YouTubeMediaDownloader:
         self.info = self._extract_info()
         self.safe_title = self._sanitize_title(self.info.get("title", "output"))
         self.available_formats = self._get_available_formats()
+
+    def _process_playlist_url(self, url):
+        """Extract individual video URL from playlist URLs."""
+        try:
+            parsed_url = urlparse(url)
+            if 'youtube.com' in parsed_url.netloc and 'watch' in parsed_url.path:
+                query_params = parse_qs(parsed_url.query)
+                if 'v' in query_params and 'list' in query_params:
+                    # This is a playlist URL, extract just the video ID
+                    video_id = query_params['v'][0]
+                    return f"https://www.youtube.com/watch?v={video_id}"
+            return url
+        except Exception:
+            return url  # Return original URL if parsing fails
 
     def _handle_download_error(self, error):
         """Handle common download errors with user-friendly messages."""
@@ -50,7 +65,7 @@ class YouTubeMediaDownloader:
         try:
             opts = {
                 'quiet': True,
-                'noplaylist': True,
+                'noplaylist': True,  # Force single video extraction
                 'extract_flat': False,
                 'forcejson': True,
                 'simulate': True,
@@ -71,6 +86,7 @@ class YouTubeMediaDownloader:
         """Create yt-dlp instance with options."""
         base_opts = {
             'quiet': True,
+            'noplaylist': True,  # Ensure no playlist processing during download
             **self.ydl_opts_auth,
         }
 
