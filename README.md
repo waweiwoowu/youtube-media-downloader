@@ -18,6 +18,7 @@ Built with Python, Tkinter, and yt-dlp, this tool allows you to fetch YouTube co
 - Python 3.8+
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - [pydub](https://github.com/jiaaro/pydub)
+- [audioop-lts](https://pypi.org/project/audioop-lts/) (required for Python 3.13+)
 - [ffmpeg](https://ffmpeg.org/) (must be installed and in your PATH)
 - Chrome browser (for incognito cookie extraction)
 
@@ -25,30 +26,66 @@ Built with Python, Tkinter, and yt-dlp, this tool allows you to fetch YouTube co
 
 1. **Clone the repository:**
     ```bash
-    git clone https://github.com/yourusername/youtube-media-downloader.git
+    git clone https://github.com/waweiwoowu/youtube-media-downloader
     cd youtube-media-downloader
     ```
 
-2. **Install Python dependencies:**
+2. **Set up virtual environment:**
+    ```bash
+    python -m venv .venv
+    ```
+
+3. **Activate the virtual environment:**
+    - **Windows:**
+      ```bash
+      .venv\Scripts\activate
+      ```
+    - **Linux/macOS:**
+      ```bash
+      source .venv/bin/activate
+      ```
+
+4. **Install Python dependencies:**
     ```bash
     pip install -r requirements.txt
     ```
 
-3. **Install ffmpeg:**
+5. **Install ffmpeg:**
     - Download from [ffmpeg.org](https://ffmpeg.org/download.html) and add to your system PATH.
 
-4. **Ensure Chrome is installed** (used for incognito cookie extraction).
+6. **Ensure Chrome is installed** (used for incognito cookie extraction).
 
 ## Usage
 
-1. Run the GUI:
+### Quick Start (Windows)
+
+1. **Install dependencies:**
+    ```batch
+    install.bat
+    ```
+
+2. **Run the GUI:**
+    ```batch
+    run_gui.bat
+    ```
+
+3. **Paste a YouTube URL**, choose your output folder and formats, then click **Download**.
+
+### Manual Usage
+
+1. **Activate virtual environment:**
+    ```batch
+    .venv\Scripts\activate
+    ```
+
+2. **Run the GUI:**
     ```bash
     python youtube_gui.py
     ```
 
-2. Paste a YouTube URL, choose your output folder and formats, then click **Download** and **Convert**.
+3. Paste a YouTube URL, choose your output folder and formats, then click **Download**.
 
-3. The app will automatically use Chrome incognito mode to fetch fresh cookies for each download.
+The app will automatically use Chrome incognito mode to fetch fresh cookies for each download.
 
 ## Notes
 
@@ -74,30 +111,35 @@ pydub>=0.25.1
 
 ## Building a Standalone Windows Executable
 
-You can create a single `.exe` file that includes all dependencies (except Chrome, which must be installed on the user's system):
+You can create a single `.exe` file that includes all dependencies (except Chrome, which must be installed on the user's system).
 
-### Steps
+### Quick Build (Windows)
 
-1. **Download `ffmpeg.exe`**  
-   - Download the Windows binary from [ffmpeg.org](https://ffmpeg.org/download.html) or [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/).
-   - Place `ffmpeg.exe` in the same directory as `youtube_gui.py`.
+1. **Ensure ffmpeg.exe is in the project directory** (download from [ffmpeg.org](https://ffmpeg.org/download.html) or [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/))
 
-2. **Install PyInstaller**  
-   ```
+2. **Run the build script:**
+    ```batch
+    build.bat
+    ```
+
+3. **Find your executable** in the `dist/` directory.
+
+### Manual Build Steps
+
+1. **Download `ffmpeg.exe`** and place it in the project directory.
+
+2. **Install PyInstaller:**
+   ```batch
    pip install pyinstaller
    ```
 
-3. **Build the executable (no console window):**  
-   ```
+3. **Build the executable:**
+   ```batch
    pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --add-data "youtube_style_icon.ico;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" youtube_gui.py
    ```
-   - The `--windowed` flag ensures no console window appears when running the app.
 
-4. **Distribute**  
-   - The output `.exe` will be in the `dist/` directory.
-   - You can send this single `.exe` file to your friend. No Python or ffmpeg installation is required.
+### Distribution
 
-### Notes
-
-- The app will automatically find and use the bundled `ffmpeg.exe` for all audio/video processing.
+- The output `.exe` will be in the `dist/` directory.
+- Distribute this single file - no Python or ffmpeg installation required for end users.
 - Chrome must be installed on the user's system for incognito cookie extraction.
