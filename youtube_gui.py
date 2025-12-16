@@ -41,6 +41,7 @@ class YouTubeDownloaderApp:
         self.downloaded_mp3 = None
         self.output_dir = os.path.abspath(".")
         self.last_url = ""  # Track last processed URL
+        self.proxy = None  # Proxy setting
         os.makedirs(self.output_dir, exist_ok=True)
 
         # --- YouTube URL Entry ---
@@ -76,16 +77,22 @@ class YouTubeDownloaderApp:
         self.browse_btn = tk.Button(root, text="Browse", command=self.choose_output_folder)
         self.browse_btn.grid(row=3, column=1, sticky="e", padx=5)
 
+        # --- Proxy Settings ---
+        tk.Label(root, text="Proxy (optional):").grid(row=4, column=0, sticky="e")
+        self.proxy_entry = tk.Entry(root, width=60)
+        self.proxy_entry.grid(row=4, column=1, padx=5, pady=5)
+        tk.Label(root, text="(e.g., http://proxy.example.com:8080 or socks5://127.0.0.1:1080)", font=('Arial', 8)).grid(row=5, column=1, sticky="w", padx=5)
+
         # --- Download Button ---
         self.convert_btn = tk.Button(root, text="Download", state="disabled", command=self.convert)
-        self.convert_btn.grid(row=4, column=0, columnspan=2, pady=10)
+        self.convert_btn.grid(row=6, column=0, columnspan=2, pady=10)
         self.convert_btn.config(font=('Arial', 11, 'bold'), width=20)
 
         # --- Progress Bar ---
         self.progress = ttk.Progressbar(root, orient="horizontal", length=400, mode="determinate", style="Horizontal.TProgressbar")
-        self.progress.grid(row=5, column=0, columnspan=3, pady=(5, 10), sticky="ew")
+        self.progress.grid(row=7, column=0, columnspan=3, pady=(5, 10), sticky="ew")
         self.progress_label = tk.Label(root, text="")
-        self.progress_label.grid(row=6, column=0, columnspan=3, pady=(0, 5))
+        self.progress_label.grid(row=8, column=0, columnspan=3, pady=(0, 5))
 
         # Configure progress bar style
         style = ttk.Style()
@@ -120,11 +127,13 @@ class YouTubeDownloaderApp:
     def _fetch_info_thread(self, url):
         """Thread to fetch video information."""
         try:
+            proxy = self.proxy_entry.get().strip() or None
             self.downloader = YouTubeMediaDownloader(
-                url, 
-                cookies_from_browser="chrome",
+                url,
+                cookies_from_browser=None,  # Don't use cookies by default to avoid Chrome database issues
                 use_incognito=True,
-                progress_hook=self.download_progress_hook
+                progress_hook=self.download_progress_hook,
+                proxy=proxy
             )
             self.last_url = url  # Update last processed URL
             title = self.downloader.safe_title
@@ -145,6 +154,7 @@ class YouTubeDownloaderApp:
         state = "normal" if enabled else "disabled"
         self.filename_entry.config(state=state)
         self.output_entry.config(state=state)
+        self.proxy_entry.config(state=state)
         self.browse_btn.config(state=state)
         self.wav_cb.config(state=state)
         self.mp3_cb.config(state=state)
@@ -230,6 +240,7 @@ class YouTubeDownloaderApp:
         """Reset UI components to their initial state after successful conversion."""
         self.filename_entry.delete(0, tk.END)
         self.filename_entry.config(state="disabled")
+        self.proxy_entry.delete(0, tk.END)
         self.var_wav.set(True)
         self.var_mp3.set(False)
         self.var_mp4.set(False)
