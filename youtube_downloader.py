@@ -76,6 +76,7 @@ class YouTubeMediaDownloader:
         self.available_formats = self._get_available_formats()
         self.logger.debug(f"Video title: {self.safe_title}")
         self.logger.debug(f"Available formats: {self.available_formats}")
+        self._log_available_audio_formats()
 
     def _process_playlist_url(self, url):
         """Extract individual video URL from playlist URLs."""
@@ -245,6 +246,34 @@ class YouTubeMediaDownloader:
         except Exception:
             return {'mp4': True, 'mp3': True, 'wav': True}  # Default to all available
 
+    def _log_available_audio_formats(self):
+        """Log available audio formats for debugging 403 / format selection."""
+        try:
+            formats = self.info.get('formats', [])
+            audio_formats = [
+                f for f in formats
+                if f.get('vcodec') == 'none' and f.get('acodec') != 'none'
+            ]
+            if not audio_formats:
+                self.logger.debug("No audio-only formats in extracted info")
+                return
+            self.logger.info(
+                "Available audio formats (id, ext, acodec, protocol): %s",
+                [
+                    (f.get('format_id'), f.get('ext'), f.get('acodec'), f.get('protocol'))
+                    for f in audio_formats
+                ]
+            )
+            for f in audio_formats:
+                has_url = 'url' in f and bool(f.get('url'))
+                self.logger.debug(
+                    "  format_id=%s ext=%s acodec=%s protocol=%s has_url=%s",
+                    f.get('format_id'), f.get('ext'), f.get('acodec'),
+                    f.get('protocol'), has_url
+                )
+        except Exception as e:
+            self.logger.debug("Could not log audio formats: %s", e)
+
     def _get_available_browsers(self):
         """Get list of available browsers on the system."""
         browsers = []
@@ -303,16 +332,28 @@ class YouTubeMediaDownloader:
             self.logger.error(f"All browsers failed. Last error: {str(last_error)}")
             raise last_error
 
+    # Prefer m4a over opus (251) for audio; format 251 often returns 403 on media request
+    AUDIO_FORMAT_PREFER_M4A = "bestaudio[ext=m4a]/bestaudio/best"
+    AUDIO_FORMAT_M4A_ONLY = "bestaudio[ext=m4a]"
+
     def _retry_download_with_alternatives(self, output_dir, filename, format_type):
         """Retry download with alternative strategies for 403 errors."""
         self.logger.info(f"Retrying {format_type} download with alternative strategies")
 
-        strategies = [
+        strategies = []
+        if format_type in ("mp3", "wav"):
+            strategies.append((
+                "m4a_only",
+                lambda: self._download_with_strategy(
+                    output_dir, filename, format_type, audio_format_spec=self.AUDIO_FORMAT_M4A_ONLY
+                ),
+            ))
+        strategies.extend([
             ("no_cookies", lambda: self._download_with_strategy(output_dir, filename, format_type, cookies_from_browser=None)),
             ("different_browser", lambda: self._download_with_strategy(output_dir, filename, format_type, cookies_from_browser="firefox")),
             ("incognito_mode", lambda: self._download_with_strategy(output_dir, filename, format_type, use_incognito=True)),
             ("no_proxy", lambda: self._download_with_strategy(output_dir, filename, format_type, proxy=None)),
-        ]
+        ])
 
         last_error = None
         for strategy_name, strategy_func in strategies:
@@ -331,7 +372,7 @@ class YouTubeMediaDownloader:
             self.logger.error(f"All alternative strategies failed. Last error: {str(last_error)}")
             raise last_error
 
-    def _download_with_strategy(self, output_dir, filename, format_type, cookies_from_browser=None, use_incognito=None, proxy=None):
+    def _download_with_strategy(self, output_dir, filename, format_type, cookies_from_browser=None, use_incognito=None, proxy=None, audio_format_spec=None):
         """Download with specific strategy parameters."""
         # Temporarily modify instance variables
         original_cookies = self.cookies_from_browser
@@ -349,9 +390,9 @@ class YouTubeMediaDownloader:
             self.ydl_opts_auth = self._get_auth_options()
 
             if format_type == "mp3":
-                return self._download_audio_mp3_internal(output_dir, filename)
+                return self._download_audio_mp3_internal(output_dir, filename, format_spec=audio_format_spec)
             elif format_type == "wav":
-                return self._download_audio_wav_internal(output_dir, filename)
+                return self._download_audio_wav_internal(output_dir, filename, format_spec=audio_format_spec)
             elif format_type == "mp4":
                 return self._download_video_mp4_internal(output_dir, filename)
             else:
@@ -363,13 +404,15 @@ class YouTubeMediaDownloader:
             self.proxy = original_proxy
             self.ydl_opts_auth = self._get_auth_options()
 
-    def _download_audio_mp3_internal(self, output_dir, filename):
-        """Internal MP3 download without the wrapper logic."""
+    def _download_audio_mp3_internal(self, output_dir, filename, format_spec=None):
+        """Internal MP3 download without the wrapper logic. Prefer m4a to avoid 403 on opus (251)."""
         filename = filename or self.safe_title
         output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
+        format_str = format_spec or self.AUDIO_FORMAT_PREFER_M4A
+        self.logger.debug("MP3 download using format spec: %s", format_str)
 
         ydl_opts = {
-            'format': 'bestaudio/best',
+            'format': format_str,
             'outtmpl': output_path,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -382,13 +425,15 @@ class YouTubeMediaDownloader:
             ydl.download([self.url])
         return os.path.join(output_dir, f"{filename}.mp3")
 
-    def _download_audio_wav_internal(self, output_dir, filename):
-        """Internal WAV download without the wrapper logic."""
+    def _download_audio_wav_internal(self, output_dir, filename, format_spec=None):
+        """Internal WAV download without the wrapper logic. Prefer m4a to avoid 403 on opus (251)."""
         filename = filename or self.safe_title
         output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
+        format_str = format_spec or self.AUDIO_FORMAT_PREFER_M4A
+        self.logger.debug("WAV download using format spec: %s", format_str)
 
         ydl_opts = {
-            'format': 'bestaudio/best',
+            'format': format_str,
             'outtmpl': output_path,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -442,7 +487,7 @@ class YouTubeMediaDownloader:
         self.logger.debug(f"Output path template: {output_path}")
 
         ydl_opts = {
-            'format': 'bestaudio/best',
+            'format': self.AUDIO_FORMAT_PREFER_M4A,
             'outtmpl': output_path,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -450,7 +495,7 @@ class YouTubeMediaDownloader:
                 'preferredquality': '192',
             }]
         }
-        self.logger.debug(f"MP3 download options: {ydl_opts}")
+        self.logger.debug("MP3 download options: format=%s, outtmpl=...", self.AUDIO_FORMAT_PREFER_M4A)
 
         try:
             self.logger.debug("Creating yt-dlp instance for MP3 download")
@@ -484,7 +529,7 @@ class YouTubeMediaDownloader:
         output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
 
         ydl_opts = {
-            'format': 'bestaudio/best',
+            'format': self.AUDIO_FORMAT_PREFER_M4A,
             'outtmpl': output_path,
             'postprocessors': [{
                 'key': 'FFmpegExtractAudio',
@@ -553,3 +598,17 @@ class YouTubeMediaDownloader:
             return wav_path
         except Exception as e:
             raise Exception(f"Failed to convert MP3 to WAV: {str(e)}")
+
+
+if __name__ == "__main__":
+    """Test extraction only: python youtube_downloader.py <youtube_url>"""
+    import sys
+    if len(sys.argv) < 2:
+        print("Usage: python youtube_downloader.py <youtube_url>")
+        sys.exit(1)
+    url = sys.argv[1].strip()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    print(f"Extracting info for: {url}")
+    d = YouTubeMediaDownloader(url)
+    print(f"Title: {d.safe_title}")
+    print(f"Available formats: {d.available_formats}")
