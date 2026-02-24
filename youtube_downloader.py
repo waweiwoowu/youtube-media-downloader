@@ -1,6 +1,7 @@
 import subprocess
 import os
 import re
+import shutil
 import yt_dlp
 from pydub import AudioSegment
 from time import time, sleep
@@ -115,10 +116,11 @@ class YouTubeMediaDownloader:
     def _extract_info(self):
         """Extract video information with error handling."""
         try:
-            # Use minimal options similar to command line
+            # Use minimal options; js_runtimes required for YouTube (EJS) to avoid 403
             opts = {
                 'noplaylist': True,
                 'extract_flat': False,
+                'js_runtimes': self._get_js_runtimes(),
             }
             self.logger.debug(f"Extracting info with minimal options: {opts}")
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -149,6 +151,33 @@ class YouTubeMediaDownloader:
             'sec-ch-ua-platform': '"Windows"',
         }
 
+    def _get_js_runtimes(self):
+        """Detect JavaScript runtimes for yt-dlp (required for YouTube since ~2025).
+        Returns a dict passed as the js_runtimes option; use path None to use default/PATH.
+        """
+        runtimes = {}
+        # Deno is enabled by default; add with path None so it's used if on PATH
+        runtimes['deno'] = {'path': None}
+        # Node: prefer shutil.which, then common Windows path (normalize to forward slashes)
+        node_path = shutil.which('node')
+        if not node_path and os.name == 'nt':
+            candidates = [
+                os.path.join(os.environ.get('NODE_HOME', ''), 'node.exe'),
+                r'C:\Program Files\nodejs\node.exe',
+                r'C:\Program Files (x86)\nodejs\node.exe',
+            ]
+            for p in candidates:
+                if p and os.path.isfile(p):
+                    node_path = p
+                    break
+        if node_path:
+            runtimes['node'] = {'path': os.path.normpath(node_path).replace('\\', '/')}
+        # Bun optional
+        bun_path = shutil.which('bun')
+        if bun_path:
+            runtimes['bun'] = {'path': os.path.normpath(bun_path).replace('\\', '/')}
+        return runtimes
+
     def _get_auth_options(self):
         """Get authentication options for yt-dlp."""
         base_opts = {
@@ -167,6 +196,7 @@ class YouTubeMediaDownloader:
         """Create yt-dlp instance with options."""
         base_opts = {
             'noplaylist': True,  # Ensure no playlist processing during download
+            'js_runtimes': self._get_js_runtimes(),
         }
 
         if self.progress_hook:
