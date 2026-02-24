@@ -116,11 +116,12 @@ class YouTubeMediaDownloader:
     def _extract_info(self):
         """Extract video information with error handling."""
         try:
-            # Use minimal options; js_runtimes required for YouTube (EJS) to avoid 403
+            # Use minimal options; js_runtimes and http_headers for YouTube
             opts = {
                 'noplaylist': True,
                 'extract_flat': False,
                 'js_runtimes': self._get_js_runtimes(),
+                **self.ydl_opts_auth,
             }
             self.logger.debug(f"Extracting info with minimal options: {opts}")
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -198,6 +199,9 @@ class YouTubeMediaDownloader:
             'noplaylist': True,  # Ensure no playlist processing during download
             'js_runtimes': self._get_js_runtimes(),
         }
+        # Use auth options (http_headers, proxy, cookies) so media download requests
+        # send browser-like headers and avoid 403 from YouTube/Googlevideo
+        base_opts.update(self.ydl_opts_auth)
 
         if self.progress_hook:
             base_opts['progress_hooks'] = [self.progress_hook]
