@@ -335,6 +335,10 @@ class YouTubeMediaDownloader:
     # Prefer m4a over opus (251) for audio; format 251 often returns 403 on media request
     AUDIO_FORMAT_PREFER_M4A = "bestaudio[ext=m4a]/bestaudio/best"
     AUDIO_FORMAT_M4A_ONLY = "bestaudio[ext=m4a]"
+    # Single combined stream (e.g. format 18) often works when DASH audio (140/251) returns 403
+    AUDIO_FALLBACK_COMBINED = "best[height<=720]/best"
+    # Single stream or lower res for video when bestvideo+bestaudio (401+251) returns 403
+    VIDEO_FALLBACK_SINGLE = "best[height<=720]/best"
 
     def _retry_download_with_alternatives(self, output_dir, filename, format_type):
         """Retry download with alternative strategies for 403 errors."""
@@ -354,6 +358,20 @@ class YouTubeMediaDownloader:
             ("incognito_mode", lambda: self._download_with_strategy(output_dir, filename, format_type, use_incognito=True)),
             ("no_proxy", lambda: self._download_with_strategy(output_dir, filename, format_type, proxy=None)),
         ])
+        if format_type in ("mp3", "wav"):
+            strategies.append((
+                "combined_format",
+                lambda: self._download_with_strategy(
+                    output_dir, filename, format_type, audio_format_spec=self.AUDIO_FALLBACK_COMBINED
+                ),
+            ))
+        elif format_type == "mp4":
+            strategies.append((
+                "lower_resolution",
+                lambda: self._download_with_strategy(
+                    output_dir, filename, format_type, video_format_spec=self.VIDEO_FALLBACK_SINGLE
+                ),
+            ))
 
         last_error = None
         for strategy_name, strategy_func in strategies:
@@ -372,7 +390,7 @@ class YouTubeMediaDownloader:
             self.logger.error(f"All alternative strategies failed. Last error: {str(last_error)}")
             raise last_error
 
-    def _download_with_strategy(self, output_dir, filename, format_type, cookies_from_browser=None, use_incognito=None, proxy=None, audio_format_spec=None):
+    def _download_with_strategy(self, output_dir, filename, format_type, cookies_from_browser=None, use_incognito=None, proxy=None, audio_format_spec=None, video_format_spec=None):
         """Download with specific strategy parameters."""
         # Temporarily modify instance variables
         original_cookies = self.cookies_from_browser
@@ -394,7 +412,7 @@ class YouTubeMediaDownloader:
             elif format_type == "wav":
                 return self._download_audio_wav_internal(output_dir, filename, format_spec=audio_format_spec)
             elif format_type == "mp4":
-                return self._download_video_mp4_internal(output_dir, filename)
+                return self._download_video_mp4_internal(output_dir, filename, format_spec=video_format_spec)
             else:
                 raise Exception(f"Unknown format type: {format_type}")
         finally:
@@ -446,13 +464,15 @@ class YouTubeMediaDownloader:
             ydl.download([self.url])
         return os.path.join(output_dir, f"{filename}.wav")
 
-    def _download_video_mp4_internal(self, output_dir, filename):
-        """Internal MP4 download without the wrapper logic."""
+    def _download_video_mp4_internal(self, output_dir, filename, format_spec=None):
+        """Internal MP4 download. Use format_spec for fallback (e.g. single stream) when bestvideo+bestaudio 403s."""
         filename = filename or self.safe_title
         output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
+        format_str = format_spec or "bestvideo+bestaudio/best"
+        self.logger.debug("MP4 download using format spec: %s", format_str)
 
         ydl_opts = {
-            'format': 'bestvideo+bestaudio/best',
+            'format': format_str,
             'outtmpl': output_path,
             'merge_output_format': 'mp4',
             'postprocessors': [{
