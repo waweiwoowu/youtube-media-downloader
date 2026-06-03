@@ -1,4 +1,3 @@
-import subprocess
 import os
 import re
 import shutil
@@ -27,15 +26,15 @@ class YouTubeMediaDownloader:
         'Mozilla/5.0 (iPad; CPU OS 17_1_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1.1 Mobile/15E148 Safari/604.1',
     ]
 
-    def __init__(self, url, cookies_from_browser=None, progress_hook=None, use_incognito=False, proxy=None):
-        # Setup debug logging
-        logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s')
+    def __init__(self, url, cookies_from_browser=None, progress_hook=None, proxy=None):
+        # Library code must not call logging.basicConfig() — that reconfigures the
+        # process-wide root logger. Logging is configured by the entry point
+        # (GUI / CLI); the library only ever grabs a named logger.
         self.logger = logging.getLogger(__name__)
 
         self.url = self._process_playlist_url(url)  # Process playlist URLs
         self.cookies_from_browser = cookies_from_browser
         self.progress_hook = progress_hook
-        self.use_incognito = use_incognito
         self.proxy = proxy
         self.last_download_time = 0
         self.min_download_interval = self.MIN_DOWNLOAD_INTERVAL
@@ -43,7 +42,6 @@ class YouTubeMediaDownloader:
         self.logger.debug(f"Initializing YouTubeMediaDownloader for URL: {self.url}")
         self.logger.debug(f"Using cookies from browser: {self.cookies_from_browser}")
         self.logger.debug(f"Using proxy: {self.proxy}")
-        self.logger.debug(f"Incognito mode: {self.use_incognito}")
 
         # Initialize downloader with fallback browser support
         self.ydl_opts_auth = self._get_auth_options()
@@ -95,7 +93,6 @@ class YouTubeMediaDownloader:
     def _handle_download_error(self, error):
         """Handle common download errors with user-friendly messages."""
         error_messages = {
-            "Video unavailable": "This video is not available in your region or is private.",
             "Sign in to confirm": "YouTube is requesting verification. Please try again in a few minutes.",
             "Rate limit exceeded": "Too many requests. Please wait before trying again.",
             "Private video": "This video is private and cannot be downloaded.",
@@ -187,7 +184,11 @@ class YouTubeMediaDownloader:
         }
 
         if self.cookies_from_browser:
-            base_opts['cookies-from-browser'] = self.cookies_from_browser
+            # yt-dlp's Python API expects a tuple (browser, profile, keyring,
+            # container) under `cookiesfrombrowser`. The CLI-style key with a
+            # bare string is silently ignored by yt-dlp, so cookie auth was a
+            # no-op before this fix.
+            base_opts['cookiesfrombrowser'] = (self.cookies_from_browser, None, None, None)
 
         if self.proxy:
             base_opts['proxy'] = self.proxy
@@ -355,7 +356,6 @@ class YouTubeMediaDownloader:
         strategies.extend([
             ("no_cookies", lambda: self._download_with_strategy(output_dir, filename, format_type, cookies_from_browser=None)),
             ("different_browser", lambda: self._download_with_strategy(output_dir, filename, format_type, cookies_from_browser="firefox")),
-            ("incognito_mode", lambda: self._download_with_strategy(output_dir, filename, format_type, use_incognito=True)),
             ("no_proxy", lambda: self._download_with_strategy(output_dir, filename, format_type, proxy=None)),
         ])
         if format_type in ("mp3", "wav"):
@@ -390,18 +390,15 @@ class YouTubeMediaDownloader:
             self.logger.error(f"All alternative strategies failed. Last error: {str(last_error)}")
             raise last_error
 
-    def _download_with_strategy(self, output_dir, filename, format_type, cookies_from_browser=None, use_incognito=None, proxy=None, audio_format_spec=None, video_format_spec=None):
+    def _download_with_strategy(self, output_dir, filename, format_type, cookies_from_browser=None, proxy=None, audio_format_spec=None, video_format_spec=None):
         """Download with specific strategy parameters."""
         # Temporarily modify instance variables
         original_cookies = self.cookies_from_browser
-        original_incognito = self.use_incognito
         original_proxy = self.proxy
 
         try:
             if cookies_from_browser is not None:
                 self.cookies_from_browser = cookies_from_browser
-            if use_incognito is not None:
-                self.use_incognito = use_incognito
             if proxy is not None:
                 self.proxy = proxy
 
@@ -418,7 +415,6 @@ class YouTubeMediaDownloader:
         finally:
             # Restore original values
             self.cookies_from_browser = original_cookies
-            self.use_incognito = original_incognito
             self.proxy = original_proxy
             self.ydl_opts_auth = self._get_auth_options()
 

@@ -1,5 +1,6 @@
 import os
 import sys
+import logging
 
 # Ensure ffmpeg.exe is found by pydub and yt-dlp
 if getattr(sys, 'frozen', False):  # Running as bundled exe
@@ -14,7 +15,6 @@ os.environ["PATH"] = os.path.dirname(ffmpeg_path) + os.pathsep + os.environ["PAT
 from pydub import AudioSegment
 AudioSegment.converter = ffmpeg_path
 
-import glob
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
@@ -25,7 +25,7 @@ class YouTubeDownloaderApp:
     def __init__(self, root):
         self.root = root
         self.root.title("YouTube Media Downloader")
-        
+
         # Set window and taskbar icon
         try:
             # Handle PyInstaller bundle path
@@ -113,7 +113,7 @@ class YouTubeDownloaderApp:
         if not url:
             self.set_ui_state(False)
             return
-            
+
         # Skip if URL hasn't changed
         if url == self.last_url:
             return
@@ -131,7 +131,6 @@ class YouTubeDownloaderApp:
             self.downloader = YouTubeMediaDownloader(
                 url,
                 cookies_from_browser=None,  # Don't use cookies by default to avoid Chrome database issues
-                use_incognito=True,
                 progress_hook=self.download_progress_hook,
                 proxy=proxy
             )
@@ -224,7 +223,7 @@ class YouTubeDownloaderApp:
                 self.downloaded_mp3 = mp3_path
 
             messagebox.showinfo("Download Complete", "\n".join(results))
-            
+
             # Reset UI state after successful conversion
             self.root.after(0, self._reset_ui_after_conversion)
         except Exception as e:
@@ -273,6 +272,13 @@ class YouTubeDownloaderApp:
 
 
 if __name__ == "__main__":
+    # Configure logging here, at the application entry point — the library no
+    # longer calls basicConfig(). Set YTMD_LOG_LEVEL=DEBUG for verbose 403
+    # diagnostics (format listings, per-strategy retry attempts).
+    logging.basicConfig(
+        level=os.environ.get("YTMD_LOG_LEVEL", "INFO").upper(),
+        format="%(asctime)s - %(levelname)s - %(message)s",
+    )
     root = tk.Tk()
     app = YouTubeDownloaderApp(root)
     root.mainloop()

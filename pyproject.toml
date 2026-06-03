@@ -1,0 +1,46 @@
+# pyproject.toml — Phase 0: dev-tooling configuration only.
+#
+# This file intentionally does NOT yet declare [build-system] / [project]
+# packaging. The repo is still the flat two-module layout
+# (youtube_downloader.py + youtube_gui.py); migrating to an installable
+# `src/ytmd/` package is Phase 1 of
+# .tasks/analysis/20260603_refactor-and-restructure/05_action_plan.md.
+# For now this only configures pytest / ruff / mypy so there is a test +
+# lint gate to refactor against.
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+# Flat layout: let tests import the top-level modules directly.
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "network: tests that hit the real network/YouTube (deselected by default; run with -m network)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# Correctness-focused gate for Phase 0: pycodestyle errors/warnings + pyflakes.
+# Modernization (UP) and import-sorting (I) are deferred — import order in
+# youtube_gui.py is deliberately split around the runtime ffmpeg PATH setup.
+select = ["E", "F", "W"]
+# Long lines (user-agent strings, header dicts) are addressed when those
+# constants move to resilience/clients.yaml in Phase 3.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# youtube_gui.py must mutate PATH and configure pydub BEFORE importing the
+# modules that depend on ffmpeg, so module-level imports legitimately follow
+# executable code. This is revisited when the GUI moves under gui/ in Phase 4.
+"youtube_gui.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.9"
+# Legacy modules are untyped and yt-dlp/pydub ship no stubs; keep mypy lenient
+# until the package split (Phase 1-2) introduces typed modules. Not a CI gate yet.
+ignore_missing_imports = true
+warn_unused_ignores = true
+exclude = ['^\.venv/']
