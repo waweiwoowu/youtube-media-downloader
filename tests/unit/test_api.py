@@ -2,7 +2,7 @@
 
 import inspect
 
-from youtube_downloader import YouTubeMediaDownloader
+from ytmd import YouTubeMediaDownloader
 
 
 def test_use_incognito_removed_from_constructor():

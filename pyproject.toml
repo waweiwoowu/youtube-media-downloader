@@ -1,18 +1,56 @@
-# pyproject.toml — Phase 0: dev-tooling configuration only.
+# pyproject.toml — single source of truth for packaging + dev tooling.
 #
-# This file intentionally does NOT yet declare [build-system] / [project]
-# packaging. The repo is still the flat two-module layout
-# (youtube_downloader.py + youtube_gui.py); migrating to an installable
-# `src/ytmd/` package is Phase 1 of
-# .tasks/analysis/20260603_refactor-and-restructure/05_action_plan.md.
-# For now this only configures pytest / ruff / mypy so there is a test +
-# lint gate to refactor against.
+# Phase 1 of .tasks/analysis/20260603_refactor-and-restructure/05_action_plan.md:
+# the code now lives in the installable `src/ytmd/` package. The god-class split
+# (core/resilience/postprocess) is Phase 2+; this file only packages what exists.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ytmd"
+version = "0.2.0"
+description = "Download and convert YouTube videos/audio (MP4/MP3/WAV) with a Tkinter GUI."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "waweiwoowu" }]
+keywords = ["youtube", "yt-dlp", "downloader", "ffmpeg", "tkinter"]
+dependencies = [
+    # yt-dlp[default] pulls the recommended extras (brotli, certifi, mutagen,
+    # pycryptodomex, requests, urllib3, websockets) that improve extraction /
+    # 403 resilience. yt-dlp-ejs provides the JS runtime used by _get_js_runtimes.
+    "yt-dlp[default]>=2025.12.8",
+    "yt-dlp-ejs>=0.3",
+    "pydub>=0.25.1",
+    "audioop-lts>=0.2; python_version>='3.13'",  # pydub needs audioop, removed from stdlib in 3.13
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-mock>=3",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+build = ["pyinstaller>=6.16"]
+
+[project.scripts]
+ytmd = "ytmd.cli:main"            # `ytmd <url>` — extract-only for now (full CLI is Phase 4.2)
+
+[project.gui-scripts]
+ytmd-gui = "ytmd.gui:main"        # windowed launcher
+
+[project.urls]
+Repository = "https://github.com/waweiwoowu/youtube-media-downloader"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ytmd"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-# Flat layout: let tests import the top-level modules directly.
-pythonpath = ["."]
 addopts = "-ra"
 markers = [
     "network: tests that hit the real network/YouTube (deselected by default; run with -m network)",
@@ -21,26 +59,26 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py39"
+src = ["src", "tests"]
 
 [tool.ruff.lint]
-# Correctness-focused gate for Phase 0: pycodestyle errors/warnings + pyflakes.
+# Correctness-focused gate: pycodestyle errors/warnings + pyflakes.
 # Modernization (UP) and import-sorting (I) are deferred — import order in
-# youtube_gui.py is deliberately split around the runtime ffmpeg PATH setup.
+# src/ytmd/gui.py is deliberately split around the runtime ffmpeg PATH setup.
 select = ["E", "F", "W"]
 # Long lines (user-agent strings, header dicts) are addressed when those
 # constants move to resilience/clients.yaml in Phase 3.
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# youtube_gui.py must mutate PATH and configure pydub BEFORE importing the
-# modules that depend on ffmpeg, so module-level imports legitimately follow
-# executable code. This is revisited when the GUI moves under gui/ in Phase 4.
-"youtube_gui.py" = ["E402"]
+# gui.py must mutate PATH and configure pydub BEFORE importing the modules that
+# depend on ffmpeg, so module-level imports legitimately follow executable code.
+"src/ytmd/gui.py" = ["E402"]
 
 [tool.mypy]
 python_version = "3.9"
 # Legacy modules are untyped and yt-dlp/pydub ship no stubs; keep mypy lenient
-# until the package split (Phase 1-2) introduces typed modules. Not a CI gate yet.
+# until typed modules arrive in Phase 2. Not a CI gate yet.
 ignore_missing_imports = true
 warn_unused_ignores = true
 exclude = ['^\.venv/']

@@ -38,7 +38,7 @@ if errorlevel 1 (
 
 echo.
 echo Installing Python dependencies...
-pip install -r requirements.txt
+pip install -e .[dev]
 
 if errorlevel 1 (
     echo Error: Failed to install dependencies.

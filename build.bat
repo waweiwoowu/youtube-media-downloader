@@ -37,13 +37,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM Install PyInstaller if not already installed
+REM Install the package (editable) plus the build extra (PyInstaller)
 echo.
-echo Checking/Installing PyInstaller...
-pip install pyinstaller
+echo Checking/Installing build dependencies...
+pip install -e .[build]
 
 if errorlevel 1 (
-    echo Error: Failed to install PyInstaller.
+    echo Error: Failed to install build dependencies.
     pause
     exit /b 1
 )
@@ -61,7 +61,7 @@ echo Building standalone executable...
 echo This may take a few minutes...
 echo.
 
-pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --add-data "youtube_style_icon.ico;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" youtube_gui.py
+pyinstaller --onefile --windowed --paths src --add-binary "ffmpeg.exe;." --add-data "youtube_style_icon.ico;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" scripts\launch_gui.py
 
 if errorlevel 1 (
     echo Error: Build failed.

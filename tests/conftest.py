@@ -8,7 +8,7 @@ exposes just enough attributes to exercise the offline helpers.
 
 import pytest
 
-from youtube_downloader import YouTubeMediaDownloader
+from ytmd import YouTubeMediaDownloader
 
 
 @pytest.fixture

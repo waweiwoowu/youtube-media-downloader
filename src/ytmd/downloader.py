@@ -614,17 +614,3 @@ class YouTubeMediaDownloader:
             return wav_path
         except Exception as e:
             raise Exception(f"Failed to convert MP3 to WAV: {str(e)}")
-
-
-if __name__ == "__main__":
-    """Test extraction only: python youtube_downloader.py <youtube_url>"""
-    import sys
-    if len(sys.argv) < 2:
-        print("Usage: python youtube_downloader.py <youtube_url>")
-        sys.exit(1)
-    url = sys.argv[1].strip()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
-    print(f"Extracting info for: {url}")
-    d = YouTubeMediaDownloader(url)
-    print(f"Title: {d.safe_title}")
-    print(f"Available formats: {d.available_formats}")

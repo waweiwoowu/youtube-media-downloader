@@ -16,7 +16,12 @@
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -c \"import youtube_gui; print\\('youtube_gui import OK; downloader class:', youtube_gui.YouTubeMediaDownloader.__name__\\)\")",
       "Bash(cd \"c:/Users/admin/.claude/projects/c--Users-admin-repo-youtube-media-downloader/memory\")",
       "Bash(ls -la)",
-      "Bash(cat MEMORY.md)"
+      "Bash(cat MEMORY.md)",
+      "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m pip install -e \".[dev]\" 2>&1)",
+      "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m pip install -r requirements.lock --quiet 2>&1)",
+      "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -c \"import yt_dlp, ytmd; print\\('yt-dlp', yt_dlp.version.__version__\\); print\\('ytmd', ytmd.__version__\\)\")",
+      "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -c \"from ytmd._ffmpeg import locate_ffmpeg; print\\(locate_ffmpeg\\(\\)\\)\")",
+      "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m ruff check . 2>&1)"
     ],
     "additionalDirectories": [
       "c:\\Users\\admin\\.claude\\projects\\c--Users-admin-repo-youtube-media-downloader\\memory"

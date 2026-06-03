@@ -2,15 +2,14 @@ import os
 import sys
 import logging
 
-# Ensure ffmpeg.exe is found by pydub and yt-dlp
-if getattr(sys, 'frozen', False):  # Running as bundled exe
-    ffmpeg_path = os.path.join(sys._MEIPASS, 'ffmpeg.exe')
-    if not os.path.exists(ffmpeg_path):
-        ffmpeg_path = os.path.join(os.path.dirname(sys.executable), 'ffmpeg.exe')
-else:
-    ffmpeg_path = os.path.join(os.path.dirname(__file__), 'ffmpeg.exe')
+from ytmd._ffmpeg import locate_ffmpeg
 
-os.environ["PATH"] = os.path.dirname(ffmpeg_path) + os.pathsep + os.environ["PATH"]
+# Ensure ffmpeg is found by pydub and yt-dlp (both shell out to it). Resolve the
+# binary once and prepend its directory to PATH *before* importing pydub.
+ffmpeg_path = locate_ffmpeg()
+_ffmpeg_dir = os.path.dirname(ffmpeg_path)
+if _ffmpeg_dir:
+    os.environ["PATH"] = _ffmpeg_dir + os.pathsep + os.environ["PATH"]
 
 from pydub import AudioSegment
 AudioSegment.converter = ffmpeg_path
@@ -19,7 +18,7 @@ import threading
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 
-from youtube_downloader import YouTubeMediaDownloader
+from ytmd.downloader import YouTubeMediaDownloader
 
 class YouTubeDownloaderApp:
     def __init__(self, root):
@@ -271,14 +270,21 @@ class YouTubeDownloaderApp:
             self.root.after(0, self.progress_label.config, {'text': 'Processing...'})
 
 
-if __name__ == "__main__":
-    # Configure logging here, at the application entry point — the library no
-    # longer calls basicConfig(). Set YTMD_LOG_LEVEL=DEBUG for verbose 403
-    # diagnostics (format listings, per-strategy retry attempts).
+def main():
+    """Entry point for the ``ytmd-gui`` console script and ``python -m ytmd.gui``."""
+    # Configure logging at the application entry point — the library no longer
+    # calls basicConfig(). Set YTMD_LOG_LEVEL=DEBUG for verbose 403 diagnostics
+    # (format listings, per-strategy retry attempts).
     logging.basicConfig(
         level=os.environ.get("YTMD_LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s - %(levelname)s - %(message)s",
     )
     root = tk.Tk()
-    app = YouTubeDownloaderApp(root)
+    # The app instance stays alive via Tk's callback registry (bound methods are
+    # registered as widget commands), so no local reference is needed.
+    YouTubeDownloaderApp(root)
     root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
