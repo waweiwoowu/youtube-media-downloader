@@ -1,10 +1,11 @@
 """Shared pytest fixtures.
 
-The core class does network I/O in ``__init__`` (it extracts video info on
-construction), so its pure helper methods can't be reached by building a normal
-instance. ``bare`` constructs one with ``__new__`` to bypass ``__init__`` and
-exposes just enough attributes to exercise the offline helpers.
+The downloader's ``__init__`` no longer does network I/O, but it still wires up
+several attributes. ``bare`` constructs an instance with ``__new__`` to bypass
+``__init__`` and sets just enough state to exercise individual methods offline.
 """
+
+import logging
 
 import pytest
 
@@ -13,8 +14,11 @@ from ytmd import YouTubeMediaDownloader
 
 @pytest.fixture
 def bare():
-    """A ``YouTubeMediaDownloader`` with the network-doing ``__init__`` bypassed."""
+    """A ``YouTubeMediaDownloader`` with ``__init__`` bypassed, wired for offline unit tests."""
     d = YouTubeMediaDownloader.__new__(YouTubeMediaDownloader)
+    d.logger = logging.getLogger("ytmd.test")
+    d.url = "https://www.youtube.com/watch?v=test"
     d.cookies_from_browser = None
     d.proxy = None
+    d.progress_hook = None
     return d

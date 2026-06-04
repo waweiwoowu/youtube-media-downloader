@@ -1,11 +1,12 @@
-"""Characterization tests for ``_handle_download_error`` (current behavior).
+"""Tests for errors.friendly_message / is_forbidden (was _handle_download_error + the 403 string check).
 
-These also pin the fix for the duplicate ``"Video unavailable"`` dict key: the
-value that currently wins (``"...not available for download."``) is the one kept
-after the redundant entry is removed, so behavior is unchanged.
+Also pins the duplicate-"Video unavailable"-key fix: the value that wins is the
+one kept after the redundant entry was removed in Phase 0.
 """
 
 import pytest
+
+from ytmd.errors import friendly_message, is_forbidden
 
 
 @pytest.mark.parametrize(
@@ -33,11 +34,23 @@ import pytest
         ),
     ],
 )
-def test_known_errors_mapped_to_friendly_message(bare, err, expected):
-    assert bare._handle_download_error(Exception(err)) == expected
+def test_known_errors_mapped_to_friendly_message(err, expected):
+    assert friendly_message(Exception(err)) == expected
 
 
-def test_unknown_error_returned_verbatim(bare):
-    assert bare._handle_download_error(Exception("a totally novel failure")) == (
-        "a totally novel failure"
-    )
+def test_unknown_error_returned_verbatim():
+    assert friendly_message(Exception("a totally novel failure")) == "a totally novel failure"
+
+
+@pytest.mark.parametrize(
+    "err,forbidden",
+    [
+        ("HTTP Error 403: Forbidden", True),
+        ("urllib.error.HTTPError 403", True),
+        ("Access Forbidden by server", True),
+        ("Private video", False),
+        ("some other error", False),
+    ],
+)
+def test_is_forbidden_detects_403(err, forbidden):
+    assert is_forbidden(Exception(err)) is forbidden

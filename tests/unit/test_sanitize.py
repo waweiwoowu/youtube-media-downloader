@@ -1,6 +1,8 @@
-"""Characterization tests for ``_sanitize_title`` (current behavior)."""
+"""Tests for core.sanitize.sanitize_title (was YouTubeMediaDownloader._sanitize_title)."""
 
 import pytest
+
+from ytmd.core.sanitize import sanitize_title
 
 
 @pytest.mark.parametrize(
@@ -10,14 +12,14 @@ import pytest
         ("clean title", "clean title"),                  # untouched
     ],
 )
-def test_illegal_filesystem_chars_replaced_with_underscore(bare, raw, expected):
-    assert bare._sanitize_title(raw) == expected
+def test_illegal_filesystem_chars_replaced_with_underscore(raw, expected):
+    assert sanitize_title(raw) == expected
 
 
-def test_unicode_is_preserved(bare):
+def test_unicode_is_preserved():
     title = "日本語タイトル 🎵 café"
-    assert bare._sanitize_title(title) == title
+    assert sanitize_title(title) == title
 
 
-def test_title_length_capped_at_100(bare):
-    assert len(bare._sanitize_title("x" * 250)) == 100
+def test_title_length_capped_at_100():
+    assert len(sanitize_title("x" * 250)) == 100

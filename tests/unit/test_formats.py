@@ -1,25 +1,40 @@
-"""Characterization tests for ``_get_available_formats`` (current behavior)."""
+"""Tests for core.formats: get_available_formats + the FormatProfile table."""
+
+from ytmd.core.formats import (
+    MP3_PROFILE,
+    MP4_PROFILE,
+    PROFILES,
+    WAV_PROFILE,
+    get_available_formats,
+)
 
 
-def test_progressive_stream_enables_all_formats(bare):
-    bare.info = {"formats": [{"vcodec": "avc1", "acodec": "mp4a"}]}
-    assert bare._get_available_formats() == {"mp4": True, "mp3": True, "wav": True}
+def test_progressive_stream_enables_all_formats():
+    info = {"formats": [{"vcodec": "avc1", "acodec": "mp4a"}]}
+    assert get_available_formats(info) == {"mp4": True, "mp3": True, "wav": True}
 
 
-def test_audio_only_disables_mp4_but_enables_audio(bare):
-    bare.info = {"formats": [{"vcodec": "none", "acodec": "mp4a"}]}
-    available = bare._get_available_formats()
+def test_audio_only_disables_mp4_but_enables_audio():
+    info = {"formats": [{"vcodec": "none", "acodec": "mp4a"}]}
+    available = get_available_formats(info)
     assert available["mp4"] is False
     assert available["mp3"] is True
     assert available["wav"] is True
 
 
-def test_empty_info_disables_everything(bare):
-    bare.info = {}
-    assert bare._get_available_formats() == {"mp4": False, "mp3": False, "wav": False}
+def test_empty_info_disables_everything():
+    assert get_available_formats({}) == {"mp4": False, "mp3": False, "wav": False}
 
 
-def test_broken_info_falls_back_to_all_available(bare):
-    # self.info is None -> None.get(...) raises -> except branch defaults to all True.
-    bare.info = None
-    assert bare._get_available_formats() == {"mp4": True, "mp3": True, "wav": True}
+def test_broken_info_falls_back_to_all_available():
+    # info is None -> None.get(...) raises -> except branch defaults to all True.
+    assert get_available_formats(None) == {"mp4": True, "mp3": True, "wav": True}
+
+
+def test_profiles_carry_the_expected_selectors_and_postprocessing():
+    assert MP3_PROFILE.key == "mp3" and MP3_PROFILE.ext == "mp3"
+    assert MP3_PROFILE.postprocessors[0]["preferredcodec"] == "mp3"
+    assert WAV_PROFILE.postprocessors[0]["preferredcodec"] == "wav"
+    assert MP4_PROFILE.merge_output_format == "mp4"
+    assert MP4_PROFILE.postprocessor_args[:2] == ["-c:v", "copy"]
+    assert PROFILES == {"mp3": MP3_PROFILE, "wav": WAV_PROFILE, "mp4": MP4_PROFILE}

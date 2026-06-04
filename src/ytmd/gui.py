@@ -2,7 +2,7 @@ import os
 import sys
 import logging
 
-from ytmd._ffmpeg import locate_ffmpeg
+from ytmd.postprocess.ffmpeg import locate_ffmpeg
 
 # Ensure ffmpeg is found by pydub and yt-dlp (both shell out to it). Resolve the
 # binary once and prepend its directory to PATH *before* importing pydub.
@@ -133,6 +133,9 @@ class YouTubeDownloaderApp:
                 progress_hook=self.download_progress_hook,
                 proxy=proxy
             )
+            # Extraction is lazy now; fetch explicitly so a failure surfaces here
+            # (and leaves last_url unchanged so the same URL can be retried).
+            self.downloader.probe()
             self.last_url = url  # Update last processed URL
             title = self.downloader.safe_title
             self.filename_entry.config(state="normal")

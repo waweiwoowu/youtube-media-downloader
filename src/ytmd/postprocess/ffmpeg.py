@@ -1,9 +1,8 @@
 """Locate the ffmpeg binary.
 
-Interim home for ffmpeg discovery. Phase 2.5 of the refactor plan folds this
-into ``postprocess/ffmpeg.py``; for now it exists so the GUI keeps finding
-ffmpeg after the move into the ``ytmd`` package (``__file__`` no longer points
-at the repo root, and ``ffmpeg.exe`` is no longer committed to the repo).
+yt-dlp and pydub both shell out to ffmpeg. ``ffmpeg.exe`` is not committed to the
+repo (see .gitignore); this resolves it for both the developer checkout and the
+PyInstaller bundle.
 """
 
 import os
@@ -35,8 +34,10 @@ def locate_ffmpeg() -> str:
     if found:
         return os.path.abspath(found)
 
-    # 3. A copy at the repo root (developer checkout). src/ytmd/_ffmpeg.py -> root.
-    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    # 3. A copy at the repo root (developer checkout). src/ytmd/postprocess/ffmpeg.py -> root.
+    repo_root = os.path.dirname(
+        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    )
     candidate = os.path.join(repo_root, exe)
     if os.path.exists(candidate):
         return candidate

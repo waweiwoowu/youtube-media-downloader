@@ -1,6 +1,8 @@
-"""Characterization tests for ``_process_playlist_url`` (current behavior)."""
+"""Tests for core.url.process_playlist_url (was YouTubeMediaDownloader._process_playlist_url)."""
 
 import pytest
+
+from ytmd.core.url import process_playlist_url
 
 
 @pytest.mark.parametrize(
@@ -16,8 +18,8 @@ import pytest
         ),
     ],
 )
-def test_playlist_watch_url_is_stripped_to_video(bare, url, expected):
-    assert bare._process_playlist_url(url) == expected
+def test_playlist_watch_url_is_stripped_to_video(url, expected):
+    assert process_playlist_url(url) == expected
 
 
 @pytest.mark.parametrize(
@@ -29,5 +31,5 @@ def test_playlist_watch_url_is_stripped_to_video(bare, url, expected):
         "not a url",                                    # unparseable
     ],
 )
-def test_non_playlist_urls_pass_through_unchanged(bare, url):
-    assert bare._process_playlist_url(url) == url
+def test_non_playlist_urls_pass_through_unchanged(url):
+    assert process_playlist_url(url) == url
