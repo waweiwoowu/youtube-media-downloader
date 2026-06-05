@@ -71,11 +71,6 @@ select = ["E", "F", "W"]
 # constants move to resilience/clients.yaml in Phase 3.
 ignore = ["E501"]
 
-[tool.ruff.lint.per-file-ignores]
-# gui.py must mutate PATH and configure pydub BEFORE importing the modules that
-# depend on ffmpeg, so module-level imports legitimately follow executable code.
-"src/ytmd/gui.py" = ["E402"]
-
 [tool.mypy]
 python_version = "3.9"
 # Legacy modules are untyped and yt-dlp/pydub ship no stubs; keep mypy lenient

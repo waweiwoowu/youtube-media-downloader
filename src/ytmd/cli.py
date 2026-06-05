@@ -1,44 +1,92 @@
-"""Command-line entry point.
+"""Command-line interface.
 
-Two things today:
-  ``ytmd <url>``         extract-only smoke (title + available formats; downloads
-                         go through the GUI). A full download CLI is Phase 4.2.
-  ``ytmd --update-engine``  update yt-dlp (the #1 fix for YouTube 403s).
+    ytmd <url>                       extract-only: print title + available formats
+    ytmd <url> --mp3 --wav --mp4     download the selected formats
+    ytmd <url> --mp3 -o DIR --name N  to a directory / filename
+    ytmd --update-engine             update yt-dlp (the #1 fix for YouTube 403s)
+
+Downloads go through the same DownloadController the GUI uses.
 """
 
+import argparse
 import logging
 import os
 import sys
 
-from ytmd.downloader import YouTubeMediaDownloader
+from ytmd.controller import DownloadController
+from ytmd.postprocess.ffmpeg import configure_ffmpeg
 from ytmd.resilience.engine import update_engine
+
+
+def _build_parser():
+    parser = argparse.ArgumentParser(
+        prog="ytmd",
+        description="Download and convert YouTube media (MP4/MP3/WAV).",
+    )
+    parser.add_argument("url", nargs="?", help="YouTube URL")
+    parser.add_argument("--mp3", action="store_true", help="download audio as MP3")
+    parser.add_argument("--wav", action="store_true", help="download audio as WAV")
+    parser.add_argument("--mp4", action="store_true", help="download video as MP4")
+    parser.add_argument(
+        "-o", "--output-dir", default="./downloads", help="output directory (default: ./downloads)"
+    )
+    parser.add_argument(
+        "--name", default=None, help="output filename without extension (default: video title)"
+    )
+    parser.add_argument("--proxy", default=None, help="proxy URL, e.g. socks5://127.0.0.1:1080")
+    parser.add_argument(
+        "--update-engine",
+        action="store_true",
+        help="update yt-dlp (fixes most 403s) and exit",
+    )
+    return parser
+
+
+def _cli_progress(d):
+    status = d.get("status")
+    if status == "downloading":
+        total = d.get("total_bytes") or d.get("total_bytes_estimate")
+        if total:
+            percent = d.get("downloaded_bytes", 0) / total * 100
+            print(f"\rDownloading: {percent:5.1f}%", end="", flush=True)
+    elif status == "finished":
+        print("\rDownload finished; post-processing...")
 
 
 def main(argv=None):
     """Run the CLI. Returns a process exit code."""
-    argv = list(sys.argv[1:] if argv is None else argv)
+    parser = _build_parser()
+    args = parser.parse_args(argv)
 
-    if argv and argv[0] in ("--update-engine", "-U"):
+    if args.update_engine:
         ok, message = update_engine()
         print(message)
         return 0 if ok else 1
 
-    if not argv:
-        print("Usage: ytmd <youtube_url>")
-        print("       ytmd --update-engine")
-        print("  (extract-only: prints title + available formats; downloads via ytmd-gui)")
+    if not args.url:
+        parser.print_help()
         return 1
 
     logging.basicConfig(
         level=os.environ.get("YTMD_LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s - %(levelname)s - %(message)s",
     )
+    configure_ffmpeg()
 
-    url = argv[0].strip()
-    print(f"Extracting info for: {url}")
-    downloader = YouTubeMediaDownloader(url)
-    print(f"Title: {downloader.safe_title}")
-    print(f"Available formats: {downloader.available_formats}")
+    controller = DownloadController(progress_hook=_cli_progress)
+    print(f"Extracting info for: {args.url}")
+    title = controller.fetch_info(args.url, proxy=args.proxy)
+    print(f"Title: {title}")
+
+    formats = [name for name, on in (("mp3", args.mp3), ("wav", args.wav), ("mp4", args.mp4)) if on]
+    if not formats:
+        print(f"Available formats: {controller.downloader.available_formats}")
+        print("(no format selected — pass --mp3/--wav/--mp4 to download)")
+        return 0
+
+    results, _ = controller.run_downloads(args.output_dir, args.name, formats)
+    for line in results:
+        print(line)
     return 0
 
 

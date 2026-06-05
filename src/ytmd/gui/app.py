@@ -1,24 +1,17 @@
+"""The Tkinter view. Widgets + UI state only; all orchestration, threading, and
+core calls go through :class:`ytmd.controller.DownloadController`."""
+
+import logging
 import os
 import sys
-import logging
-
-from ytmd.postprocess.ffmpeg import locate_ffmpeg
-
-# Ensure ffmpeg is found by pydub and yt-dlp (both shell out to it). Resolve the
-# binary once and prepend its directory to PATH *before* importing pydub.
-ffmpeg_path = locate_ffmpeg()
-_ffmpeg_dir = os.path.dirname(ffmpeg_path)
-if _ffmpeg_dir:
-    os.environ["PATH"] = _ffmpeg_dir + os.pathsep + os.environ["PATH"]
-
-from pydub import AudioSegment
-AudioSegment.converter = ffmpeg_path
-
 import threading
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import filedialog, messagebox, ttk
 
-from ytmd.downloader import YouTubeMediaDownloader
+from ytmd.controller import DownloadController
+from ytmd.postprocess.ffmpeg import configure_ffmpeg
+from ytmd.resilience.engine import update_engine
+
 
 class YouTubeDownloaderApp:
     def __init__(self, root):
@@ -27,7 +20,6 @@ class YouTubeDownloaderApp:
 
         # Set window and taskbar icon
         try:
-            # Handle PyInstaller bundle path
             if getattr(sys, 'frozen', False):
                 icon_path = os.path.join(sys._MEIPASS, 'youtube_style_icon.ico')
             else:
@@ -36,11 +28,11 @@ class YouTubeDownloaderApp:
         except Exception:
             pass  # Ignore if icon file not found
 
-        self.downloader = None
+        # One controller for the session; each fetch swaps in a fresh downloader.
+        self.controller = DownloadController(progress_hook=self.download_progress_hook)
         self.downloaded_mp3 = None
         self.output_dir = os.path.abspath(".")
         self.last_url = ""  # Track last processed URL
-        self.proxy = None  # Proxy setting
         os.makedirs(self.output_dir, exist_ok=True)
 
         # --- Menu bar: the #1 fix for YouTube 403s is updating yt-dlp ---
@@ -107,56 +99,49 @@ class YouTubeDownloaderApp:
         self.set_ui_state(False)
         self._url_change_timer = None
 
+    # --- fetch info ------------------------------------------------------
+
     def _on_url_change(self, event=None):
         """Handle URL changes with debouncing."""
         if self._url_change_timer:
             self.root.after_cancel(self._url_change_timer)
-        self._url_change_timer = self.root.after(1000, self._fetch_video_info)  # Wait 1 second after typing stops
+        self._url_change_timer = self.root.after(1000, self._fetch_video_info)  # 1s after typing stops
 
     def _fetch_video_info(self):
-        """Fetch video information when URL changes."""
+        """Fetch video information when the URL changes (off the UI thread)."""
         url = self.url_entry.get().strip()
         if not url:
             self.set_ui_state(False)
             return
-
-        # Skip if URL hasn't changed
-        if url == self.last_url:
+        if url == self.last_url:  # Skip if URL hasn't changed
             return
 
+        proxy = self.proxy_entry.get().strip() or None
         self.progress["value"] = 0
         self.progress.config(mode="determinate")
         self.progress_label.config(text="Fetching video information...")
         self.set_ui_state(False)
-        threading.Thread(target=self._fetch_info_thread, args=(url,), daemon=True).start()
+        self.controller.fetch_info_async(
+            url,
+            proxy,
+            on_success=lambda title: self.root.after(0, self._on_fetch_success, url, title),
+            on_error=lambda error: self.root.after(0, self._on_fetch_error, error),
+        )
 
-    def _fetch_info_thread(self, url):
-        """Thread to fetch video information."""
-        try:
-            proxy = self.proxy_entry.get().strip() or None
-            self.downloader = YouTubeMediaDownloader(
-                url,
-                cookies_from_browser=None,  # Don't use cookies by default to avoid Chrome database issues
-                progress_hook=self.download_progress_hook,
-                proxy=proxy
-            )
-            # Extraction is lazy now; fetch explicitly so a failure surfaces here
-            # (and leaves last_url unchanged so the same URL can be retried).
-            self.downloader.probe()
-            self.last_url = url  # Update last processed URL
-            title = self.downloader.safe_title
-            self.filename_entry.config(state="normal")
-            self.filename_entry.delete(0, tk.END)
-            self.filename_entry.insert(0, title)
-            self.filename_entry.config(state="normal")
-            self.set_ui_state(True)
-            self.root.after(0, self.progress.config, {'value': 100})
-            self.root.after(0, self.progress_label.config, {'text': 'Ready to download. Select format(s) and click Download.'})
-        except Exception as e:
-            messagebox.showerror("Error", str(e))
-            self.set_ui_state(False)
-            self.progress_label.config(text="")
-            self.progress['value'] = 0
+    def _on_fetch_success(self, url, title):
+        self.last_url = url  # only mark seen after a successful fetch
+        self.filename_entry.config(state="normal")
+        self.filename_entry.delete(0, tk.END)
+        self.filename_entry.insert(0, title)
+        self.set_ui_state(True)
+        self.progress.config(value=100)
+        self.progress_label.config(text="Ready to download. Select format(s) and click Download.")
+
+    def _on_fetch_error(self, error):
+        messagebox.showerror("Error", str(error))
+        self.set_ui_state(False)
+        self.progress_label.config(text="")
+        self.progress['value'] = 0
 
     def set_ui_state(self, enabled: bool):
         state = "normal" if enabled else "disabled"
@@ -176,6 +161,8 @@ class YouTubeDownloaderApp:
             self.output_dir = os.path.abspath(folder)
             self.output_entry.delete(0, tk.END)
             self.output_entry.insert(0, self.output_dir)
+
+    # --- download --------------------------------------------------------
 
     def convert(self):
         self.output_dir = self.output_entry.get().strip() or self.output_dir
@@ -200,52 +187,34 @@ class YouTubeDownloaderApp:
         self.progress.config(mode="indeterminate")
         self.progress.start()
         self.progress_label.config(text="Downloading...")
-        threading.Thread(target=self._convert_thread, args=(filename, selected_formats), daemon=True).start()
+        self.controller.download_async(
+            self.output_dir,
+            filename,
+            selected_formats,
+            on_success=lambda results, mp3: self.root.after(0, self._on_download_success, results, mp3),
+            on_error=lambda error: self.root.after(0, self._on_download_error, error),
+        )
 
-    def _convert_thread(self, filename, formats):
-        try:
-            results = []
-            mp3_selected = "mp3" in formats
-            wav_selected = "wav" in formats
-            mp4_selected = "mp4" in formats
+    def _on_download_success(self, results, mp3_path):
+        if mp3_path:
+            self.downloaded_mp3 = mp3_path
+        messagebox.showinfo("Download Complete", "\n".join(results))
+        self._finalize_progress()
+        self._reset_ui_after_conversion()
 
-            mp3_path = None
-            wav_path = None
+    def _on_download_error(self, error):
+        messagebox.showerror("Download Error", str(error))
+        self._finalize_progress()
 
-            if mp3_selected and wav_selected:
-                mp3_path = self.downloader.download_audio_mp3(self.output_dir, filename)
-                wav_path = self.downloader.convert_mp3_to_wav(mp3_path)
-                results.append(f"MP3 saved at: {mp3_path}")
-                results.append(f"WAV saved at: {wav_path}")
-            elif mp3_selected:
-                mp3_path = self.downloader.download_audio_mp3(self.output_dir, filename)
-                results.append(f"MP3 saved at: {mp3_path}")
-            elif wav_selected:
-                wav_path = self.downloader.download_audio_wav(self.output_dir, filename)
-                results.append(f"WAV saved at: {wav_path}")
-
-            if mp4_selected:
-                mp4_path = self.downloader.download_video_mp4(self.output_dir, filename)
-                results.append(f"MP4 saved at: {mp4_path}")
-
-            if mp3_path:
-                self.downloaded_mp3 = mp3_path
-
-            messagebox.showinfo("Download Complete", "\n".join(results))
-
-            # Reset UI state after successful conversion
-            self.root.after(0, self._reset_ui_after_conversion)
-        except Exception as e:
-            messagebox.showerror("Download Error", str(e))
-        finally:
-            self.progress.stop()
-            self.progress['value'] = 0
-            self.progress_label.config(text="Done.")
-            self.progress.state(['disabled'])
-            self.progress.config(mode="determinate")
+    def _finalize_progress(self):
+        self.progress.stop()
+        self.progress['value'] = 0
+        self.progress_label.config(text="Done.")
+        self.progress.state(['disabled'])
+        self.progress.config(mode="determinate")
 
     def _reset_ui_after_conversion(self):
-        """Reset UI components to their initial state after successful conversion."""
+        """Reset UI components to their initial state after a successful download."""
         self.filename_entry.delete(0, tk.END)
         self.filename_entry.config(state="disabled")
         self.proxy_entry.delete(0, tk.END)
@@ -262,6 +231,7 @@ class YouTubeDownloaderApp:
         self.progress['value'] = 0
 
     def download_progress_hook(self, d):
+        """yt-dlp progress hook — called from the download thread; marshals to UI."""
         if d['status'] == 'downloading':
             total = d.get('total_bytes') or d.get('total_bytes_estimate')
             downloaded = d.get('downloaded_bytes', 0)
@@ -269,15 +239,13 @@ class YouTubeDownloaderApp:
             if total:
                 percent = downloaded / total * 100
                 speed_str = f"{speed/1024/1024:.1f} MB/s" if speed else ""
-                self.root.after(0, self.progress.config, {
-                    'value': percent
-                })
-                self.root.after(0, self.progress_label.config, {
-                    'text': f"Downloading: {percent:.1f}% {speed_str}"
-                })
+                self.root.after(0, self.progress.config, {'value': percent})
+                self.root.after(0, self.progress_label.config, {'text': f"Downloading: {percent:.1f}% {speed_str}"})
         elif d['status'] == 'finished':
             self.root.after(0, self.progress.config, {'value': 100})
             self.root.after(0, self.progress_label.config, {'text': 'Processing...'})
+
+    # --- engine update ---------------------------------------------------
 
     def _update_engine(self):
         """Update yt-dlp (the most effective fix when YouTube starts 403ing)."""
@@ -285,8 +253,6 @@ class YouTubeDownloaderApp:
         threading.Thread(target=self._update_engine_thread, daemon=True).start()
 
     def _update_engine_thread(self):
-        from ytmd.resilience.engine import update_engine
-
         ok, message = update_engine()
 
         def report():
@@ -301,13 +267,11 @@ class YouTubeDownloaderApp:
 
 def main():
     """Entry point for the ``ytmd-gui`` console script and ``python -m ytmd.gui``."""
-    # Configure logging at the application entry point — the library no longer
-    # calls basicConfig(). Set YTMD_LOG_LEVEL=DEBUG for verbose 403 diagnostics
-    # (format listings, per-strategy retry attempts).
     logging.basicConfig(
         level=os.environ.get("YTMD_LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s - %(levelname)s - %(message)s",
     )
+    configure_ffmpeg()
     root = tk.Tk()
     # The app instance stays alive via Tk's callback registry (bound methods are
     # registered as widget commands), so no local reference is needed.

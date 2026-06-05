@@ -44,3 +44,23 @@ def locate_ffmpeg() -> str:
 
     # 4. Last resort: trust PATH resolution at call time.
     return exe
+
+
+def configure_ffmpeg():
+    """Locate ffmpeg, prepend its directory to PATH, and point pydub at it.
+
+    Call once at process startup (the CLI/GUI entry points do). Centralizes the
+    bootstrap that used to live at the top of the GUI module so both front-ends
+    (and any future one) share it. Returns the resolved ffmpeg path.
+    """
+    path = locate_ffmpeg()
+    directory = os.path.dirname(path)
+    if directory and directory not in os.environ.get("PATH", "").split(os.pathsep):
+        os.environ["PATH"] = directory + os.pathsep + os.environ.get("PATH", "")
+    try:
+        from pydub import AudioSegment
+
+        AudioSegment.converter = path
+    except Exception:
+        pass  # pydub not importable / no ffmpeg — conversion will error later if used
+    return path
