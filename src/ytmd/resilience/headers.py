@@ -23,10 +23,14 @@ USER_AGENTS = [
 ]
 
 
-def get_headers():
-    """Browser-like headers to reduce 403s from YouTube / googlevideo."""
+def get_headers(pool=None):
+    """Browser-like headers to reduce 403s from YouTube / googlevideo.
+
+    Opt-in only (``user_agents.enabled`` in clients.yaml) — by default yt-dlp's
+    own per-client headers are used. ``pool`` overrides the UA list if given.
+    """
     return {
-        "User-Agent": random.choice(USER_AGENTS),
+        "User-Agent": random.choice(pool or USER_AGENTS),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
         "Accept-Language": "en-US,en;q=0.9",
         "Accept-Encoding": "gzip, deflate, br",

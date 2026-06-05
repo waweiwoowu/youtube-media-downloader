@@ -1,4 +1,4 @@
-"""Tests for the collapsed single _download path and its 403 classification (2.2/2.3)."""
+"""Tests for the collapsed single _download path: opts building + 403 classification."""
 
 import os
 
@@ -49,7 +49,7 @@ def test_download_passes_through_non_403_errors(bare, monkeypatch):
         bare._download(MP3_PROFILE, "outdir", "name")
 
 
-def test_download_builds_opts_from_profile(bare, monkeypatch):
+def test_download_builds_opts_from_profile_and_config(bare, monkeypatch):
     captured = {}
 
     def fake_create(opts=None):
@@ -58,8 +58,13 @@ def test_download_builds_opts_from_profile(bare, monkeypatch):
 
     monkeypatch.setattr(bare, "_create_ydl", fake_create)
     bare._download(MP4_PROFILE, "outdir", "clip")
-    assert captured["format"] == MP4_PROFILE.selector
+
+    # Format selector now comes from the config primary (the base attempt).
+    assert captured["format"] == bare._config.video_primary
     assert captured["merge_output_format"] == "mp4"
     assert captured["postprocessors"][0]["key"] == "FFmpegVideoConvertor"
-    # deepcopy: the opts must not be the same list object as the shared profile.
+    # deepcopy: opts must not alias the shared profile's list.
     assert captured["postprocessors"] is not MP4_PROFILE.postprocessors
+    # Base attempt: no UA injection (3.4) and no player-client override.
+    assert "http_headers" not in captured
+    assert "extractor_args" not in captured

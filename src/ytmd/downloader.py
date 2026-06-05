@@ -7,12 +7,8 @@ from time import sleep, time
 import yt_dlp
 
 from ytmd.core.formats import (
-    AUDIO_FALLBACK_COMBINED,
-    AUDIO_FORMAT_M4A_ONLY,
     MP3_PROFILE,
     MP4_PROFILE,
-    PROFILES,
-    VIDEO_FALLBACK_SINGLE,
     WAV_PROFILE,
     get_available_formats,
 )
@@ -26,7 +22,10 @@ from ytmd.errors import (
     is_forbidden,
 )
 from ytmd.postprocess.convert import mp3_to_wav
+from ytmd.resilience.config import load_config
 from ytmd.resilience.headers import get_headers
+from ytmd.resilience.policy import run_with_resilience
+from ytmd.resilience.strategies import AttemptParams, build_attempts, build_overlay
 
 
 class YouTubeMediaDownloader:
@@ -37,18 +36,16 @@ class YouTubeMediaDownloader:
     ``.safe_title``, ``.available_formats``, ``.download_audio_mp3/wav(out, name)``,
     ``.download_video_mp4(out, name)``, ``.convert_mp3_to_wav(path)``.
 
-    Extraction is lazy: construction does no network I/O; the first access to
-    ``.info`` / ``.safe_title`` / ``.available_formats`` (or the first download)
-    triggers ``probe()``.
+    Extraction is lazy (``probe()`` runs on first use). 403 recovery is driven by
+    ``resilience/clients.yaml`` via a pure, ordered policy — no instance-state
+    mutation during retries.
     """
 
     DEFAULT_OUTPUT_DIR = "./downloads"
     MIN_DOWNLOAD_INTERVAL = 30  # seconds between downloads
 
     def __init__(self, url, cookies_from_browser=None, progress_hook=None, proxy=None):
-        # Library code must not call logging.basicConfig() — that reconfigures the
-        # process-wide root logger. Logging is configured by the entry point
-        # (GUI / CLI); the library only ever grabs a named logger.
+        # Library code must not call logging.basicConfig(); the entry point does.
         self.logger = logging.getLogger(__name__)
 
         self.url = process_playlist_url(url)
@@ -57,12 +54,11 @@ class YouTubeMediaDownloader:
         self.proxy = proxy
         self.last_download_time = 0
         self.min_download_interval = self.MIN_DOWNLOAD_INTERVAL
+        self._config = load_config()
 
         self.logger.debug(f"Initializing YouTubeMediaDownloader for URL: {self.url}")
         self.logger.debug(f"Using cookies from browser: {self.cookies_from_browser}")
         self.logger.debug(f"Using proxy: {self.proxy}")
-
-        self.ydl_opts_auth = self._get_auth_options()
 
         # Extraction is deferred to probe() (no network I/O in __init__).
         self._info = None
@@ -72,14 +68,10 @@ class YouTubeMediaDownloader:
     # --- lazy extraction -------------------------------------------------
 
     def probe(self):
-        """Extract video info (network I/O). Idempotent — runs once, lazily.
-
-        Tries the initial config; on 403 falls back to alternative browser
-        cookies, then to no cookies, mirroring the original __init__ cascade.
-        """
+        """Extract video info (network I/O). Idempotent — runs once, lazily."""
         if self._info is not None:
             return
-        self._info = self._extract_with_fallbacks()
+        self._info = self._run_probe()
         self._safe_title = sanitize_title(self._info.get("title", "output"))
         self._available_formats = get_available_formats(self._info)
         self.logger.debug(f"Video title: {self._safe_title}")
@@ -101,33 +93,24 @@ class YouTubeMediaDownloader:
         self.probe()
         return self._available_formats
 
-    def _extract_with_fallbacks(self):
+    def _run_probe(self):
+        base = self._base_params()
+        ladder = build_attempts(self._config, base, kind=None)
         try:
-            self.logger.debug("Attempting to extract video info with initial configuration")
-            info = self._extract_info()
-            self.logger.debug("Successfully extracted video info")
-            return info
-        except ForbiddenError:
-            self.logger.info("403 Forbidden error detected, trying alternative browsers")
-            try:
-                return self._extract_with_browsers()
-            except Exception as alt_e:
-                self.logger.error(f"Alternative browser extraction failed: {str(alt_e)}")
-                # If all browsers fail, try without cookies as a last resort.
-                self.logger.info("Trying without cookies as last resort")
-                self.cookies_from_browser = None
-                self.ydl_opts_auth = self._get_auth_options()
-                return self._extract_info()
+            return run_with_resilience(base, ladder, self._extract_info, logger=self.logger)
+        except ForbiddenError as e:
+            # Every 403 recovery attempt failed — the engine is likely stale.
+            raise Exception(self._exhausted_403_message(e)) from e
 
-    def _extract_info(self):
-        """Extract video information; raise a typed error on failure."""
+    def _extract_info(self, params):
+        """One extraction attempt with the given AttemptParams. Raises typed errors."""
         opts = {
             "noplaylist": True,
             "extract_flat": False,
             "js_runtimes": self._get_js_runtimes(),
-            **self.ydl_opts_auth,
         }
-        self.logger.debug(f"Extracting info with minimal options: {opts}")
+        opts.update(self._overlay(params))
+        self.logger.debug("Extracting info (step=%s) with options: %s", params.name, opts)
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 result = ydl.extract_info(self.url, download=False)
@@ -139,7 +122,33 @@ class YouTubeMediaDownloader:
                 raise ForbiddenError(str(e)) from e
             raise ExtractionError(friendly_message(e)) from e
 
-    # --- yt-dlp options --------------------------------------------------
+    # --- resilience plumbing --------------------------------------------
+
+    def _base_params(self):
+        """The first (happy-path) attempt: constructor auth + config default client."""
+        return AttemptParams(
+            name="base",
+            cookies_from_browser=self.cookies_from_browser,
+            proxy=self.proxy,
+            player_clients=self._config.default_player_clients,
+        )
+
+    def _overlay(self, params):
+        """Pure yt-dlp options fragment for an attempt (cookies/proxy/clients/UA)."""
+        ua = get_headers(self._config.ua_pool or None) if self._config.ua_enabled else None
+        return build_overlay(params, ua_headers=ua)
+
+    def _primary_selector(self, profile):
+        kind = "audio" if profile.key in ("mp3", "wav") else "video"
+        return self._config.primary_selector(kind)
+
+    def _exhausted_403_message(self, error):
+        return (
+            f"{friendly_message(error)}\n\n"
+            "All 403 recovery attempts failed. YouTube may have changed something — "
+            "update the download engine (run `ytmd --update-engine`, or use "
+            "Help → Update download engine in the GUI), then try again."
+        )
 
     def _get_js_runtimes(self):
         """Detect JavaScript runtimes for yt-dlp (required for YouTube since ~2025).
@@ -168,41 +177,10 @@ class YouTubeMediaDownloader:
             runtimes["bun"] = {"path": os.path.normpath(bun_path).replace("\\", "/")}
         return runtimes
 
-    def _get_auth_options(self):
-        """Get authentication options for yt-dlp."""
-        base_opts = {
-            "http_headers": get_headers(),
-        }
-
-        if self.cookies_from_browser:
-            # yt-dlp's Python API expects a tuple (browser, profile, keyring,
-            # container) under `cookiesfrombrowser`. The CLI-style key with a
-            # bare string is silently ignored by yt-dlp.
-            base_opts["cookiesfrombrowser"] = (self.cookies_from_browser, None, None, None)
-
-        if self.proxy:
-            base_opts["proxy"] = self.proxy
-
-        return base_opts
-
-    def _create_ydl(self, extra_opts=None):
-        """Create yt-dlp instance with options."""
-        base_opts = {
-            "noplaylist": True,  # Ensure no playlist processing during download
-            "js_runtimes": self._get_js_runtimes(),
-        }
-        # Use auth options (http_headers, proxy, cookies) so media download requests
-        # send browser-like headers and avoid 403 from YouTube/Googlevideo
-        base_opts.update(self.ydl_opts_auth)
-
-        if self.progress_hook:
-            base_opts["progress_hooks"] = [self.progress_hook]
-
-        if extra_opts:
-            base_opts.update(extra_opts)
-
-        self.logger.debug(f"Creating yt-dlp instance with base options: {base_opts}")
-        return yt_dlp.YoutubeDL(base_opts)
+    def _create_ydl(self, opts):
+        """Create a yt-dlp instance from fully-built options (seam for tests)."""
+        self.logger.debug("Creating yt-dlp instance with options: %s", opts)
+        return yt_dlp.YoutubeDL(opts)
 
     # --- helpers ---------------------------------------------------------
 
@@ -255,164 +233,34 @@ class YouTubeMediaDownloader:
         except Exception as e:
             self.logger.debug("Could not log audio formats: %s", e)
 
-    # --- 403 resilience ladder (Phase 3 turns this into a config-driven policy) ---
-
-    def _get_available_browsers(self):
-        """Get list of available browsers on the system."""
-        browsers = []
-
-        chrome_paths = [
-            os.path.expanduser("~/AppData/Local/Google/Chrome/User Data"),
-            os.path.expanduser("~/AppData/Local/Google/Chrome SxS/User Data"),
-            "C:/Program Files/Google/Chrome/Application/chrome.exe",
-            "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-        ]
-        if any(os.path.exists(path) for path in chrome_paths):
-            browsers.append("chrome")
-
-        firefox_paths = [
-            os.path.expanduser("~/AppData/Roaming/Mozilla/Firefox/Profiles"),
-            "C:/Program Files/Mozilla Firefox/firefox.exe",
-            "C:/Program Files (x86)/Mozilla Firefox/firefox.exe",
-        ]
-        if any(os.path.exists(path) for path in firefox_paths):
-            browsers.append("firefox")
-
-        edge_paths = [
-            os.path.expanduser("~/AppData/Local/Microsoft/Edge/User Data"),
-            "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-        ]
-        if any(os.path.exists(path) for path in edge_paths):
-            browsers.append("edge")
-
-        return browsers or ["chrome"]  # Default to chrome if none found
-
-    def _extract_with_browsers(self):
-        """Try extracting info with each available browser's cookies; return the info."""
-        browsers = self._get_available_browsers()
-        self.logger.debug(f"Trying alternative browsers: {browsers}")
-        last_error = None
-
-        for browser in browsers:
-            self.logger.debug(f"Trying browser: {browser}")
-            try:
-                self.cookies_from_browser = browser
-                self.ydl_opts_auth = self._get_auth_options()
-                info = self._extract_info()
-                self.logger.info(f"Successfully extracted info using browser: {browser}")
-                return info
-            except Exception as e:
-                self.logger.warning(f"Browser {browser} failed: {str(e)}")
-                last_error = e
-                continue
-
-        self.logger.error(f"All browsers failed. Last error: {str(last_error)}")
-        raise last_error or ExtractionError("No browser cookies available")
-
-    def _retry_download_with_alternatives(self, output_dir, filename, format_type):
-        """Retry download with alternative strategies for 403 errors."""
-        self.logger.info(f"Retrying {format_type} download with alternative strategies")
-
-        strategies = []
-        if format_type in ("mp3", "wav"):
-            strategies.append((
-                "m4a_only",
-                lambda: self._download_with_strategy(
-                    output_dir, filename, format_type, audio_format_spec=AUDIO_FORMAT_M4A_ONLY
-                ),
-            ))
-        strategies.extend([
-            ("no_cookies", lambda: self._download_with_strategy(output_dir, filename, format_type, cookies_from_browser=None)),
-            ("different_browser", lambda: self._download_with_strategy(output_dir, filename, format_type, cookies_from_browser="firefox")),
-            ("no_proxy", lambda: self._download_with_strategy(output_dir, filename, format_type, proxy=None)),
-        ])
-        if format_type in ("mp3", "wav"):
-            strategies.append((
-                "combined_format",
-                lambda: self._download_with_strategy(
-                    output_dir, filename, format_type, audio_format_spec=AUDIO_FALLBACK_COMBINED
-                ),
-            ))
-        elif format_type == "mp4":
-            strategies.append((
-                "lower_resolution",
-                lambda: self._download_with_strategy(
-                    output_dir, filename, format_type, video_format_spec=VIDEO_FALLBACK_SINGLE
-                ),
-            ))
-
-        last_error = None
-        for strategy_name, strategy_func in strategies:
-            self.logger.debug(f"Trying strategy: {strategy_name}")
-            try:
-                result = strategy_func()
-                self.logger.info(f"Successfully downloaded using strategy: {strategy_name}")
-                return result
-            except Exception as e:
-                self.logger.warning(f"Strategy {strategy_name} failed: {str(e)}")
-                last_error = e
-                continue
-
-        if last_error:
-            self.logger.error(f"All alternative strategies failed. Last error: {str(last_error)}")
-            raise last_error
-
-    def _download_with_strategy(
-        self,
-        output_dir,
-        filename,
-        format_type,
-        cookies_from_browser=None,
-        proxy=None,
-        audio_format_spec=None,
-        video_format_spec=None,
-    ):
-        """Download with specific strategy parameters (temporary auth overrides)."""
-        original_cookies = self.cookies_from_browser
-        original_proxy = self.proxy
-
-        try:
-            if cookies_from_browser is not None:
-                self.cookies_from_browser = cookies_from_browser
-            if proxy is not None:
-                self.proxy = proxy
-
-            self.ydl_opts_auth = self._get_auth_options()
-
-            profile = PROFILES.get(format_type)
-            if profile is None:
-                raise Exception(f"Unknown format type: {format_type}")
-            format_spec = video_format_spec if format_type == "mp4" else audio_format_spec
-            return self._download(profile, output_dir, filename, format_spec=format_spec)
-        finally:
-            # Restore original values
-            self.cookies_from_browser = original_cookies
-            self.proxy = original_proxy
-            self.ydl_opts_auth = self._get_auth_options()
-
     # --- download core ---------------------------------------------------
 
-    def _download(self, profile, output_dir, filename, format_spec=None):
-        """Single low-level download path for every format (collapses the three
+    def _download(self, profile, output_dir, filename, params=None):
+        """One download attempt with the given AttemptParams (collapses the three
         former ``_download_*_internal`` methods). Raises ForbiddenError on 403."""
+        params = params or self._base_params()
         filename = filename or self.safe_title
         output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
-        format_str = format_spec or profile.selector
-        self.logger.debug("%s download using format spec: %s", profile.key, format_str)
+        format_str = params.format_spec or self._primary_selector(profile)
+        self.logger.debug(
+            "%s download (step=%s) using format spec: %s", profile.key, params.name, format_str
+        )
 
-        ydl_opts = {
-            "format": format_str,
-            "outtmpl": output_path,
-            # Fresh copies per call (yt-dlp may mutate postprocessor dicts).
-            "postprocessors": copy.deepcopy(profile.postprocessors),
-        }
+        opts = {"noplaylist": True, "js_runtimes": self._get_js_runtimes()}
+        opts.update(self._overlay(params))
+        if self.progress_hook:
+            opts["progress_hooks"] = [self.progress_hook]
+        opts["format"] = format_str
+        opts["outtmpl"] = output_path
+        # Fresh copies per call (yt-dlp may mutate postprocessor dicts).
+        opts["postprocessors"] = copy.deepcopy(profile.postprocessors)
         if profile.merge_output_format:
-            ydl_opts["merge_output_format"] = profile.merge_output_format
+            opts["merge_output_format"] = profile.merge_output_format
         if profile.postprocessor_args is not None:
-            ydl_opts["postprocessor_args"] = list(profile.postprocessor_args)
+            opts["postprocessor_args"] = list(profile.postprocessor_args)
 
         try:
-            with self._create_ydl(ydl_opts) as ydl:
+            with self._create_ydl(opts) as ydl:
                 ydl.download([self.url])
         except Exception as e:
             if is_forbidden(e):
@@ -421,8 +269,8 @@ class YouTubeMediaDownloader:
         return os.path.join(output_dir, f"{filename}.{profile.ext}")
 
     def _download_format(self, profile, output_dir, filename):
-        """Public-facing download wrapper: availability check, rate limit, output
-        dir check, then download with a 403 → alternative-strategies fallback."""
+        """Public-facing download: availability check, rate limit, output dir check,
+        then the config-driven 403 recovery policy around the single download path."""
         if not self.available_formats.get(profile.key, False):
             raise FormatUnavailableError(
                 f"{profile.key.upper()} format is not available for this video"
@@ -433,11 +281,17 @@ class YouTubeMediaDownloader:
             raise Exception(f"Cannot write to output directory: {output_dir}")
 
         filename = filename or self.safe_title
+        kind = "audio" if profile.key in ("mp3", "wav") else "video"
+        base = self._base_params()
+        ladder = build_attempts(self._config, base, kind=kind)
+
+        def attempt(params):
+            return self._download(profile, output_dir, filename, params)
+
         try:
-            return self._download(profile, output_dir, filename)
-        except ForbiddenError:
-            self.logger.info("403 error detected, trying alternative download strategies")
-            return self._retry_download_with_alternatives(output_dir, filename, profile.key)
+            return run_with_resilience(base, ladder, attempt, logger=self.logger)
+        except ForbiddenError as e:
+            raise Exception(self._exhausted_403_message(e))
         except Exception as e:
             raise Exception(friendly_message(e))
 

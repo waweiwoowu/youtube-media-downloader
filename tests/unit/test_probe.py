@@ -6,7 +6,7 @@ from ytmd import YouTubeMediaDownloader
 def test_construction_does_not_extract(monkeypatch):
     calls = []
 
-    def fake_extract(self):
+    def fake_extract(self, params=None):
         calls.append(1)
         return {"title": "My Video", "formats": [{"vcodec": "avc1", "acodec": "mp4a"}]}
 
@@ -21,7 +21,7 @@ def test_construction_does_not_extract(monkeypatch):
 def test_first_property_access_triggers_probe_once(monkeypatch):
     calls = []
 
-    def fake_extract(self):
+    def fake_extract(self, params=None):
         calls.append(1)
         return {"title": "My Video", "formats": [{"vcodec": "none", "acodec": "mp4a"}]}
 

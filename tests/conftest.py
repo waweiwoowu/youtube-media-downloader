@@ -10,6 +10,7 @@ import logging
 import pytest
 
 from ytmd import YouTubeMediaDownloader
+from ytmd.resilience.config import load_config
 
 
 @pytest.fixture
@@ -21,4 +22,5 @@ def bare():
     d.cookies_from_browser = None
     d.proxy = None
     d.progress_hook = None
+    d._config = load_config()
     return d

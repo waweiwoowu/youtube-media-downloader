@@ -43,6 +43,13 @@ class YouTubeDownloaderApp:
         self.proxy = None  # Proxy setting
         os.makedirs(self.output_dir, exist_ok=True)
 
+        # --- Menu bar: the #1 fix for YouTube 403s is updating yt-dlp ---
+        menubar = tk.Menu(root)
+        help_menu = tk.Menu(menubar, tearoff=0)
+        help_menu.add_command(label="Update download engine", command=self._update_engine)
+        menubar.add_cascade(label="Help", menu=help_menu)
+        root.config(menu=menubar)
+
         # --- YouTube URL Entry ---
         tk.Label(root, text="YouTube URL:").grid(row=0, column=0, sticky="e")
         self.url_entry = tk.Entry(root, width=60)
@@ -271,6 +278,25 @@ class YouTubeDownloaderApp:
         elif d['status'] == 'finished':
             self.root.after(0, self.progress.config, {'value': 100})
             self.root.after(0, self.progress_label.config, {'text': 'Processing...'})
+
+    def _update_engine(self):
+        """Update yt-dlp (the most effective fix when YouTube starts 403ing)."""
+        self.progress_label.config(text="Updating download engine (yt-dlp)...")
+        threading.Thread(target=self._update_engine_thread, daemon=True).start()
+
+    def _update_engine_thread(self):
+        from ytmd.resilience.engine import update_engine
+
+        ok, message = update_engine()
+
+        def report():
+            self.progress_label.config(text="")
+            if ok:
+                messagebox.showinfo("Update download engine", message)
+            else:
+                messagebox.showerror("Update download engine", message)
+
+        self.root.after(0, report)
 
 
 def main():

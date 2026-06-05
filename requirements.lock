@@ -22,6 +22,8 @@ pycryptodomex==3.23.0
     # via yt-dlp
 pydub==0.25.1
     # via ytmd (pyproject.toml)
+pyyaml==6.0.3
+    # via ytmd (pyproject.toml)
 requests==2.34.2
     # via yt-dlp
 urllib3==2.7.0
