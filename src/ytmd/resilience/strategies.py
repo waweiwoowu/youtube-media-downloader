@@ -24,7 +24,7 @@ class AttemptParams:
 
 def build_overlay(params, ua_headers=None) -> dict:
     """Turn AttemptParams into a yt-dlp options fragment (pure)."""
-    opts = {}
+    opts: dict = {}
     if params.cookies_from_browser:
         # yt-dlp's Python API expects a tuple, not the CLI 'cookies-from-browser' string.
         opts["cookiesfrombrowser"] = (params.cookies_from_browser, None, None, None)

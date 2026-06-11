@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.2.0] - 2026-06-03
+
+A structural refactor: same app and public API, cleaner internals. See
+`.tasks/analysis/20260603_refactor-and-restructure/` for the full plan.
+
+### Added
+- **Installable `ytmd` package** under `src/` with `pyproject.toml`, console
+  scripts `ytmd` (CLI) and `ytmd-gui` (GUI), and `python -m ytmd`.
+- **Real command-line interface**: `ytmd <url> --mp3/--wav/--mp4 -o DIR --name N --proxy P`
+  (the bare `ytmd <url>` still prints title + available formats).
+- **Config-driven 403 recovery** (`ytmd/resilience/clients.yaml`): player clients,
+  format selectors, and the fallback ladder are now editable data, not hard-coded
+  Python.
+- **`--update-engine`** (CLI) and **Help → Update download engine** (GUI) to update
+  yt-dlp — the most effective fix for YouTube 403s.
+- Test suite (pytest), lint (ruff), type-check (mypy), GitHub Actions CI, and a
+  pre-commit config.
+- `LICENSE` (MIT), `AGENTS.md`, `CLAUDE.md`.
+
+### Changed
+- Decomposed the single `YouTubeMediaDownloader` god class into focused modules
+  (`core/`, `resilience/`, `postprocess/`), with the GUI split into a view +
+  shared `DownloadController`.
+- Extraction is now **lazy** (`probe()`), so constructing a downloader does no
+  network I/O.
+- Dependencies are declared in `pyproject.toml` (UTF-8) with a generated
+  `requirements.lock`, replacing the UTF-16 `pip freeze` `requirements.txt`.
+- yt-dlp is invoked with its own per-client headers by default; the custom
+  user-agent pool is now opt-in via `clients.yaml`.
+
+### Fixed
+- Browser-cookie auth was silently ignored (wrong yt-dlp option key); it now uses
+  the correct `cookiesfrombrowser` tuple.
+- The library no longer reconfigures the global root logger on construction.
+
+### Removed
+- The dead `use_incognito` flag.
+- `ffmpeg.exe` is no longer committed to the repo (fetched via
+  `scripts/fetch_ffmpeg.py` or taken from PATH).
+
 ## [v0.1.0] - 2025-05-29
 
 ### Added
@@ -44,5 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Virtual environment setup for development
 - Requirements.txt for dependency management
 
-[v0.1.0]: https://github.com/yourusername/youtube-media-downloader/releases/tag/v0.1.0
+[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.2.0
+[v0.1.0]: https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.1.0
 

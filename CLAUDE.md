@@ -4,86 +4,90 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Source of truth
 
-`AGENTS.md` at the repo root is the authoritative engineering guide (project layout, core API,
-the 403 playbook, packaging, build). Read it before non-trivial changes — it overrides anything
-inferred from the code. The agreed refactor direction lives under
-`.tasks/analysis/20260603_refactor-and-restructure/` (start at `00_overview.md`); treat the
-date-stamped analysis folders as read-only history.
+`AGENTS.md` at the repo root is the authoritative engineering guide (package layout, core API, the
+403 playbook, packaging, build, tooling). Read it before non-trivial changes — it overrides anything
+inferred from the code. The refactor history lives under
+`.tasks/analysis/20260603_refactor-and-restructure/` (read-only; start at `00_overview.md`).
 
 ## What this is
 
-A single-developer **Tkinter desktop app** that downloads/converts YouTube media (MP4/MP3/WAV) via
-`yt-dlp` + `ffmpeg` + `pydub`. Two modules, no package (yet):
+A single-developer **Tkinter desktop app + CLI** that downloads/converts YouTube media (MP4/MP3/WAV)
+via `yt-dlp` + `ffmpeg` + `pydub`. It is an installable `ytmd` package under `src/`:
 
-- `youtube_downloader.py` — the `YouTubeMediaDownloader` core library (extraction, format choice, download, 403 recovery, audio conversion). One large class.
-- `youtube_gui.py` — the GUI; imports the core, runs downloads on daemon threads with a progress bar.
+- `core/` — pure domain logic (URL normalization, title sanitization, format policy).
+- `downloader.py` — `YouTubeMediaDownloader`, the core orchestrator (lazy extraction, one download path).
+- `resilience/` — config-driven 403 recovery (`clients.yaml` + config/strategies/policy/engine/headers).
+- `postprocess/` — ffmpeg discovery + audio conversion.
+- `controller.py` — `DownloadController`, orchestration shared by the GUI and CLI.
+- `gui/app.py` — the Tk view (view-only); `cli.py` — the argparse CLI.
 
 ## Common commands
 
 ```bash
-# Install (Windows quick path)
-install.bat                          # venv + pip install -r requirements.txt
-run_gui.bat                          # launch the GUI
-
-# Manual / cross-platform
+# Install (Windows quick path: install.bat, then run_gui.bat)
 python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
-python youtube_gui.py                # GUI
-python youtube_downloader.py <url>   # extract-only smoke test (title + available formats)
+pip install -e ".[dev]"
 
-# Build a standalone .exe (Windows)
-build.bat                            # PyInstaller → dist/YouTubeMediaDownloader.exe
+# Run
+ytmd-gui                      # GUI (also: python -m ytmd.gui)
+ytmd <url> --mp3 --mp4 -o ./out --name song   # CLI download
+ytmd <url>                    # CLI extract-only (title + formats)
+ytmd --update-engine          # update yt-dlp
+
+# Dev (run via the venv interpreter, e.g. .venv\Scripts\python.exe -m ...)
+pytest                        # tests (network tests opt-in: pytest -m network)
+ruff check .                  # lint
+mypy src                      # type-check
+
+# Build standalone .exe (Windows)
+python scripts/fetch_ffmpeg.py && python scripts/build_exe.py    # -> dist/
 ```
-
-There are **no tests, no linter, and no type checker configured yet** — adding them is Phase 0 of the
-refactor plan (`.tasks/analysis/.../05_action_plan.md`).
 
 ## The 403 problem (the recurring pain point — read this)
 
-Downloads fail with **HTTP 403 / Forbidden** whenever YouTube changes its site or player. When you
-hit this:
+Downloads fail with **HTTP 403 / Forbidden** whenever YouTube changes its site or player. Recovery is
+**config-driven** — don't re-hard-code a retry ladder in Python:
 
-1. **Update `yt-dlp` first** — `pip install -U yt-dlp`. Most YouTube 403s are yt-dlp lagging an
-   upstream player change and are fixed by an update alone, with **no code edit**. Do this before
-   touching extraction/download code.
-2. Only then consider cookies (real browser session) and alternate player clients
-   (`android`/`ios`/`tv`/`web_safari`).
-3. The current retry ladder hard-codes user agents, format IDs, and fallback order in Python; the
-   planned design moves all of that into an editable `resilience/clients.yaml`. Full root-cause
-   analysis + design: `.tasks/analysis/.../03_403_resilience_strategy.md`. **Don't reinvent the
-   ladder — read it first.**
+1. **Update the engine first** — `ytmd --update-engine` (or `pip install -U yt-dlp`). Most YouTube
+   403s are yt-dlp lagging an upstream change and are fixed by an update alone, no code edit.
+2. Then edit **`src/ytmd/resilience/clients.yaml`** — add a player client, reorder the recovery
+   ladder, or turn cookies on. The selectors and ladder are data.
 
-## Things easy to get wrong (known, documented in the analysis)
+Mechanism: `resilience/policy.py` (`run_with_resilience`) runs the base attempt and, on
+`ForbiddenError`, walks the YAML ladder via pure `strategies.py` overlays. Full design:
+`.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
-- **The cookie path is currently inert.** `cookies_from_browser` is passed to yt-dlp under the wrong
-  key (`cookies-from-browser` instead of `cookiesfrombrowser=(browser, None, None, None)`), so it is
-  silently ignored. "Switch browser" / "no cookies" 403 strategies do nothing today.
-- **`use_incognito` does nothing** — accepted and threaded around but never read.
-- **The core reconfigures global logging** — `logging.basicConfig(level=DEBUG)` runs in `__init__`,
-  mutating the root logger on every instantiation. Don't rely on this; don't copy the pattern.
-- **Construction does network I/O** — building `YouTubeMediaDownloader` extracts info eagerly, so it
-  can't be created offline or unit-tested without the network.
-- **403 retries mutate shared instance state** (`self.cookies_from_browser`, `self.proxy`, …) and the
-  GUI runs downloads on threads — avoid adding more shared-state mutation.
-- **`requirements.txt` is a UTF-16 `pip freeze`**, not the curated `yt-dlp` + `pydub` the README
-  claims. Edit deps in that file carefully (or migrate to `pyproject.toml` per the plan).
-- **`ffmpeg.exe` is committed** to the repo — a known anti-pattern slated for removal; don't add more
-  binaries.
+## Things easy to get wrong
+
+- **Don't reintroduce a hard-coded 403 ladder** or per-format download methods — use the policy and
+  the `FormatProfile` table.
+- **Extraction is lazy.** Constructing `YouTubeMediaDownloader` does no network; `probe()` runs on
+  first access to `.safe_title` / `.available_formats` / `.info` (properties) or first download.
+- **The library must not call `logging.basicConfig`** — only entry points do (they honor `YTMD_LOG_LEVEL`).
+- **Errors are typed** (`errors.py`): branch on `ForbiddenError` etc., not on `"403" in str(e)`.
+- **Custom UA headers are off by default** (yt-dlp uses its own); re-enable via `user_agents.enabled`
+  in `clients.yaml`.
+- **Orchestration lives in `DownloadController`**, not the GUI/CLI front-ends; the GUI view marshals
+  callbacks via `root.after`.
+- **ffmpeg discovery is centralized** in `postprocess/ffmpeg.py` (`configure_ffmpeg`); don't duplicate it.
+- **Deps live in `pyproject.toml`** (+ `requirements.lock`); don't reintroduce a UTF-16 `requirements.txt`.
+- **`ffmpeg.exe` is not committed** — fetch it or use PATH.
 
 ## Preserve the public API when refactoring
 
-The GUI depends on: `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, use_incognito=, proxy=)`,
-`.safe_title`, `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
-`.convert_mp3_to_wav(path)`. Keep these working (or provide thin wrappers) so the GUI keeps running
-through the restructure.
+The GUI/CLI depend (via the controller) on:
+`YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)`, `.safe_title`,
+`.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
+`.convert_mp3_to_wav(path)`. Keep these working (or provide thin wrappers).
 
 ## Git workflow for file changes
 
 Don't commit or push unless explicitly asked. When a turn modifies files, end the response with:
 
 1. **A branch assessment.** If on `main`, propose a branch instead of committing directly —
-   `feat/*` / `fix/*` / `docs/*` / `chore/*`, named after the change. If on a topic branch, keep
-   same-concern work there and recommend a new branch for unrelated work.
+   `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`, named after the change. If on a topic
+   branch, keep same-concern work there and recommend a new branch for unrelated work.
 2. **A Conventional Commits message** in a fenced code block, no emojis.
 
-Don't commit generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the venv).
+Don't commit generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the venv,
+`ffmpeg.exe`).

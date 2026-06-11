@@ -1,163 +1,179 @@
 # AGENTS.md — youtube-media-downloader Engineering Guide
 
 Authoritative engineering guide for this repository. Read it before making non-trivial
-changes — it overrides anything inferred from the code. It describes the project **as it is
-today**; a planned restructure is captured separately under `.tasks/analysis/` (see §10).
+changes — it overrides anything inferred from the code.
 
 ---
 
 ## §1 — Repository Overview
 
-A small, single-developer **desktop app** that downloads and converts YouTube videos/audio to
-**MP4 / MP3 / WAV**, built on `yt-dlp` + `ffmpeg` + `pydub`, with a **Tkinter** GUI. The design is
-a reusable core library with a thin GUI on top:
+A small, single-developer **desktop app + CLI** that downloads and converts YouTube videos/audio to
+**MP4 / MP3 / WAV**, built on `yt-dlp` + `ffmpeg` + `pydub`, with a **Tkinter** GUI. The code is an
+installable `ytmd` package under `src/`; a reusable core library is driven by a thin GUI and a CLI
+through a shared controller.
 
-| File | Role |
-|------|------|
-| `youtube_downloader.py` | Core library — the `YouTubeMediaDownloader` class (extraction, format selection, download, 403 recovery, audio conversion). 635 lines. |
-| `youtube_gui.py` | Tkinter GUI; imports the core, runs downloads on background threads with a progress bar. |
-| `install.bat` / `run_gui.bat` / `build.bat` | Windows helpers: create venv + install, launch the GUI, build a standalone `.exe` (PyInstaller). |
-| `requirements.txt` | Pinned dependencies (currently a UTF-16 `pip freeze` dump — see §8). |
-| `ffmpeg.exe` | ffmpeg binary committed to the repo (see §8 — slated to leave the repo). |
-| `youtube_style_icon.ico` | App/window icon. |
-| `CHANGELOG.md` | Keep a Changelog + SemVer; currently `v0.1.0`. |
+The 2026-06 refactor that produced this layout is recorded under
+`.tasks/analysis/20260603_refactor-and-restructure/` (read-only history; start at `00_overview.md`).
 
 ---
 
 ## §2 — Getting Started
 
 ### Prerequisites
-- Python **3.8+** (3.13+ additionally needs `audioop-lts`).
-- `ffmpeg` on PATH (or use the bundled `ffmpeg.exe` / a standalone build).
-- Chrome (only relevant to cookie-based flows — note the cookie path is currently inert, §4).
+- Python **3.9+** (3.13+ also pulls `audioop-lts`).
+- `ffmpeg` on PATH, or `python scripts/fetch_ffmpeg.py` (Windows) to place `ffmpeg.exe` at the repo root.
 
-### Setup (Windows quick path)
-```bat
-install.bat        REM creates .venv and installs requirements.txt
-run_gui.bat        REM launches the GUI
-```
-
-### Setup (manual / cross-platform)
+### Setup
 ```bash
 python -m venv .venv
-.venv\Scripts\activate            # Windows
-# source .venv/bin/activate       # Linux/macOS
-pip install -r requirements.txt
-python youtube_gui.py             # GUI
-python youtube_downloader.py <url>  # extract-only smoke test (prints title + formats)
+.venv\Scripts\activate                # Windows  (source .venv/bin/activate elsewhere)
+pip install -e ".[dev]"               # app + dev tooling
 ```
+Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI).
 
-There is no installable package or console entry point yet (see §10 for the planned `pyproject`/`src` layout).
+### Run
+```bash
+ytmd-gui              # or: python -m ytmd.gui
+ytmd <url> --mp3 --mp4 -o ./out       # CLI download
+ytmd <url>            # CLI extract-only (title + available formats)
+ytmd --update-engine  # update yt-dlp
+```
 
 ---
 
-## §3 — Project Structure (current)
-
-Flat — two top-level modules, no package:
+## §3 — Project Structure
 
 ```
-youtube_downloader.py   # core library (god class)
-youtube_gui.py          # Tkinter GUI
-*.bat                   # Windows tooling
-requirements.txt        # deps (UTF-16 freeze)
-ffmpeg.exe              # committed binary
-.tasks/analysis/        # engineering analysis artifacts (this guide's companion)
+src/ytmd/
+├── __init__.py          # re-exports YouTubeMediaDownloader, __version__
+├── __main__.py          # python -m ytmd -> cli.main
+├── cli.py               # argparse CLI (download + --update-engine)
+├── controller.py        # DownloadController: orchestration shared by GUI + CLI
+├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
+├── errors.py            # typed exception hierarchy + friendly_message / is_forbidden
+├── core/                # url.py, sanitize.py, formats.py (pure domain logic)
+├── resilience/          # the 403 story: clients.yaml + config/strategies/policy/engine/headers
+├── postprocess/         # ffmpeg.py (discovery + configure_ffmpeg), convert.py (mp3->wav)
+└── gui/                 # app.py (Tk view), __init__/__main__
+tests/                   # pytest (unit/), conftest.py
+scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
+pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
 ```
 
-The **target** structure (`src/ytmd/` package split into `core/`, `resilience/`, `postprocess/`,
-`cli/`, `gui/`) is documented in `.tasks/analysis/20260603_refactor-and-restructure/02_target_project_structure.md`.
-Until that lands, work within the two-module layout.
+Module boundaries: `core/` and `resilience/strategies.py`/`policy.py` are **pure** (no network, no
+global state); only `downloader.py` touches yt-dlp's network calls. Keep it that way.
 
 ---
 
-## §4 — Core Library Conventions (`youtube_downloader.py`)
+## §4 — Core Library Conventions (`downloader.py`)
 
-- **Public API** the GUI depends on (keep stable): `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, use_incognito=, proxy=)`, `.safe_title`, `.available_formats`, `.download_audio_mp3(out, name)`, `.download_audio_wav(out, name)`, `.download_video_mp4(out, name)`, `.convert_mp3_to_wav(path)`.
-- **Construction does network I/O** today — `__init__` eagerly extracts video info and runs the 403-recovery cascade. Be aware you cannot build the object offline.
-- **Rate limiting:** `MIN_DOWNLOAD_INTERVAL = 30s` between downloads (`_wait_for_rate_limit`). Keep it.
-- **Filename sanitization** preserves Unicode and only strips filesystem-illegal chars (`_sanitize_title`). Keep this behavior.
-- **Known sharp edges** (do not "rediscover" these — they're documented in `.tasks/analysis/.../01_current_state_assessment.md`):
-  - The `cookiesfrombrowser` option is set under the wrong key (`cookies-from-browser` with a bare string) and is **silently ignored by yt-dlp** — the browser-cookie 403 fallback is currently a **no-op**. Correct form is `cookiesfrombrowser=(browser, None, None, None)`.
-  - `use_incognito` is accepted and threaded around but **never actually read** — it changes nothing.
-  - `logging.basicConfig(level=DEBUG)` runs inside `__init__`, reconfiguring the **root logger** on every instantiation. A library should not do this; configure logging in the entry point.
-  - Error handling is **string-matched** (`"403" in str(e)`), not typed.
+- **Public API** (keep stable — the GUI/CLI depend on it):
+  `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)`, `.safe_title`,
+  `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
+  `.convert_mp3_to_wav(path)`.
+- **Construction does no network I/O.** Extraction is lazy: `probe()` runs once on first access to
+  `.info` / `.safe_title` / `.available_formats` (all properties) or the first download.
+- **One download path.** The three formats are a `FormatProfile` table (`core/formats.py`); a single
+  `_download(profile, ..., params)` handles all of them. Don't reintroduce per-format methods.
+- **Typed errors** (`errors.py`): code raises `ForbiddenError` (403), `ExtractionError`,
+  `FormatUnavailableError`, `PostProcessError` — branch on types, never on `"403" in str(e)`.
+- **No 403 retry logic by hand** — it goes through the resilience policy (§5).
+- **Logging:** the library only does `logging.getLogger(__name__)`. Entry points (`cli.main`,
+  `gui.app.main`) call `logging.basicConfig` and honor `YTMD_LOG_LEVEL`.
+- Rate limiting (`MIN_DOWNLOAD_INTERVAL = 30s`) and Unicode-preserving filename sanitization are
+  intentional — keep them.
 
 ---
 
 ## §5 — The 403 / "Forbidden" Problem (read before touching downloads)
 
-The recurring failure mode: YouTube changes its site/player and downloads start returning **HTTP
-403**. Before editing download/extraction code to chase a 403:
+403s recur whenever YouTube changes its site/player. The recovery is **config-driven** — do not
+re-hard-code a ladder in Python.
 
-1. **Update `yt-dlp` first.** The overwhelming majority of YouTube 403s are yt-dlp lagging a player
-   change, fixed upstream within hours/days. `pip install -U yt-dlp` (or `yt-dlp -U`) resolves most
-   of them with **no local code change**. Try this before anything else.
-2. Consider **cookies** (real browser session) and **alternate player clients**
-   (`android`/`ios`/`tv`/`web_safari`) — these are the next-best levers.
-3. The current code's 403 ladder (`_retry_download_with_alternatives`) hard-codes user agents,
-   format IDs (`251`/`140`/`18`), and the fallback order in Python. The planned design externalizes
-   all of that into a `resilience/clients.yaml` so adapting is a data edit, not a code edit.
+1. **Update `yt-dlp` first.** `ytmd --update-engine` (or `pip install -U yt-dlp`). Most 403s are
+   yt-dlp lagging an upstream change and need no code edit.
+2. **Edit `src/ytmd/resilience/clients.yaml`** — the format selectors and the ordered recovery
+   `ladder` (cookie sources, player clients, proxy, format fallbacks) are data. Add/reorder steps there.
 
-Full root-cause analysis and the proposed config-driven resilience layer:
-`.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`. **Read it before
-re-architecting the retry logic** — don't reinvent the ladder.
+How it works (`resilience/`):
+- `config.py` loads `clients.yaml`; `strategies.py` turns an `AttemptParams` into a yt-dlp options
+  overlay (pure — no instance mutation); `policy.py`'s `run_with_resilience` runs the base attempt
+  and, on `ForbiddenError`, walks the ladder (fail-fast on a non-403 first attempt; tolerant of
+  per-step failures); `engine.py` updates yt-dlp.
+- UA headers are **off by default** (yt-dlp uses its own per-client headers); re-enable via
+  `user_agents.enabled` in the YAML.
+
+Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
 ---
 
-## §6 — GUI Conventions (`youtube_gui.py`)
+## §6 — GUI & CLI Conventions
 
-- Downloads and info-fetch run on **daemon threads**; UI updates marshal back via `root.after(...)`. Never block the Tk main loop.
-- URL entry is **debounced** (~1s) before auto-fetching video info.
-- The GUI currently constructs the core directly and reuses one instance per session — be careful: the core mutates instance state during 403 retries, which is not thread-safe (documented in the analysis). Prefer not to add more shared-state mutation.
-- ffmpeg path bootstrap handles both PyInstaller-frozen (`sys._MEIPASS`) and source runs.
+- **Shared controller.** `controller.DownloadController` owns the orchestration (`fetch_info`,
+  `run_downloads` — including the "mp3 + wav downloads the mp3 once then converts" rule) and the
+  GUI's threading (`*_async` helpers). The GUI and CLI both drive it; put orchestration there, not in
+  a front-end.
+- **GUI view (`gui/app.py`) is view-only.** Widgets + UI state; all work goes through the controller;
+  callbacks marshal back onto the Tk thread via `root.after`. Never block the Tk main loop.
+- **CLI (`cli.py`)** is argparse-based and reuses the controller. `ytmd <url>` with no format flags
+  is extract-only.
 
 ---
 
 ## §7 — ffmpeg
 
-- Runtime needs `ffmpeg` for audio extraction/conversion (pydub) and MP4 muxing.
-- Today a `ffmpeg.exe` is committed and also discovered via PATH. The GUI prepends its directory to `PATH` at startup.
-- **Planned:** stop committing the binary; fetch it per-OS or require it on PATH, and centralize discovery in one place. See §8 and the analysis.
+- yt-dlp and pydub both shell out to ffmpeg. Discovery + PATH + `pydub.AudioSegment.converter` are
+  centralized in `postprocess/ffmpeg.py` (`locate_ffmpeg`, `configure_ffmpeg`); the CLI/GUI entry
+  points call `configure_ffmpeg()` once at startup. Don't re-implement ffmpeg discovery elsewhere.
+- `ffmpeg.exe` is **not** committed — fetch it (`scripts/fetch_ffmpeg.py`) or rely on PATH. The
+  PyInstaller build bundles it from the local copy.
 
 ---
 
 ## §8 — Dependencies & Packaging
 
-- `requirements.txt` is currently a **UTF-16-LE `pip freeze`** that pins the full transitive closure *and* build-only tools (PyInstaller). The README's inline claim that it's just `yt-dlp` + `pydub` has drifted from reality.
-- **Direct** runtime deps are: `yt-dlp`, `pydub`, `audioop-lts` (Py 3.13+). Everything else in the file is transitive or build-only.
-- **Planned:** migrate to `pyproject.toml` (direct deps loose, dev/build deps in extras, a UTF-8 lock for reproducibility) and add `ytmd` / `ytmd-gui` entry points. See `.tasks/analysis/.../04_packaging_testing_tooling.md`.
+- `pyproject.toml` is the single source of truth: runtime deps (`yt-dlp[default]`, `yt-dlp-ejs`,
+  `pydub`, `audioop-lts` for 3.13+, `pyyaml`), `dev` and `build` extras, and the `ytmd` / `ytmd-gui`
+  entry points. `requirements.lock` (UTF-8, generated by `pip-compile`) is the pinned reproducible set.
+- Do **not** reintroduce a hand-edited or UTF-16 `requirements.txt`.
 
 ---
 
 ## §9 — Build (standalone `.exe`)
 
-```bat
-build.bat   REM PyInstaller --onefile --windowed, bundles ffmpeg.exe + icon
+```bash
+python scripts/fetch_ffmpeg.py     # ffmpeg.exe at repo root
+python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
 ```
-Output: `dist/YouTubeMediaDownloader.exe`. Requires the venv (`install.bat`) and a local
-`ffmpeg.exe`. The build logic is slated to move into a `scripts/build_exe.py` wrapper.
+`build.bat` is a thin shim over `build_exe.py`. The build bundles `clients.yaml` (package data) and
+collects all `ytmd` submodules.
 
 ---
 
-## §10 — Task Tracking & Analysis
+## §10 — Tooling & CI
 
-- `.tasks/analysis/` — technical analysis artifacts, organized by `YYYYMMDD_<name>/` date prefix; treat date-stamped folders as **read-only history** once written.
-- Current analysis: **`.tasks/analysis/20260603_refactor-and-restructure/`** — the full refactor plan (overview, current-state assessment, target structure, the 403 strategy, packaging/testing, and a sequenced action plan). Start at `00_overview.md`.
+- **Tests:** `pytest` (network tests are marked `network` and excluded by default; run with
+  `pytest -m network`). Keep the pure modules unit-tested without the network.
+- **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
+- **CI:** `.github/workflows/ci.yml` runs ruff + mypy once and pytest across Python 3.9–3.13. Keep it green.
 
 ---
 
-## §11 — Changelog & Versioning
+## §11 — Task Tracking & Changelog
 
-- One `CHANGELOG.md` at the root, following [Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org). Sections: `Added` / `Changed` / `Deprecated` / `Removed` / `Fixed` / `Security`.
-- Update the `[Unreleased]` section on every change. Currently shipped: `v0.1.0`. The planned restructure is a `v0.2.0`-scale change (new layout, fixed cookie path, CLI).
-- Fix the stale `yourusername/...` release link in `CHANGELOG.md` when next editing it (the repo is `waweiwoowu/youtube-media-downloader`).
+- `.tasks/analysis/` — technical analysis artifacts under `YYYYMMDD_<name>/`; treat date-stamped
+  folders as read-only history.
+- `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org);
+  update `[Unreleased]` on every change. Current release: `0.2.0`.
 
 ---
 
 ## §12 — Working Agreements
 
-- **Don't commit or push unless asked.** Recommend a branch + a Conventional Commits message instead; if on `main`, propose a `feat/*` / `fix/*` / `docs/*` / `chore/*` branch named after the change.
-- **Don't commit binaries or generated artifacts** (`downloads/`, `dist/`, `build/`, `__pycache__/`, the venv). The `ffmpeg.exe` currently in-repo is a known exception slated for removal.
-- **Preserve the public core API** (§4) when refactoring so the GUI keeps working.
-- **For 403 fixes, update `yt-dlp` before editing extraction logic** (§5).
-- Respect the analysis under `.tasks/` as the agreed direction; don't silently diverge from it — update it if the plan changes.
+- **Don't commit or push unless asked.** Recommend a branch + Conventional Commits message; if on
+  `main`, propose a `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*` branch named after the change.
+- **Preserve the public core API** (§4) so the GUI and CLI keep working.
+- **For 403 fixes, update `yt-dlp` and edit `clients.yaml` before editing extraction code** (§5).
+- **Don't commit** generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the
+  venv) or binaries (`ffmpeg.exe`).
+- Don't silently diverge from `.tasks/` plans; update them if the direction changes.

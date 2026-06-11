@@ -72,9 +72,9 @@ select = ["E", "F", "W"]
 ignore = ["E501"]
 
 [tool.mypy]
-python_version = "3.9"
-# Legacy modules are untyped and yt-dlp/pydub ship no stubs; keep mypy lenient
-# until typed modules arrive in Phase 2. Not a CI gate yet.
+# Run against the host interpreter; yt-dlp/pydub ship no stubs so ignore those.
+# Lenient (no disallow-untyped-defs) — this gate catches real type errors, not
+# missing annotations on the legacy core.
 ignore_missing_imports = true
 warn_unused_ignores = true
 exclude = ['^\.venv/']
