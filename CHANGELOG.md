@@ -7,21 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **`docs/` documentation set** indexed from `docs/index.md` and linked from the README:
-  installation, usage, configuration (`clients.yaml`), troubleshooting (the HTTP 403 playbook),
-  architecture, library API, and contributing/building guides.
+## [0.2.0] - 2026-06-12
 
-### Changed
-- Synced in-code comments/docstrings to the finished refactor (removed stale "future Phase"
-  references in `pyproject.toml`, `core/formats.py`, `resilience/headers.py`, `resilience/__init__.py`)
-  and pruned dead `.claude/settings.json` allowlist entries; fixed a stale `ytmd/_ffmpeg.py` path
-  reference to `ytmd/postprocess/ffmpeg.py`. Docs/config only — no behavior change.
-
-## [0.2.0] - 2026-06-03
-
-A structural refactor: same app and public API, cleaner internals. See
-`.tasks/analysis/20260603_refactor-and-restructure/` for the full plan.
+A full refactor and restructure: the flat two-file script becomes an installable
+`ytmd` package with a reusable core, a config-driven 403 recovery layer, a real CLI,
+a test/lint/type/CI net, and a `docs/` guide set. The public core API
+(`YouTubeMediaDownloader`, `download_audio_mp3/wav`, `download_video_mp4`,
+`convert_mp3_to_wav`) is preserved. See
+`.tasks/analysis/20260603_refactor-and-restructure/` for the design history.
 
 ### Added
 - **Installable `ytmd` package** under `src/` with `pyproject.toml`, console
@@ -35,6 +28,9 @@ A structural refactor: same app and public API, cleaner internals. See
   yt-dlp — the most effective fix for YouTube 403s.
 - Test suite (pytest), lint (ruff), type-check (mypy), GitHub Actions CI, and a
   pre-commit config.
+- **`docs/` documentation set** indexed from `docs/index.md` and linked from the README:
+  installation, usage, configuration (`clients.yaml`), troubleshooting (the HTTP 403
+  playbook), architecture, library API, and contributing/building guides.
 - `LICENSE` (MIT), `AGENTS.md`, `CLAUDE.md`.
 
 ### Changed
@@ -98,6 +94,6 @@ A structural refactor: same app and public API, cleaner internals. See
 - Requirements.txt for dependency management
 
 [Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.2.0
+[0.2.0]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.1.0
 
