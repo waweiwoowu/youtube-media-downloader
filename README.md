@@ -1,145 +1,117 @@
 # YouTube Media Downloader
 
-A simple, user-friendly desktop application to download and convert YouTube videos and audio.  
-Built with Python, Tkinter, and yt-dlp, this tool allows you to fetch YouTube content as WAV, MP3, or MP4 files with a modern, privacy-friendly workflow.
+A small, user-friendly desktop app (and CLI) to download and convert YouTube videos and audio.
+Built with Python, Tkinter, and `yt-dlp`, it fetches YouTube content as **MP4**, **MP3**, or **WAV**.
 
 ## Features
 
-- **Download YouTube videos and audio** as MP4, MP3, or WAV
-- **Automatic incognito cookie extraction** (Chrome incognito mode, no manual cookie files needed)
-- **Modern, clean GUI** with progress feedback
-- **Automatic filename sanitization**
+- **Download YouTube videos and audio** as MP4, MP3, or WAV (GUI **or** CLI)
+- **Config-driven 403 recovery** — when YouTube changes and downloads start failing, adapt by
+  editing a YAML file (or one click to update the engine), not by patching code
+- **Modern, clean GUI** with live progress feedback
+- **Automatic, Unicode-preserving filename sanitization**
 - **Rate limiting** to avoid YouTube restrictions
-- **Robust error handling** with user-friendly messages
 - **Cross-platform** (Windows, Linux, macOS)
+
+## Documentation
+
+Full guides live in [`docs/`](docs/index.md):
+
+| Guide | What it covers |
+|-------|----------------|
+| [Installation](docs/installation.md) | Python, ffmpeg, the editable install, the Windows `.bat` quick path |
+| [Usage](docs/usage.md) | the GUI walkthrough and every CLI flag, with examples |
+| [Configuration](docs/configuration.md) | `clients.yaml` (403 ladder, cookies, formats, UA) and `YTMD_LOG_LEVEL` |
+| [Troubleshooting](docs/troubleshooting.md) | the HTTP 403 playbook and common errors |
+| [Library API](docs/library.md) | using `ytmd` from Python |
+| [Architecture](docs/architecture.md) | how the code is organized and how a download flows |
+| [Contributing & Building](docs/contributing.md) | dev setup, tests/lint/types, CI, the standalone `.exe` |
 
 ## Requirements
 
-- Python 3.8+
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp)
-- [pydub](https://github.com/jiaaro/pydub)
-- [audioop-lts](https://pypi.org/project/audioop-lts/) (required for Python 3.13+)
-- [ffmpeg](https://ffmpeg.org/) (must be installed and in your PATH)
-- Chrome browser (for incognito cookie extraction)
+- Python **3.10+** (3.13+ also installs `audioop-lts` automatically)
+- [`ffmpeg`](https://ffmpeg.org/) on your PATH (or fetched via `scripts/fetch_ffmpeg.py` on Windows)
+
+`yt-dlp`, `pydub`, and the rest are installed for you (see Installation).
 
 ## Installation
 
-1. **Clone the repository:**
-    ```bash
-    git clone https://github.com/waweiwoowu/youtube-media-downloader
-    cd youtube-media-downloader
-    ```
+```bash
+git clone https://github.com/waweiwoowu/youtube-media-downloader
+cd youtube-media-downloader
 
-2. **Set up virtual environment:**
-    ```bash
-    python -m venv .venv
-    ```
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # Linux/macOS
 
-3. **Activate the virtual environment:**
-    - **Windows:**
-      ```bash
-      .venv\Scripts\activate
-      ```
-    - **Linux/macOS:**
-      ```bash
-      source .venv/bin/activate
-      ```
+pip install -e ".[dev]"          # the app + dev tooling (drop [dev] for runtime only)
+```
 
-4. **Install Python dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
+**ffmpeg:** install it via your package manager (`apt install ffmpeg`, `brew install ffmpeg`) and
+ensure it's on PATH, or on Windows run `python scripts/fetch_ffmpeg.py` to drop `ffmpeg.exe` at the
+repo root.
 
-5. **Install ffmpeg:**
-    - Download from [ffmpeg.org](https://ffmpeg.org/download.html) and add to your system PATH.
-
-6. **Ensure Chrome is installed** (used for incognito cookie extraction).
+> Windows quick path: `install.bat` creates the venv and installs everything; `run_gui.bat` launches the GUI.
 
 ## Usage
 
-### Quick Start (Windows)
+### GUI
 
-1. **Install dependencies:**
-    ```batch
-    install.bat
-    ```
+```bash
+ytmd-gui                 # console script
+python -m ytmd.gui       # equivalent
+```
 
-2. **Run the GUI:**
-    ```batch
-    run_gui.bat
-    ```
+Paste a YouTube URL, choose your output folder and format(s), then click **Download**.
 
-3. **Paste a YouTube URL**, choose your output folder and formats, then click **Download**.
+### CLI
 
-### Manual Usage
+```bash
+ytmd <url>                              # extract-only: print title + available formats
+ytmd <url> --mp3                        # download MP3
+ytmd <url> --mp4 --wav -o ./out --name song
+ytmd <url> --mp3 --proxy socks5://127.0.0.1:1080
+ytmd --update-engine                    # update yt-dlp (see below)
+```
 
-1. **Activate virtual environment:**
-    ```batch
-    .venv\Scripts\activate
-    ```
+Set `YTMD_LOG_LEVEL=DEBUG` for verbose diagnostics (useful when chasing a 403).
 
-2. **Run the GUI:**
-    ```bash
-    python youtube_gui.py
-    ```
+## When downloads fail with HTTP 403 / Forbidden
 
-3. Paste a YouTube URL, choose your output folder and formats, then click **Download**.
+YouTube periodically changes its site/player and downloads start returning **403**. In order:
 
-The app will automatically use Chrome incognito mode to fetch fresh cookies for each download.
+1. **Update the engine** — `ytmd --update-engine` (or **Help → Update download engine** in the GUI).
+   Most 403s are `yt-dlp` lagging an upstream change and are fixed by an update alone.
+2. If it still fails, edit **`src/ytmd/resilience/clients.yaml`** — add a player client, reorder the
+   recovery ladder, or turn browser cookies on. No code change, no rebuild.
 
-## Notes
+More: [Troubleshooting](docs/troubleshooting.md) and [Configuration](docs/configuration.md). Background:
+`.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
-- This tool does **not** require you to manually export or manage cookies.
-- Downloads are rate-limited to avoid triggering YouTube's anti-bot protections.
-- All files are saved to your chosen output directory.
+## Development
+
+```bash
+pytest                  # tests (network tests are opt-in: pytest -m network)
+ruff check .            # lint
+mypy src                # type-check
+pre-commit install      # run ruff + mypy on every commit
+```
+
+The codebase is an installable `ytmd` package under `src/`. See
+[Contributing & Building](docs/contributing.md) for the full workflow, [Architecture](docs/architecture.md)
+for the design, and `AGENTS.md` for the authoritative engineering conventions.
+
+## Building a standalone Windows executable
+
+```bash
+python scripts/fetch_ffmpeg.py     # ensure ffmpeg.exe is at the repo root
+python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
+```
+
+`build.bat` is a thin wrapper around `scripts/build_exe.py`. The single `.exe` bundles ffmpeg and
+needs no Python install on the target machine. Details:
+[Contributing & Building](docs/contributing.md#building-the-standalone-exe).
 
 ## License
 
-MIT License
-
----
-
-## requirements.txt
-
-```txt
-yt-dlp>=2023.7.6
-pydub>=0.25.1
-```
-
-> **Note:**  
-> You must have `ffmpeg` installed and available in your system PATH for audio conversion to work.
-
-## Building a Standalone Windows Executable
-
-You can create a single `.exe` file that includes all dependencies (except Chrome, which must be installed on the user's system).
-
-### Quick Build (Windows)
-
-1. **Ensure ffmpeg.exe is in the project directory** (download from [ffmpeg.org](https://ffmpeg.org/download.html) or [gyan.dev/ffmpeg/builds](https://www.gyan.dev/ffmpeg/builds/))
-
-2. **Run the build script:**
-    ```batch
-    build.bat
-    ```
-
-3. **Find your executable** in the `dist/` directory.
-
-### Manual Build Steps
-
-1. **Download `ffmpeg.exe`** and place it in the project directory.
-
-2. **Install PyInstaller:**
-   ```batch
-   pip install pyinstaller
-   ```
-
-3. **Build the executable:**
-   ```batch
-   pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --add-data "youtube_style_icon.ico;." --icon=youtube_style_icon.ico --name "YouTubeMediaDownloader" youtube_gui.py
-   ```
-
-### Distribution
-
-- The output `.exe` will be in the `dist/` directory.
-- Distribute this single file - no Python or ffmpeg installation required for end users.
-- Chrome must be installed on the user's system for incognito cookie extraction.
+[MIT](LICENSE)

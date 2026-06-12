@@ -1,0 +1,79 @@
+# pyproject.toml — single source of truth for packaging + dev tooling.
+#
+# The code is the installable `src/ytmd/` package (core/resilience/postprocess +
+# a shared controller driving the GUI and CLI). See AGENTS.md for the layout and
+# .tasks/analysis/20260603_refactor-and-restructure/ for the refactor history.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ytmd"
+version = "0.2.0"
+description = "Download and convert YouTube videos/audio (MP4/MP3/WAV) with a Tkinter GUI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "waweiwoowu" }]
+keywords = ["youtube", "yt-dlp", "downloader", "ffmpeg", "tkinter"]
+dependencies = [
+    # yt-dlp[default] pulls the recommended extras (brotli, certifi, mutagen,
+    # pycryptodomex, requests, urllib3, websockets) that improve extraction /
+    # 403 resilience. yt-dlp-ejs provides the JS runtime used by _get_js_runtimes.
+    "yt-dlp[default]>=2025.12.8",
+    "yt-dlp-ejs>=0.3",  # JS runtime for _get_js_runtimes; requires Python >=3.10 (sets our floor)
+    "pydub>=0.25.1",
+    "audioop-lts>=0.2; python_version>='3.13'",  # pydub needs audioop, removed from stdlib in 3.13
+    "pyyaml>=6",                                  # resilience/clients.yaml (403 ladder config)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-mock>=3",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+build = ["pyinstaller>=6.16"]
+
+[project.scripts]
+ytmd = "ytmd.cli:main"            # CLI: bare `ytmd <url>` is extract-only; --mp3/--wav/--mp4 download
+
+[project.gui-scripts]
+ytmd-gui = "ytmd.gui:main"        # windowed launcher
+
+[project.urls]
+Repository = "https://github.com/waweiwoowu/youtube-media-downloader"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ytmd"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "network: tests that hit the real network/YouTube (deselected by default; run with -m network)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# Correctness-focused gate: pycodestyle errors/warnings + pyflakes.
+# Modernization (UP) and import-sorting (I) are intentionally not enabled.
+select = ["E", "F", "W"]
+# E501 is off: the opt-in user-agent strings / header dicts in resilience/headers.py
+# are unavoidably long.
+ignore = ["E501"]
+
+[tool.mypy]
+# Run against the host interpreter; yt-dlp/pydub ship no stubs so ignore those.
+# Lenient (no disallow-untyped-defs) — this gate catches real type errors, not
+# missing annotations on the legacy core.
+ignore_missing_imports = true
+warn_unused_ignores = true
+exclude = ['^\.venv/']

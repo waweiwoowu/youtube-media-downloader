@@ -1,0 +1,60 @@
+# clients.yaml — the editable knobs for YouTube 403 recovery.
+#
+# When YouTube changes something and downloads start 403ing, the fix is usually:
+#   1. update yt-dlp:  ytmd --update-engine   (most 403s are yt-dlp lagging a
+#      player change; fixed upstream within hours/days, no edit needed)
+#   2. then, if still failing, edit THIS file — add a player client, reorder the
+#      ladder, turn cookies on — no Python change, no rebuild.
+#
+# See .tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md.
+
+engine:
+  # Informational floor; the actual bump happens via `ytmd --update-engine`.
+  min_version: "2025.12.8"
+  update_channel: stable          # stable | nightly (advisory; updater uses pip)
+
+formats:
+  audio:
+    # Prefer m4a (140) over opus (251) — 251 often 403s on the media request.
+    primary: "bestaudio[ext=m4a]/bestaudio/best"
+    fallbacks:
+      - "bestaudio[ext=m4a]"
+      - "best[height<=720]/best"   # single progressive stream (e.g. 18) when DASH audio 403s
+  video:
+    primary: "bestvideo+bestaudio/best"
+    fallbacks:
+      - "best[height<=720]/best"   # single progressive stream when bestvideo+bestaudio 403s
+
+defaults:
+  # Player client(s) for the FIRST (happy-path) attempt. null = let yt-dlp choose
+  # (preserves current behavior). The ladder below introduces clients on 403.
+  player_clients: null
+
+user_agents:
+  # Off by default: yt-dlp sets appropriate per-client headers itself, and a
+  # hand-rolled UA that disagrees with the client can hurt more than help.
+  enabled: false
+  pool: []
+
+# Ordered 403-recovery ladder. Each entry overlays the base attempt; a key that
+# is omitted inherits the base value, an explicit `null` clears it. The first
+# step that succeeds wins. `format_fallbacks: true` expands into one attempt per
+# formats.*.fallbacks entry (download only; ignored during info extraction).
+ladder:
+  - name: cookies_chrome
+    cookies_from_browser: chrome
+  - name: cookies_firefox
+    cookies_from_browser: firefox
+  - name: cookies_edge
+    cookies_from_browser: edge
+  - name: client_android
+    player_clients: [android, ios]
+  - name: client_tv
+    player_clients: [tv, web_embedded]
+  - name: no_cookies_web
+    cookies_from_browser: null
+    player_clients: [web_safari, web]
+  - name: no_proxy
+    proxy: null
+  - name: format_fallback
+    format_fallbacks: true

@@ -22,7 +22,7 @@ if errorlevel 1 (
 
 REM Run the YouTube GUI application
 echo Starting YouTube Media Downloader...
-python youtube_gui.py
+python -m ytmd.gui
 
 REM Deactivate virtual environment when done
 call deactivate

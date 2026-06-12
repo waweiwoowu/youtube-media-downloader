@@ -88,6 +88,13 @@ coverage.xml
 *.sublime-workspace
 *.sublime-project
 
+# ffmpeg binary — fetched per-OS (scripts/fetch_ffmpeg.py) or taken from PATH;
+# never committed to the repo. Bundled into the PyInstaller artifact at build time.
+/ffmpeg.exe
+/ffmpeg
+
+# Lock file is generated (pip-compile); kept in VCS for reproducible installs.
+
 # Others
 downloads/
 images/

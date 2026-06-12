@@ -1,0 +1,80 @@
+"""Output-format policy: availability detection + per-format download profiles."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+# Format selectors. Prefer m4a over opus (251) for audio — 251 often 403s on the
+# media request. A single combined progressive stream (e.g. 18) often works when
+# DASH audio (140/251) 403s. NOTE: at download time the live selectors come from
+# resilience/clients.yaml (config.primary_selector / fallbacks), which is
+# authoritative; these constants are now only defaults on the FormatProfile table.
+AUDIO_FORMAT_PREFER_M4A = "bestaudio[ext=m4a]/bestaudio/best"
+AUDIO_FORMAT_M4A_ONLY = "bestaudio[ext=m4a]"
+AUDIO_FALLBACK_COMBINED = "best[height<=720]/best"
+VIDEO_FORMAT_DEFAULT = "bestvideo+bestaudio/best"
+VIDEO_FALLBACK_SINGLE = "best[height<=720]/best"
+
+
+@dataclass
+class FormatProfile:
+    """A downloadable output format: its yt-dlp selector + post-processing.
+
+    Replaces the three near-duplicate ``_download_*_internal`` methods — the only
+    things that actually differed between them were these fields.
+    """
+
+    key: str                              # availability key: 'mp3' | 'wav' | 'mp4'
+    selector: str                         # default yt-dlp 'format' string
+    postprocessors: list                  # yt-dlp postprocessors list
+    ext: str                              # final file extension
+    merge_output_format: str | None = None
+    postprocessor_args: list | None = None
+
+
+MP3_PROFILE = FormatProfile(
+    key="mp3",
+    selector=AUDIO_FORMAT_PREFER_M4A,
+    postprocessors=[
+        {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}
+    ],
+    ext="mp3",
+)
+
+WAV_PROFILE = FormatProfile(
+    key="wav",
+    selector=AUDIO_FORMAT_PREFER_M4A,
+    postprocessors=[
+        {"key": "FFmpegExtractAudio", "preferredcodec": "wav", "preferredquality": "192"}
+    ],
+    ext="wav",
+)
+
+MP4_PROFILE = FormatProfile(
+    key="mp4",
+    selector=VIDEO_FORMAT_DEFAULT,
+    postprocessors=[{"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}],
+    ext="mp4",
+    merge_output_format="mp4",
+    postprocessor_args=["-c:v", "copy", "-c:a", "aac", "-b:a", "192k"],
+)
+
+PROFILES = {p.key: p for p in (MP3_PROFILE, WAV_PROFILE, MP4_PROFILE)}
+
+
+def get_available_formats(info):
+    """Determine which output formats are possible from an extracted info dict.
+
+    Defaults to all-available if ``info`` is malformed (preserves prior behavior).
+    """
+    try:
+        formats = info.get("formats", [])
+        return {
+            "mp4": any(
+                f.get("vcodec") != "none" and f.get("acodec") != "none" for f in formats
+            ),
+            "mp3": any(f.get("acodec") != "none" for f in formats),
+            "wav": any(f.get("acodec") != "none" for f in formats),
+        }
+    except Exception:
+        return {"mp4": True, "mp3": True, "wav": True}  # Default to all available

@@ -1,0 +1,20 @@
+# Run with: pre-commit install   (then it runs on every commit)
+# One-off:  pre-commit run --all-files
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.15
+    hooks:
+      - id: ruff
+        args: [--fix]
+
+  # mypy runs from the local venv (language: system) so it sees the editable
+  # `ytmd` install + yt-dlp/pydub — an isolated pre-commit env would not.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+        args: ["src"]
