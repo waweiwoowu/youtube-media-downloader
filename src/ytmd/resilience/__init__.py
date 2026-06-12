@@ -1,1 +1,2 @@
-"""403-resilience concerns: request headers (and, from Phase 3, the fallback ladder)."""
+"""403-resilience concerns: config (clients.yaml), the fallback ladder/policy, pure
+strategy overlays, request headers, and the engine updater."""

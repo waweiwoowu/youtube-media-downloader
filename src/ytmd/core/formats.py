@@ -6,7 +6,9 @@ from dataclasses import dataclass
 
 # Format selectors. Prefer m4a over opus (251) for audio — 251 often 403s on the
 # media request. A single combined progressive stream (e.g. 18) often works when
-# DASH audio (140/251) 403s. These move to resilience/clients.yaml in Phase 3.
+# DASH audio (140/251) 403s. NOTE: at download time the live selectors come from
+# resilience/clients.yaml (config.primary_selector / fallbacks), which is
+# authoritative; these constants are now only defaults on the FormatProfile table.
 AUDIO_FORMAT_PREFER_M4A = "bestaudio[ext=m4a]/bestaudio/best"
 AUDIO_FORMAT_M4A_ONLY = "bestaudio[ext=m4a]"
 AUDIO_FALLBACK_COMBINED = "best[height<=720]/best"

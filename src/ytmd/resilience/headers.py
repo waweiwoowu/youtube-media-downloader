@@ -1,9 +1,10 @@
 """HTTP headers / user-agent construction for yt-dlp requests.
 
-The hard-coded UA pool is a known maintenance liability — it freezes at a point
-in time and ages as YouTube and browsers move on. Phase 3 externalizes this into
-``resilience/clients.yaml`` and prefers yt-dlp's own per-client headers; kept
-verbatim here for now so Phase 2 stays behavior-preserving.
+By default yt-dlp's own per-client headers are used; this UA injection is opt-in
+via ``user_agents.enabled`` in ``resilience/clients.yaml`` (a non-empty ``pool``
+there overrides the default list below). The hard-coded pool is a known
+maintenance liability — it freezes at a point in time and ages as YouTube and
+browsers move on — so it stays off unless measured to help.
 """
 
 import random

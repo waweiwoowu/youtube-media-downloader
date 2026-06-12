@@ -4,7 +4,7 @@ ffmpeg.exe is intentionally NOT committed to the repo (see .gitignore). This
 script provides it for a fresh checkout.
 
 Windows: downloads a static ffmpeg build and extracts ffmpeg.exe to the repo
-root, where the app (src/ytmd/_ffmpeg.py) and the PyInstaller build look for it.
+root, where the app (src/ytmd/postprocess/ffmpeg.py) and the PyInstaller build look for it.
 
 Linux/macOS: install ffmpeg via your package manager and ensure it is on PATH;
 the app finds it there.

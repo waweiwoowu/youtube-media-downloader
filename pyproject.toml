@@ -1,8 +1,8 @@
 # pyproject.toml — single source of truth for packaging + dev tooling.
 #
-# Phase 1 of .tasks/analysis/20260603_refactor-and-restructure/05_action_plan.md:
-# the code now lives in the installable `src/ytmd/` package. The god-class split
-# (core/resilience/postprocess) is Phase 2+; this file only packages what exists.
+# The code is the installable `src/ytmd/` package (core/resilience/postprocess +
+# a shared controller driving the GUI and CLI). See AGENTS.md for the layout and
+# .tasks/analysis/20260603_refactor-and-restructure/ for the refactor history.
 
 [build-system]
 requires = ["hatchling"]
@@ -38,7 +38,7 @@ dev = [
 build = ["pyinstaller>=6.16"]
 
 [project.scripts]
-ytmd = "ytmd.cli:main"            # `ytmd <url>` — extract-only for now (full CLI is Phase 4.2)
+ytmd = "ytmd.cli:main"            # CLI: bare `ytmd <url>` is extract-only; --mp3/--wav/--mp4 download
 
 [project.gui-scripts]
 ytmd-gui = "ytmd.gui:main"        # windowed launcher
@@ -64,11 +64,10 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 # Correctness-focused gate: pycodestyle errors/warnings + pyflakes.
-# Modernization (UP) and import-sorting (I) are deferred — import order in
-# src/ytmd/gui.py is deliberately split around the runtime ffmpeg PATH setup.
+# Modernization (UP) and import-sorting (I) are intentionally not enabled.
 select = ["E", "F", "W"]
-# Long lines (user-agent strings, header dicts) are addressed when those
-# constants move to resilience/clients.yaml in Phase 3.
+# E501 is off: the opt-in user-agent strings / header dicts in resilience/headers.py
+# are unavoidably long.
 ignore = ["E501"]
 
 [tool.mypy]
