@@ -1,0 +1,111 @@
+# Troubleshooting
+
+Most problems with any YouTube downloader come down to YouTube changing something. This page is the
+playbook.
+
+- [HTTP 403 / Forbidden](#http-403--forbidden) ← the big one
+- [Reading the logs](#reading-the-logs)
+- [ffmpeg not found](#ffmpeg-not-found)
+- ["Sign in to confirm you're not a bot"](#sign-in-to-confirm-youre-not-a-bot)
+- [A format isn't available](#a-format-isnt-available)
+- [Private / unavailable / region-locked / copyright](#private--unavailable--region-locked--copyright)
+- [JS runtime / nsig errors](#js-runtime--nsig-errors)
+- [Slow or paused between downloads](#slow-or-paused-between-downloads)
+- [Still stuck](#still-stuck)
+
+## HTTP 403 / Forbidden
+
+This is the recurring failure. Work through it in order — earlier steps fix the large majority:
+
+1. **Update the engine.** `ytmd --update-engine` (CLI) or **Help → Update download engine** (GUI), or
+   `pip install -U yt-dlp`. Most 403s are `yt-dlp` lagging a YouTube player change and are fixed
+   upstream within hours/days — no code or config edit needed. **Try this first, every time.**
+2. **Turn on browser cookies.** Cookies from a signed-in browser sidestep most bot-gating. The default
+   [ladder](configuration.md#ladder) already tries Chrome → Firefox → Edge; make sure the step matches
+   a browser you're actually logged into YouTube on (and that the browser is closed if it locks its
+   cookie DB). You can reorder so your browser is tried first.
+3. **Try other player clients.** Edit [`clients.yaml`](../src/ytmd/resilience/clients.yaml) and add/reorder
+   `player_clients` steps (`android`, `ios`, `tv`, `web_embedded`, `web_safari`, `web`, `mweb`). Run
+   with `YTMD_LOG_LEVEL=DEBUG` to see **which step succeeds**, then move it toward the top.
+4. **Fall back on formats.** The `format_fallback` ladder step walks `formats.*.fallbacks` — e.g. a
+   single progressive stream (18) when DASH audio (140/251) 403s. Add selectors there if needed.
+5. **Try a proxy / different network.** Datacenter IPs and flagged addresses get challenged more.
+   `--proxy` (CLI) or the GUI proxy field.
+
+The whole point of the design is that steps 2–4 are **config edits**, not code changes — see
+[Configuration](configuration.md). If the entire ladder is exhausted, the error message itself reminds
+you to update the engine.
+
+## Reading the logs
+
+Run with `DEBUG` to see exactly what happened:
+
+```bash
+# PowerShell
+$env:YTMD_LOG_LEVEL = "DEBUG"; ytmd "<url>" --mp3
+# bash
+YTMD_LOG_LEVEL=DEBUG ytmd "<url>" --mp3
+```
+
+Look for:
+
+- `403 recovery: trying ladder step '<name>'` / `… step '<name>' succeeded` — tells you which approach
+  currently works against YouTube. Promote the winner to the top of the ladder.
+- `Available audio formats (id, ext, acodec, protocol): …` — what the extractor actually returned.
+- The yt-dlp options printed per attempt — confirms cookies/clients/proxy were applied.
+
+## ffmpeg not found
+
+Conversion (MP3/WAV/MP4 post-processing) needs `ffmpeg`. If you see an ffmpeg/converter error:
+
+- Confirm it's discoverable: `ffmpeg -version` from the same shell.
+- On Windows, run `python scripts/fetch_ffmpeg.py` to place `ffmpeg.exe` at the repo root, or add it to
+  `PATH`.
+- The app searches: PyInstaller bundle → `PATH` → repo-root copy. See
+  [Installation → ffmpeg](installation.md#ffmpeg).
+
+## "Sign in to confirm you're not a bot"
+
+This is bot-gating. The app maps it to a friendly "YouTube is requesting verification" message.
+Remedies, in order: **update the engine**, then **enable browser cookies** for a signed-in browser (the
+single most effective mitigation), then try a different client/proxy. See
+[HTTP 403](#http-403--forbidden).
+
+## A format isn't available
+
+If a download reports a format is unavailable, the video genuinely lacks it — e.g. an audio-only upload
+has no MP4, so only MP3/WAV are offered. Run `ytmd <url>` (extract-only) to see the available formats
+for that video.
+
+## Private / unavailable / region-locked / copyright
+
+These are **not** 403s and are not retried (failing fast is intentional — no ladder step can fix a
+private video). You'll get a clear message:
+
+| Symptom in the error | Meaning |
+|----------------------|---------|
+| "private" | the video is private |
+| "Video unavailable" | removed or otherwise unavailable |
+| "copyright" | blocked for copyright reasons |
+| region / geo restrictions | try a [proxy](usage.md#proxies) in an allowed region |
+
+## JS runtime / nsig errors
+
+YouTube requires solving an `n`-signature via JavaScript for many formats. The install pulls
+`yt-dlp-ejs`, and the app auto-detects Node/Deno/Bun on `PATH`. If extraction fails with nsig/JS
+messages, install [Node.js](https://nodejs.org/) and ensure `node` is on `PATH`, then retry (and
+update the engine).
+
+## Slow or paused between downloads
+
+Expected: the downloader enforces a **30-second minimum between downloads** to avoid rate limits, so
+requesting e.g. MP3 *and* MP4 pauses between them. MP3+WAV does not pause twice — the WAV is converted
+from the MP3, not re-downloaded. See [Usage → Rate limiting](usage.md#rate-limiting).
+
+## Still stuck
+
+- Re-run with `YTMD_LOG_LEVEL=DEBUG` and read [the logs](#reading-the-logs).
+- Confirm `yt-dlp` is current (`ytmd --update-engine`) and try the same URL with `yt-dlp` directly to
+  isolate whether it's a yt-dlp issue or an `ytmd` one.
+- Background on why 403s happen and the full recovery design:
+  [`.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`](../.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md).

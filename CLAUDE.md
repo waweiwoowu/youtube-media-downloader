@@ -9,6 +9,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 inferred from the code. The refactor history lives under
 `.tasks/analysis/20260603_refactor-and-restructure/` (read-only; start at `00_overview.md`).
 
+Human-facing guides (install, usage, configuration, troubleshooting, architecture, library API,
+contributing/building) live under `docs/` (start at `docs/index.md`) — keep them in sync when behavior
+changes.
+
 ## What this is
 
 A single-developer **Tkinter desktop app + CLI** that downloads/converts YouTube media (MP4/MP3/WAV)

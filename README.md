@@ -13,6 +13,20 @@ Built with Python, Tkinter, and `yt-dlp`, it fetches YouTube content as **MP4**,
 - **Rate limiting** to avoid YouTube restrictions
 - **Cross-platform** (Windows, Linux, macOS)
 
+## Documentation
+
+Full guides live in [`docs/`](docs/index.md):
+
+| Guide | What it covers |
+|-------|----------------|
+| [Installation](docs/installation.md) | Python, ffmpeg, the editable install, the Windows `.bat` quick path |
+| [Usage](docs/usage.md) | the GUI walkthrough and every CLI flag, with examples |
+| [Configuration](docs/configuration.md) | `clients.yaml` (403 ladder, cookies, formats, UA) and `YTMD_LOG_LEVEL` |
+| [Troubleshooting](docs/troubleshooting.md) | the HTTP 403 playbook and common errors |
+| [Library API](docs/library.md) | using `ytmd` from Python |
+| [Architecture](docs/architecture.md) | how the code is organized and how a download flows |
+| [Contributing & Building](docs/contributing.md) | dev setup, tests/lint/types, CI, the standalone `.exe` |
+
 ## Requirements
 
 - Python **3.9+** (3.13+ also installs `audioop-lts` automatically)
@@ -71,7 +85,8 @@ YouTube periodically changes its site/player and downloads start returning **403
 2. If it still fails, edit **`src/ytmd/resilience/clients.yaml`** — add a player client, reorder the
    recovery ladder, or turn browser cookies on. No code change, no rebuild.
 
-Full background: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
+More: [Troubleshooting](docs/troubleshooting.md) and [Configuration](docs/configuration.md). Background:
+`.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
 ## Development
 
@@ -82,8 +97,9 @@ mypy src                # type-check
 pre-commit install      # run ruff + mypy on every commit
 ```
 
-The codebase is an installable `ytmd` package under `src/`. See `AGENTS.md` for the architecture and
-conventions, and `CLAUDE.md` for working notes.
+The codebase is an installable `ytmd` package under `src/`. See
+[Contributing & Building](docs/contributing.md) for the full workflow, [Architecture](docs/architecture.md)
+for the design, and `AGENTS.md` for the authoritative engineering conventions.
 
 ## Building a standalone Windows executable
 
@@ -93,7 +109,8 @@ python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
 ```
 
 `build.bat` is a thin wrapper around `scripts/build_exe.py`. The single `.exe` bundles ffmpeg and
-needs no Python install on the target machine.
+needs no Python install on the target machine. Details:
+[Contributing & Building](docs/contributing.md#building-the-standalone-exe).
 
 ## License
 

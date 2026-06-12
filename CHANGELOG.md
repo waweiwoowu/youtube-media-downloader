@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`docs/` documentation set** indexed from `docs/index.md` and linked from the README:
+  installation, usage, configuration (`clients.yaml`), troubleshooting (the HTTP 403 playbook),
+  architecture, library API, and contributing/building guides.
+
+### Changed
+- Synced in-code comments/docstrings to the finished refactor (removed stale "future Phase"
+  references in `pyproject.toml`, `core/formats.py`, `resilience/headers.py`, `resilience/__init__.py`)
+  and pruned dead `.claude/settings.json` allowlist entries; fixed a stale `ytmd/_ffmpeg.py` path
+  reference to `ytmd/postprocess/ffmpeg.py`. Docs/config only — no behavior change.
+
 ## [0.2.0] - 2026-06-03
 
 A structural refactor: same app and public API, cleaner internals. See

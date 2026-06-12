@@ -15,6 +15,11 @@ through a shared controller.
 The 2026-06 refactor that produced this layout is recorded under
 `.tasks/analysis/20260603_refactor-and-restructure/` (read-only history; start at `00_overview.md`).
 
+End-user and contributor guides live under `docs/` (start at `docs/index.md`): installation, usage,
+configuration (`clients.yaml`), troubleshooting (the 403 playbook), architecture, the library API, and
+contributing/building. This file (`AGENTS.md`) remains authoritative for engineering rules; keep `docs/`
+in sync when behavior changes.
+
 ---
 
 ## §2 — Getting Started
@@ -57,6 +62,7 @@ src/ytmd/
 └── gui/                 # app.py (Tk view), __init__/__main__
 tests/                   # pytest (unit/), conftest.py
 scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
+docs/                    # human-facing guides (start at docs/index.md)
 pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
 ```
 
