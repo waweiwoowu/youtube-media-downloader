@@ -34,6 +34,9 @@ a test/lint/type/CI net, and a `docs/` guide set. The public core API
 - `LICENSE` (MIT), `AGENTS.md`, `CLAUDE.md`.
 
 ### Changed
+- **Minimum Python is now 3.10** (was 3.9). The `yt-dlp-ejs` JS-runtime dependency
+  requires Python ≥3.10, so 3.9 had no installable candidate and broke `pip install`
+  / CI; the CI matrix now runs 3.10–3.13.
 - Decomposed the single `YouTubeMediaDownloader` god class into focused modules
   (`core/`, `resilience/`, `postprocess/`), with the GUI split into a view +
   shared `DownloadController`.

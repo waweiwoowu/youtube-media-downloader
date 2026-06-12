@@ -25,7 +25,7 @@ in sync when behavior changes.
 ## §2 — Getting Started
 
 ### Prerequisites
-- Python **3.9+** (3.13+ also pulls `audioop-lts`).
+- Python **3.10+** (3.13+ also pulls `audioop-lts`). The floor is 3.10 because `yt-dlp-ejs` requires it.
 - `ffmpeg` on PATH, or `python scripts/fetch_ffmpeg.py` (Windows) to place `ffmpeg.exe` at the repo root.
 
 ### Setup
@@ -161,7 +161,7 @@ collects all `ytmd` submodules.
 - **Tests:** `pytest` (network tests are marked `network` and excluded by default; run with
   `pytest -m network`). Keep the pure modules unit-tested without the network.
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
-- **CI:** `.github/workflows/ci.yml` runs ruff + mypy once and pytest across Python 3.9–3.13. Keep it green.
+- **CI:** `.github/workflows/ci.yml` runs ruff + mypy once and pytest across Python 3.10–3.13. Keep it green.
 
 ---
 

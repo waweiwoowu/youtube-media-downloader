@@ -66,7 +66,7 @@ Config: [`.pre-commit-config.yaml`](../.pre-commit-config.yaml). mypy runs from 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on push to `main` and on PRs:
 
 - a **lint** job: `ruff check .` + `mypy src` (Python 3.12);
-- a **test** job: `pytest -m "not network"` across Python **3.9–3.13**.
+- a **test** job: `pytest -m "not network"` across Python **3.10–3.13**.
 
 Keep it green. Network tests never run in CI.
 
