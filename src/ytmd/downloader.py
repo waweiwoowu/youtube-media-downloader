@@ -18,14 +18,26 @@ from ytmd.errors import (
     ExtractionError,
     ForbiddenError,
     FormatUnavailableError,
+    PostProcessError,
     friendly_message,
     is_forbidden,
 )
 from ytmd.postprocess.convert import mp3_to_wav
+from ytmd.postprocess.ffmpeg import find_ffmpeg
 from ytmd.resilience.config import load_config
 from ytmd.resilience.headers import get_headers
 from ytmd.resilience.policy import run_with_resilience
 from ytmd.resilience.strategies import AttemptParams, build_attempts, build_overlay
+
+_FFMPEG_MISSING_MESSAGE = (
+    "ffmpeg was not found, but it is required to convert and merge downloads "
+    "(MP3/WAV extraction and MP4 video+audio merging all shell out to ffmpeg).\n"
+    "Install it and try again:\n"
+    "  - Windows: run `python scripts/fetch_ffmpeg.py` (downloads ffmpeg.exe to the "
+    "project root), or install ffmpeg and add it to PATH.\n"
+    "  - macOS/Linux: install via your package manager (e.g. `brew install ffmpeg` "
+    "or `sudo apt install ffmpeg`) and ensure `ffmpeg` is on PATH."
+)
 
 
 class YouTubeMediaDownloader:
@@ -109,6 +121,7 @@ class YouTubeMediaDownloader:
             "extract_flat": False,
             "js_runtimes": self._get_js_runtimes(),
         }
+        opts.update(self._ffmpeg_opts())
         opts.update(self._overlay(params))
         self.logger.debug("Extracting info (step=%s) with options: %s", params.name, opts)
         try:
@@ -137,6 +150,18 @@ class YouTubeMediaDownloader:
         """Pure yt-dlp options fragment for an attempt (cookies/proxy/clients/UA)."""
         ua = get_headers(self._config.ua_pool or None) if self._config.ua_enabled else None
         return build_overlay(params, ua_headers=ua)
+
+    def _ffmpeg_opts(self):
+        """yt-dlp options pinning ffmpeg, when a real binary was found.
+
+        Centralizes discovery in ``postprocess/ffmpeg.py`` and hands yt-dlp the
+        explicit path instead of relying solely on the PATH tweak that
+        ``configure_ffmpeg()`` makes at process start (which never happens when
+        the library is used directly). Empty when ffmpeg is absent — downloads
+        fail fast with guidance in ``_download_format``.
+        """
+        path = find_ffmpeg()
+        return {"ffmpeg_location": path} if path else {}
 
     def _primary_selector(self, profile):
         kind = "audio" if profile.key in ("mp3", "wav") else "video"
@@ -247,6 +272,7 @@ class YouTubeMediaDownloader:
         )
 
         opts = {"noplaylist": True, "js_runtimes": self._get_js_runtimes()}
+        opts.update(self._ffmpeg_opts())
         opts.update(self._overlay(params))
         if self.progress_hook:
             opts["progress_hooks"] = [self.progress_hook]
@@ -275,6 +301,12 @@ class YouTubeMediaDownloader:
             raise FormatUnavailableError(
                 f"{profile.key.upper()} format is not available for this video"
             )
+
+        # Every output format shells out to ffmpeg (MP3/WAV extraction, MP4
+        # video+audio merge). Fail fast with guidance instead of letting yt-dlp
+        # abort deep in the download with a cryptic "ffmpeg is not installed".
+        if find_ffmpeg() is None:
+            raise PostProcessError(_FFMPEG_MISSING_MESSAGE)
 
         self._wait_for_rate_limit()
         if not self._ensure_output_dir(output_dir):
