@@ -10,12 +10,15 @@ import shutil
 import sys
 
 
-def locate_ffmpeg() -> str:
-    """Return a path to an ffmpeg executable.
+def find_ffmpeg() -> str | None:
+    """Return an absolute path to a real ffmpeg executable, or ``None`` if none
+    is found.
 
     Resolution order: PyInstaller bundle → anything on PATH → a copy at the repo
-    root (developer checkout) → the bare executable name as a last-resort PATH
-    fallback.
+    root (developer checkout). Unlike :func:`locate_ffmpeg`, this does **not**
+    fall back to the bare executable name — callers use the ``None`` result to
+    decide whether ffmpeg is actually present (to fail fast with a clear message,
+    or to set yt-dlp's ``ffmpeg_location``).
     """
     exe = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
 
@@ -42,8 +45,17 @@ def locate_ffmpeg() -> str:
     if os.path.exists(candidate):
         return candidate
 
-    # 4. Last resort: trust PATH resolution at call time.
-    return exe
+    return None
+
+
+def locate_ffmpeg() -> str:
+    """Return a path to an ffmpeg executable, never ``None``.
+
+    Like :func:`find_ffmpeg`, but as a last resort returns the bare executable
+    name and trusts PATH resolution at call time. Prefer :func:`find_ffmpeg`
+    when you need to know whether ffmpeg actually exists.
+    """
+    return find_ffmpeg() or ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
 
 
 def configure_ffmpeg():
@@ -51,9 +63,12 @@ def configure_ffmpeg():
 
     Call once at process startup (the CLI/GUI entry points do). Centralizes the
     bootstrap that used to live at the top of the GUI module so both front-ends
-    (and any future one) share it. Returns the resolved ffmpeg path.
+    (and any future one) share it. Returns the resolved ffmpeg path, or ``None``
+    if no ffmpeg binary was found.
     """
-    path = locate_ffmpeg()
+    path = find_ffmpeg()
+    if not path:
+        return None  # nothing to wire up; downloads fail fast with guidance later
     directory = os.path.dirname(path)
     if directory and directory not in os.environ.get("PATH", "").split(os.pathsep):
         os.environ["PATH"] = directory + os.pathsep + os.environ.get("PATH", "")
@@ -62,5 +77,5 @@ def configure_ffmpeg():
 
         AudioSegment.converter = path
     except Exception:
-        pass  # pydub not importable / no ffmpeg — conversion will error later if used
+        pass  # pydub not importable — conversion will error later if used
     return path

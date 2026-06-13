@@ -4,8 +4,9 @@ import os
 
 import pytest
 
+import ytmd.downloader as downloader_mod
 from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE
-from ytmd.errors import ForbiddenError
+from ytmd.errors import ForbiddenError, PostProcessError
 
 
 class _FakeYDL:
@@ -68,3 +69,31 @@ def test_download_builds_opts_from_profile_and_config(bare, monkeypatch):
     # Base attempt: no UA injection (3.4) and no player-client override.
     assert "http_headers" not in captured
     assert "extractor_args" not in captured
+
+
+def test_download_pins_ffmpeg_location_when_found(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: "/opt/ffmpeg")
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(MP4_PROFILE, "outdir", "clip")
+    assert captured["ffmpeg_location"] == "/opt/ffmpeg"
+
+
+def test_download_omits_ffmpeg_location_when_absent(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: None)
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(MP4_PROFILE, "outdir", "clip")
+    assert "ffmpeg_location" not in captured
+
+
+def test_download_format_fails_fast_without_ffmpeg(bare, monkeypatch):
+    # Availability check passes (offline) but ffmpeg is missing -> clear error
+    # before any rate-limit wait or network download.
+    bare._info = {}
+    bare._available_formats = {"mp3": True, "wav": True, "mp4": True}
+    bare.last_download_time = 0
+    bare.min_download_interval = 0
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: None)
+    with pytest.raises(PostProcessError, match="ffmpeg was not found"):
+        bare._download_format(MP3_PROFILE, "outdir", "name")
