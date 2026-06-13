@@ -175,7 +175,7 @@ collects all `ytmd` submodules.
   `## [Unreleased]` heading in the correct group (`Added` / `Changed` / `Fixed` / `Removed`), creating
   the group if it doesn't exist yet. Do this in the **same turn** as the code change, before ending the
   response — don't defer it to release time. Pure non-code edits (docs, comments, the changelog itself)
-  don't need an entry. Current release: `0.2.0`.
+  don't need an entry. Current release: `0.2.1`.
 
 ---
 
