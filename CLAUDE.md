@@ -84,13 +84,23 @@ The GUI/CLI depend (via the controller) on:
 `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
 `.convert_mp3_to_wav(path)`. Keep these working (or provide thin wrappers).
 
+## Update the changelog on every code change
+
+**Whenever a turn modifies code, also update `CHANGELOG.md` in the same turn — this is mandatory.**
+Add an entry describing the update/implementation/fix under the `## [Unreleased]` heading, in the right
+group (`Added` / `Changed` / `Fixed` / `Removed`), creating the group if needed. Do it before ending
+the response; don't defer it to release time. Pure non-code edits (docs, comments, the changelog
+itself) don't need an entry. `CHANGELOG.md` follows Keep a Changelog + SemVer; see AGENTS.md §11.
+
 ## Git workflow for file changes
 
 Don't commit or push unless explicitly asked. When a turn modifies files, end the response with:
 
-1. **A branch assessment.** If on `main`, propose a branch instead of committing directly —
-   `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`, named after the change. If on a topic
-   branch, keep same-concern work there and recommend a new branch for unrelated work.
+1. **A branch assessment — always with a concrete, ready-to-use branch name** (e.g.
+   `docs/changelog-on-every-change`), never just "create a new branch." If on `main`, propose a
+   branch instead of committing directly — `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`,
+   named after the change. If on a topic branch, keep same-concern work there and recommend a new,
+   named branch for unrelated work.
 2. **A Conventional Commits message** in a fenced code block, no emojis.
 
 Don't commit generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the venv,
