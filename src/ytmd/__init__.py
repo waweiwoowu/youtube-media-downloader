@@ -11,5 +11,5 @@ The public API is intentionally stable across the ongoing refactor (see
 
 from ytmd.downloader import YouTubeMediaDownloader
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["YouTubeMediaDownloader", "__version__"]

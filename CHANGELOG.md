@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-06-13
+
+A hotfix release that makes ffmpeg handling robust outside the bundled `.exe`
+path and carries a small GUI quality-of-life change. The public core API is
+unchanged.
+
+### Added
+- **GUI retains the last format selection across downloads.** After a download
+  finishes, the MP4/MP3/WAV checkboxes keep the user's previous choice instead
+  of resetting to WAV-only, so repeated downloads of the same kind no longer
+  require re-ticking the box.
+
+### Fixed
+- **ffmpeg is now pinned for yt-dlp via `ffmpeg_location`.** Discovery is
+  centralized through `postprocess/ffmpeg.py` and the resolved path is passed to
+  yt-dlp on both extraction and download, so MP3/WAV extraction and MP4
+  video+audio merging work when `ytmd` is used as a library (not just from the
+  GUI/CLI entry points that tweak `PATH` at startup).
+- **Downloads fail fast with clear guidance when ffmpeg is missing** instead of
+  aborting deep in yt-dlp with a cryptic "ffmpeg is not installed". A
+  `PostProcessError` now explains how to install ffmpeg (run
+  `scripts/fetch_ffmpeg.py` on Windows, or a package manager on macOS/Linux).
+- New `find_ffmpeg()` returns `None` when no real binary exists (unlike
+  `locate_ffmpeg()`, which still returns a bare name for PATH resolution), and
+  `configure_ffmpeg()` returns `None` rather than wiring up a non-existent path.
+
 ## [0.2.0] - 2026-06-12
 
 A full refactor and restructure: the flat two-file script becomes an installable
@@ -96,7 +122,8 @@ a test/lint/type/CI net, and a `docs/` guide set. The public core API
 - Virtual environment setup for development
 - Requirements.txt for dependency management
 
-[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.1.0
 
