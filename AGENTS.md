@@ -181,8 +181,10 @@ collects all `ytmd` submodules.
 
 ## §12 — Working Agreements
 
-- **Don't commit or push unless asked.** Recommend a branch + Conventional Commits message; if on
-  `main`, propose a `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*` branch named after the change.
+- **Don't commit or push unless asked.** Recommend a branch + Conventional Commits message, always
+  giving a **concrete, ready-to-use branch name** (e.g. `docs/changelog-on-every-change`), never just
+  "create a new branch"; if on `main`, propose a `feat/*` / `fix/*` / `refactor/*` / `docs/*` /
+  `chore/*` branch named after the change.
 - **Update `CHANGELOG.md` (`[Unreleased]`) in the same turn as any code change** (§11).
 - **Preserve the public core API** (§4) so the GUI and CLI keep working.
 - **For 403 fixes, update `yt-dlp` and edit `clients.yaml` before editing extraction code** (§5).

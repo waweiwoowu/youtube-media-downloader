@@ -96,9 +96,11 @@ itself) don't need an entry. `CHANGELOG.md` follows Keep a Changelog + SemVer; s
 
 Don't commit or push unless explicitly asked. When a turn modifies files, end the response with:
 
-1. **A branch assessment.** If on `main`, propose a branch instead of committing directly —
-   `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`, named after the change. If on a topic
-   branch, keep same-concern work there and recommend a new branch for unrelated work.
+1. **A branch assessment — always with a concrete, ready-to-use branch name** (e.g.
+   `docs/changelog-on-every-change`), never just "create a new branch." If on `main`, propose a
+   branch instead of committing directly — `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`,
+   named after the change. If on a topic branch, keep same-concern work there and recommend a new,
+   named branch for unrelated work.
 2. **A Conventional Commits message** in a fenced code block, no emojis.
 
 Don't commit generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the venv,
