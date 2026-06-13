@@ -214,13 +214,14 @@ class YouTubeDownloaderApp:
         self.progress.config(mode="determinate")
 
     def _reset_ui_after_conversion(self):
-        """Reset UI components to their initial state after a successful download."""
+        """Reset UI components to their initial state after a successful download.
+
+        The format toggles are intentionally left as-is so the user's last
+        selection carries over to the next download (only re-enabled, not reset).
+        """
         self.filename_entry.delete(0, tk.END)
         self.filename_entry.config(state="disabled")
         self.proxy_entry.delete(0, tk.END)
-        self.var_wav.set(True)
-        self.var_mp3.set(False)
-        self.var_mp4.set(False)
         self.wav_cb.config(state="disabled")
         self.mp3_cb.config(state="disabled")
         self.mp4_cb.config(state="disabled")
