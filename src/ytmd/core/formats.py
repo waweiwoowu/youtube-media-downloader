@@ -65,16 +65,18 @@ PROFILES = {p.key: p for p in (MP3_PROFILE, WAV_PROFILE, MP4_PROFILE)}
 def get_available_formats(info):
     """Determine which output formats are possible from an extracted info dict.
 
+    MP4 is available whenever the video has **any** video stream — modern YouTube
+    serves video and audio as *separate* DASH streams (no combined/progressive
+    stream), and the MP4 profile merges ``bestvideo+bestaudio``. Requiring a single
+    combined stream (the old check) wrongly reported MP4 unavailable for most current
+    videos, blocking the download. MP3/WAV need any audio stream.
+
     Defaults to all-available if ``info`` is malformed (preserves prior behavior).
     """
     try:
         formats = info.get("formats", [])
-        return {
-            "mp4": any(
-                f.get("vcodec") != "none" and f.get("acodec") != "none" for f in formats
-            ),
-            "mp3": any(f.get("acodec") != "none" for f in formats),
-            "wav": any(f.get("acodec") != "none" for f in formats),
-        }
+        has_video = any(f.get("vcodec") not in (None, "none") for f in formats)
+        has_audio = any(f.get("acodec") not in (None, "none") for f in formats)
+        return {"mp4": has_video, "mp3": has_audio, "wav": has_audio}
     except Exception:
         return {"mp4": True, "mp3": True, "wav": True}  # Default to all available

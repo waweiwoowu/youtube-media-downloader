@@ -37,18 +37,19 @@ formats:
       - "best[height<=720]/best"
 
 defaults:
-  player_clients: [tv, web_safari]  # lead with `tv` (SABR-resistant); null = let yt-dlp choose
+  player_clients: null             # null = let yt-dlp choose (most robust; don't pin one)
 
 user_agents:
   enabled: false                   # off: use yt-dlp's own per-client headers
   pool: []
 
 ladder:
-  # Client swaps first — a client swap, not cookies, fixes a SABR/format 403.
-  - name: client_mweb
-    player_clients: [mweb, web_embedded]
+  # Client swaps first — a client swap, not cookies, fixes a SABR/format 403. Each
+  # step is tolerated on failure, so listing sometimes-broken clients is safe.
+  - name: client_tv
+    player_clients: [tv, web_embedded]
   - name: client_web
-    player_clients: [web, web_safari]
+    player_clients: [web_safari, web, mweb]
   # Cookies next — for age-/rate-gated videos (often unavailable).
   - name: cookies_chrome
     cookies_from_browser: chrome
@@ -89,7 +90,7 @@ request, and fall back to a single combined progressive stream (e.g. 18) when DA
 
 | Key | Meaning |
 |-----|---------|
-| `player_clients` | The yt-dlp YouTube "player client(s)" for the **first** (happy-path) attempt. Defaults to `[tv, web_safari]`: YouTube's SABR-only experiment 403s the android/web media URLs (or skips their formats / demands a PO token), while the `tv` client still serves plain HTTPS DASH — so leading with it avoids the 403 dance and keeps full quality. `null` lets yt-dlp choose (it may pick a SABR-broken client like `android_vr`). The [ladder](#ladder) swaps to other clients after a 403. |
+| `player_clients` | The yt-dlp YouTube "player client(s)" for the **first** (happy-path) attempt. Defaults to `null` = let yt-dlp choose its own default client set. This is the most robust option: it tracks yt-dlp's upstream fixes and, on a current engine, returns full-quality formats. **Don't pin a single client here as a "SABR workaround"** — clients that look good in theory (`tv`, `web_safari`) can *break extraction entirely* on a given video (e.g. `tv`'s "The page needs to be reloaded"), and forcing one overrides the working default. Swap clients in the [ladder](#ladder) (tolerated on failure) instead. The real fix for a 403 is updating yt-dlp. |
 
 ### user_agents
 

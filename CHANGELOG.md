@@ -21,20 +21,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   This is what lets the GUI recognise a 403 and offer the engine update.
 
 ### Fixed
-- **YouTube 403s no longer drag downloads down to a silent 360p file.** YouTube's
-  SABR-only streaming experiment 403s the media URLs of the `android` / `android_vr`
-  / `web` clients (or skips their formats / demands a PO token), so the previous
-  config — which let yt-dlp default to the SABR-broken `android_vr` and then led 403
-  recovery with cookie steps (unavailable here) followed by the `android` client —
-  "recovered" by grabbing the only stream left, the 360p progressive format 18, and
-  reported success. `clients.yaml` now leads the happy-path attempt with the
-  SABR-resistant `tv` client (`defaults.player_clients: [tv, web_safari]`) and
-  reorders the recovery ladder so player-client swaps (`mweb`/`web`) come **before**
-  the cookie steps, keeping the `android`/`ios` progressive-only clients and the
-  explicit `format_fallback` step genuinely last. Most downloads now succeed on the
-  first attempt at full quality instead of walking a wall of 403 errors into a
-  degraded file. (Run `ytmd --update-engine` first — most YouTube 403s are yt-dlp
-  lagging an upstream change.)
+- **MP4 is no longer wrongly reported "not available" for modern videos.**
+  `get_available_formats` only considered a video MP4-capable if it had a single
+  *combined* video+audio stream. Current YouTube serves video and audio as separate
+  DASH streams (no combined/progressive stream), which the app already merges
+  (`bestvideo+bestaudio`) — so the check produced a false negative and the app
+  refused MP4 downloads with "MP4 format is not available". MP4 is now available
+  whenever the video has any video stream (verified end-to-end: a 4K-capable video
+  that reported `mp4: False` now merges to `.mp4` correctly).
+- **403 recovery no longer forces a fragile single client, and the ladder is
+  reordered.** An earlier attempt to pin the happy-path client to `tv`/`web_safari`
+  backfired — on a current engine the `tv` client fails extraction outright ("The
+  page needs to be reloaded") and `web_safari` returns no usable formats, so forcing
+  them broke downloads that yt-dlp's own default handles fine. `defaults.player_clients`
+  is back to `null` (yt-dlp's default, which returns full-quality formats on a current
+  engine); the recovery `ladder` now leads with tolerated player-client swaps
+  (`tv` → `web`) before the cookie steps, keeping the `android`/`ios` progressive-only
+  clients and the explicit `format_fallback` step genuinely last (so a 403 no longer
+  silently "recovers" into a 360p file). The advisory `engine.min_version` floor is
+  bumped to `2026.8.19`, the version verified to return full-quality formats.
+
+  > The #1 fix for a YouTube 403 or "page needs to be reloaded" remains **updating
+  > yt-dlp** (`ytmd --update-engine`); those errors are almost always a lagging engine,
+  > not a config problem.
 
 ## [0.2.1] - 2026-06-13
 

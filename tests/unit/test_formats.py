@@ -22,6 +22,18 @@ def test_audio_only_disables_mp4_but_enables_audio():
     assert available["wav"] is True
 
 
+def test_separate_dash_streams_enable_mp4_via_merge():
+    # Modern YouTube: separate video-only + audio-only DASH streams, no combined
+    # progressive stream. MP4 must still be available — the app merges the two.
+    info = {
+        "formats": [
+            {"vcodec": "av01.0.09M.08", "acodec": "none"},  # video-only
+            {"vcodec": "none", "acodec": "mp4a.40.2"},       # audio-only
+        ]
+    }
+    assert get_available_formats(info) == {"mp4": True, "mp3": True, "wav": True}
+
+
 def test_empty_info_disables_everything():
     assert get_available_formats({}) == {"mp4": False, "mp3": False, "wav": False}
 

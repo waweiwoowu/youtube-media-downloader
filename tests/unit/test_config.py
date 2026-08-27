@@ -9,9 +9,9 @@ def test_packaged_config_has_expected_shape():
     assert c.video_primary == "bestvideo+bestaudio/best"
     assert c.audio_fallbacks and c.video_fallbacks
     assert c.ua_enabled is False                 # 3.4: yt-dlp's own headers by default
-    # Happy path leads with the `tv` client: YouTube's SABR-only experiment 403s the
-    # android/web media URLs, while `tv` still serves plain HTTPS DASH.
-    assert c.default_player_clients == ["tv", "web_safari"]
+    # Happy path uses yt-dlp's own default client set (most robust — tracks upstream
+    # fixes). Forcing a single client here (e.g. `tv`) can break extraction outright.
+    assert c.default_player_clients is None
 
 
 def test_ladder_is_ordered_and_parsed():
@@ -20,7 +20,7 @@ def test_ladder_is_ordered_and_parsed():
     # Client swaps lead the ladder, ahead of the cookie steps: a client swap (not
     # cookies) is what fixes a YouTube SABR/format 403, and cookies are often
     # unavailable. The progressive catch-all stays genuinely last.
-    assert names[0] == "client_mweb"
+    assert names[0] == "client_tv"
     assert names.index("client_web") < names.index("cookies_chrome")
     assert names.index("cookies_chrome") < names.index("client_android")
     assert names[-1] == "format_fallback"

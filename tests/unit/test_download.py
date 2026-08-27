@@ -66,12 +66,10 @@ def test_download_builds_opts_from_profile_and_config(bare, monkeypatch):
     assert captured["postprocessors"][0]["key"] == "FFmpegVideoConvertor"
     # deepcopy: opts must not alias the shared profile's list.
     assert captured["postprocessors"] is not MP4_PROFILE.postprocessors
-    # Base attempt: no UA injection (3.4), but it now carries the config default
-    # player client (`tv, web_safari`) — the SABR-resistant happy path.
+    # Base attempt: no UA injection (3.4) and no player-client override — the happy
+    # path uses yt-dlp's own default client (config `defaults.player_clients: null`).
     assert "http_headers" not in captured
-    assert captured["extractor_args"] == {
-        "youtube": {"player_client": ["tv", "web_safari"]}
-    }
+    assert "extractor_args" not in captured
 
 
 def test_download_pins_ffmpeg_location_when_found(bare, monkeypatch):
