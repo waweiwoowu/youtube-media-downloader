@@ -108,6 +108,11 @@ How it works (`resilience/`):
   per-step failures); `engine.py` updates yt-dlp.
 - UA headers are **off by default** (yt-dlp uses its own per-client headers); re-enable via
   `user_agents.enabled` in the YAML.
+- **A ladder-exhausted 403 is re-raised as a typed `ForbiddenError`** (carrying the friendly "update
+  the engine" message), not a bare `Exception`, so front-ends can branch on it. The GUI catches it on
+  both fetch and download and **prompts to update the download engine** (`resilience/engine.update_engine`);
+  because pip can't hot-reload the already-imported `yt_dlp`, the prompt tells the user to restart the
+  app for the update to take effect.
 
 Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 

@@ -111,8 +111,10 @@ class YouTubeMediaDownloader:
         try:
             return run_with_resilience(base, ladder, self._extract_info, logger=self.logger)
         except ForbiddenError as e:
-            # Every 403 recovery attempt failed — the engine is likely stale.
-            raise Exception(self._exhausted_403_message(e)) from e
+            # Every 403 recovery attempt failed — the engine is likely stale. Keep
+            # it a (friendly-message) ForbiddenError so front-ends can branch on the
+            # type and offer to update the engine (the GUI does this on a 403).
+            raise ForbiddenError(self._exhausted_403_message(e)) from e
 
     def _extract_info(self, params):
         """One extraction attempt with the given AttemptParams. Raises typed errors."""
@@ -323,7 +325,10 @@ class YouTubeMediaDownloader:
         try:
             return run_with_resilience(base, ladder, attempt, logger=self.logger)
         except ForbiddenError as e:
-            raise Exception(self._exhausted_403_message(e))
+            # Ladder exhausted on a 403: re-raise as a (friendly-message)
+            # ForbiddenError so the GUI/CLI can recognise it and offer to update
+            # the download engine — the #1 fix for a YouTube 403.
+            raise ForbiddenError(self._exhausted_403_message(e)) from e
         except Exception as e:
             raise Exception(friendly_message(e))
 

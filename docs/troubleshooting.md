@@ -34,7 +34,9 @@ This is the recurring failure. Work through it in order — earlier steps fix th
 
 The whole point of the design is that steps 2–4 are **config edits**, not code changes — see
 [Configuration](configuration.md). If the entire ladder is exhausted, the error message itself reminds
-you to update the engine.
+you to update the engine — and in the GUI a **403 pops up a prompt to update the download engine on
+the spot** (answer *Yes*, then restart the app and try again, since the update only takes effect on
+restart).
 
 ## Reading the logs
 

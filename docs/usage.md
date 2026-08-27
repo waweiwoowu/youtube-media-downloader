@@ -28,7 +28,9 @@ Workflow:
 4. **(Optional) Set a proxy** — see [Proxies](#proxies).
 5. **Tick one or more formats** (WAV / MP3 / MP4) and click **Download**. Progress shows in the bar.
 6. **Help → Update download engine** updates `yt-dlp` — the first thing to try when downloads start
-   failing with 403 (see [Troubleshooting](troubleshooting.md)).
+   failing with 403 (see [Troubleshooting](troubleshooting.md)). If a download (or fetch) is blocked
+   by a 403 that recovery can't fix, the app also **offers to update the engine right there** — accept,
+   then restart the app and retry (the update only takes effect on restart).
 
 The window stays responsive during fetches and downloads (they run on background threads).
 

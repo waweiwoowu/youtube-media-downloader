@@ -100,3 +100,19 @@ def test_download_format_fails_fast_without_ffmpeg(bare, monkeypatch):
     monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: None)
     with pytest.raises(PostProcessError, match="ffmpeg was not found"):
         bare._download_format(MP3_PROFILE, "outdir", "name")
+
+
+def test_download_format_raises_forbidden_when_ladder_exhausted(bare, monkeypatch):
+    # Every attempt (base + each ladder step) 403s -> the exhausted failure must
+    # stay a ForbiddenError (typed), so the GUI can offer an engine update.
+    bare._info = {}
+    bare._available_formats = {"mp3": True, "wav": True, "mp4": True}
+    bare.last_download_time = 0
+    bare.min_download_interval = 0
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: "/opt/ffmpeg")
+    monkeypatch.setattr(bare, "_ensure_output_dir", lambda output_dir: True)
+    monkeypatch.setattr(
+        bare, "_create_ydl", lambda opts=None: _FakeYDL(Exception("HTTP Error 403: Forbidden"))
+    )
+    with pytest.raises(ForbiddenError, match="update the download engine"):
+        bare._download_format(MP3_PROFILE, "outdir", "name")

@@ -128,16 +128,16 @@ except YtmdError as e:
     print("download failed:", e)
 ```
 
-- `ForbiddenError` — HTTP 403 (drives the resilience ladder internally; surfaced only if the whole
-  ladder is exhausted).
+- `ForbiddenError` — HTTP 403 (drives the resilience ladder internally). When the whole ladder is
+  exhausted it is re-raised as a `ForbiddenError` carrying a friendly "update the engine" message, so
+  callers can branch on the type (the GUI does, to offer an engine update).
 - `ExtractionError` — non-403 extraction failure (private/unavailable/region-locked).
 - `FormatUnavailableError` — the requested format isn't available for that video.
 - `PostProcessError` — ffmpeg/pydub conversion failed.
 
 `ytmd.errors.friendly_message(e)` and `is_forbidden(e)` are available if you want the same
-classification the app uses. Note: the high-level `download_*` methods may wrap a fully-exhausted
-failure in a generic `Exception` carrying a friendly message; `FormatUnavailableError` is raised
-typed before any attempt.
+classification the app uses. `FormatUnavailableError` is raised typed before any attempt; a
+non-403 failure that exhausts the ladder surfaces as a generic `Exception` with a friendly message.
 
 ## ffmpeg setup
 

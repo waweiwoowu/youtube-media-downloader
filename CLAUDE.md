@@ -68,7 +68,9 @@ Mechanism: `resilience/policy.py` (`run_with_resilience`) runs the base attempt 
 - **Extraction is lazy.** Constructing `YouTubeMediaDownloader` does no network; `probe()` runs on
   first access to `.safe_title` / `.available_formats` / `.info` (properties) or first download.
 - **The library must not call `logging.basicConfig`** — only entry points do (they honor `YTMD_LOG_LEVEL`).
-- **Errors are typed** (`errors.py`): branch on `ForbiddenError` etc., not on `"403" in str(e)`.
+- **Errors are typed** (`errors.py`): branch on `ForbiddenError` etc., not on `"403" in str(e)`. A
+  fully-exhausted 403 is re-raised as a `ForbiddenError` (not a bare `Exception`) so the GUI can offer
+  an engine update on it — keep it typed.
 - **Custom UA headers are off by default** (yt-dlp uses its own); re-enable via `user_agents.enabled`
   in `clients.yaml`.
 - **Orchestration lives in `DownloadController`**, not the GUI/CLI front-ends; the GUI view marshals

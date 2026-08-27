@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The GUI offers to update the download engine right when a 403 blocks you.** When a fetch or
+  download is stopped by an HTTP 403 that the resilience ladder can't recover from, the GUI now pops a
+  prompt to update `yt-dlp` (the #1 fix) instead of just showing an error — no hunting for
+  *Help → Update download engine*. Accept it, then restart the app and retry (pip can't hot-reload the
+  already-imported `yt-dlp`, so the update only takes effect on restart — the success dialog now says
+  so). Batch launchers (`install.bat` / `run_gui.bat` / `build.bat`) are unchanged.
+
+### Changed
+- **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly
+  "update the engine" message) instead of a bare `Exception`, so front-ends can branch on the type.
+  This is what lets the GUI recognise a 403 and offer the engine update.
+
 ### Fixed
 - **YouTube 403s no longer drag downloads down to a silent 360p file.** YouTube's
   SABR-only streaming experiment 403s the media URLs of the `android` / `android_vr`

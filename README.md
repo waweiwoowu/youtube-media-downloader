@@ -80,8 +80,9 @@ Set `YTMD_LOG_LEVEL=DEBUG` for verbose diagnostics (useful when chasing a 403).
 
 YouTube periodically changes its site/player and downloads start returning **403**. In order:
 
-1. **Update the engine** — `ytmd --update-engine` (or **Help → Update download engine** in the GUI).
-   Most 403s are `yt-dlp` lagging an upstream change and are fixed by an update alone.
+1. **Update the engine** — `ytmd --update-engine` (or **Help → Update download engine** in the GUI;
+   the GUI also prompts you to do this whenever a 403 blocks a download). Most 403s are `yt-dlp`
+   lagging an upstream change and are fixed by an update alone.
 2. If it still fails, edit **`src/ytmd/resilience/clients.yaml`** — add a player client, reorder the
    recovery ladder, or turn browser cookies on. No code change, no rebuild.
 

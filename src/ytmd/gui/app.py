@@ -9,6 +9,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from ytmd.controller import DownloadController
+from ytmd.errors import ForbiddenError
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
 from ytmd.resilience.engine import update_engine
 
@@ -138,10 +139,13 @@ class YouTubeDownloaderApp:
         self.progress_label.config(text="Ready to download. Select format(s) and click Download.")
 
     def _on_fetch_error(self, error):
-        messagebox.showerror("Error", str(error))
         self.set_ui_state(False)
         self.progress_label.config(text="")
         self.progress['value'] = 0
+        if isinstance(error, ForbiddenError):
+            self._offer_engine_update(error)
+            return
+        messagebox.showerror("Error", str(error))
 
     def set_ui_state(self, enabled: bool):
         state = "normal" if enabled else "disabled"
@@ -203,8 +207,11 @@ class YouTubeDownloaderApp:
         self._reset_ui_after_conversion()
 
     def _on_download_error(self, error):
-        messagebox.showerror("Download Error", str(error))
         self._finalize_progress()
+        if isinstance(error, ForbiddenError):
+            self._offer_engine_update(error)
+            return
+        messagebox.showerror("Download Error", str(error))
 
     def _finalize_progress(self):
         self.progress.stop()
@@ -248,6 +255,17 @@ class YouTubeDownloaderApp:
 
     # --- engine update ---------------------------------------------------
 
+    def _offer_engine_update(self, error):
+        """A 403 slipped past the whole resilience ladder — almost always a stale
+        yt-dlp. Offer to update it (the #1 fix) straight from the error, instead of
+        making the user find Help -> Update download engine themselves."""
+        if messagebox.askyesno(
+            "Download blocked (HTTP 403)",
+            f"{error}\n\nUpdate the download engine (yt-dlp) now?",
+            icon="warning",
+        ):
+            self._update_engine()
+
     def _update_engine(self):
         """Update yt-dlp (the most effective fix when YouTube starts 403ing)."""
         self.progress_label.config(text="Updating download engine (yt-dlp)...")
@@ -259,7 +277,13 @@ class YouTubeDownloaderApp:
         def report():
             self.progress_label.config(text="")
             if ok:
-                messagebox.showinfo("Update download engine", message)
+                # pip updated the files on disk, but this process already imported
+                # the old yt-dlp — a restart is required for the update to take effect.
+                messagebox.showinfo(
+                    "Update download engine",
+                    f"{message}\n\nRestart the app for the update to take effect, "
+                    "then try again.",
+                )
             else:
                 messagebox.showerror("Update download engine", message)
 
