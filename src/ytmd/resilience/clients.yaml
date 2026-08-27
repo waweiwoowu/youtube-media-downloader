@@ -26,9 +26,15 @@ formats:
       - "best[height<=720]/best"   # single progressive stream when bestvideo+bestaudio 403s
 
 defaults:
-  # Player client(s) for the FIRST (happy-path) attempt. null = let yt-dlp choose
-  # (preserves current behavior). The ladder below introduces clients on 403.
-  player_clients: null
+  # Player client(s) for the FIRST (happy-path) attempt.
+  # YouTube's SABR-only streaming experiment breaks the android / android_vr / web
+  # clients: their media URLs 403, or the good formats are skipped / need a GVS PO
+  # token (see https://github.com/yt-dlp/yt-dlp/issues/12482). The `tv` client still
+  # serves plain HTTPS DASH, so lead with it to avoid the 403 dance and keep full
+  # quality. `null` would let yt-dlp pick — and it may pick a SABR-broken client
+  # (android_vr), whose formats 403 and drag recovery down to a 360p progressive
+  # stream. The ladder below still swaps clients further on a 403.
+  player_clients: [tv, web_safari]
 
 user_agents:
   # Off by default: yt-dlp sets appropriate per-client headers itself, and a
@@ -41,20 +47,33 @@ user_agents:
 # step that succeeds wins. `format_fallbacks: true` expands into one attempt per
 # formats.*.fallbacks entry (download only; ignored during info extraction).
 ladder:
+  # 1) Client swaps first. A different player client — not cookies — is what fixes
+  #    a YouTube SABR / format-URL 403, and it needs no local state, so try it
+  #    before anything else. (These complement the `tv` base attempt above.)
+  - name: client_mweb
+    player_clients: [mweb, web_embedded]
+  - name: client_web
+    player_clients: [web, web_safari]
+  # 2) Cookies next — for age-/rate-gated videos, not SABR. Frequently unavailable
+  #    (locked Chrome/Edge DBs -> yt-dlp#7271; Firefox not installed), so these are
+  #    tolerated failures, not the primary path.
   - name: cookies_chrome
     cookies_from_browser: chrome
   - name: cookies_firefox
     cookies_from_browser: firefox
   - name: cookies_edge
     cookies_from_browser: edge
-  - name: client_android
-    player_clients: [android, ios]
-  - name: client_tv
-    player_clients: [tv, web_embedded]
+  # 3) Drop any constructor-supplied cookies and retry on the web client.
   - name: no_cookies_web
     cookies_from_browser: null
     player_clients: [web_safari, web]
+  # 4) Last-ditch clients. Under SABR these usually expose only the 360p progressive
+  #    stream (format 18), so keep them BELOW the DASH-capable clients above — a
+  #    360p "success" here is what used to mask a broken high-quality download.
+  - name: client_android
+    player_clients: [android, ios]
   - name: no_proxy
     proxy: null
+  # 5) Explicit progressive catch-all (walks formats.*.fallbacks) — genuinely last.
   - name: format_fallback
     format_fallbacks: true

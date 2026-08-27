@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **YouTube 403s no longer drag downloads down to a silent 360p file.** YouTube's
+  SABR-only streaming experiment 403s the media URLs of the `android` / `android_vr`
+  / `web` clients (or skips their formats / demands a PO token), so the previous
+  config — which let yt-dlp default to the SABR-broken `android_vr` and then led 403
+  recovery with cookie steps (unavailable here) followed by the `android` client —
+  "recovered" by grabbing the only stream left, the 360p progressive format 18, and
+  reported success. `clients.yaml` now leads the happy-path attempt with the
+  SABR-resistant `tv` client (`defaults.player_clients: [tv, web_safari]`) and
+  reorders the recovery ladder so player-client swaps (`mweb`/`web`) come **before**
+  the cookie steps, keeping the `android`/`ios` progressive-only clients and the
+  explicit `format_fallback` step genuinely last. Most downloads now succeed on the
+  first attempt at full quality instead of walking a wall of 403 errors into a
+  degraded file. (Run `ytmd --update-engine` first — most YouTube 403s are yt-dlp
+  lagging an upstream change.)
+
 ## [0.2.1] - 2026-06-13
 
 A hotfix release that makes ffmpeg handling robust outside the bundled `.exe`

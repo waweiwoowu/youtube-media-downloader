@@ -37,26 +37,31 @@ formats:
       - "best[height<=720]/best"
 
 defaults:
-  player_clients: null             # null = let yt-dlp choose
+  player_clients: [tv, web_safari]  # lead with `tv` (SABR-resistant); null = let yt-dlp choose
 
 user_agents:
   enabled: false                   # off: use yt-dlp's own per-client headers
   pool: []
 
 ladder:
+  # Client swaps first — a client swap, not cookies, fixes a SABR/format 403.
+  - name: client_mweb
+    player_clients: [mweb, web_embedded]
+  - name: client_web
+    player_clients: [web, web_safari]
+  # Cookies next — for age-/rate-gated videos (often unavailable).
   - name: cookies_chrome
     cookies_from_browser: chrome
   - name: cookies_firefox
     cookies_from_browser: firefox
   - name: cookies_edge
     cookies_from_browser: edge
-  - name: client_android
-    player_clients: [android, ios]
-  - name: client_tv
-    player_clients: [tv, web_embedded]
   - name: no_cookies_web
     cookies_from_browser: null
     player_clients: [web_safari, web]
+  # Last-ditch clients (under SABR often only 360p progressive), then progressive.
+  - name: client_android
+    player_clients: [android, ios]
   - name: no_proxy
     proxy: null
   - name: format_fallback
@@ -84,7 +89,7 @@ request, and fall back to a single combined progressive stream (e.g. 18) when DA
 
 | Key | Meaning |
 |-----|---------|
-| `player_clients` | The yt-dlp YouTube "player client(s)" for the **first** (happy-path) attempt. `null` lets yt-dlp choose. The [ladder](#ladder) introduces specific clients only after a 403. |
+| `player_clients` | The yt-dlp YouTube "player client(s)" for the **first** (happy-path) attempt. Defaults to `[tv, web_safari]`: YouTube's SABR-only experiment 403s the android/web media URLs (or skips their formats / demands a PO token), while the `tv` client still serves plain HTTPS DASH — so leading with it avoids the 403 dance and keeps full quality. `null` lets yt-dlp choose (it may pick a SABR-broken client like `android_vr`). The [ladder](#ladder) swaps to other clients after a 403. |
 
 ### user_agents
 
