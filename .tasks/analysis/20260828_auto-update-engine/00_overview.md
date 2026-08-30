@@ -5,12 +5,14 @@
 **Branch:** `fix/sabr-403-lead-with-tv-client` → to be renamed `feat/auto-update-engine`
 **Scope:** Turn a recurring, manual chore ("YouTube 403'd again → update yt-dlp / edit
 `clients.yaml`") into a **feature**: the app detects a stale/failing download engine, updates it
-with consent, and relaunches itself cleanly so the fix takes effect — for both the source (venv)
-install and the frozen `.exe`.
+with consent, and relaunches itself cleanly so the fix takes effect. **Target: the source/venv
+install (`run_gui.bat`) only** — the frozen PyInstaller `.exe` is **out of scope** (`07 Q3`).
 **Status:** **Analysis only. No code changed in this pass.** The fixes described in
 `01_session_history.md` (engine bump, `tv` revert, MP4-availability fix, GUI 403 prompt) were made
 in earlier turns on this branch and are the *starting point*; this directory plans the feature that
 grows out of them.
+**Decisions:** all `07` recommendations accepted on 2026-08-30, with the frozen `.exe` **dropped**
+(source/venv only). The one item still to confirm is the restart mechanism (`07 Q8`).
 
 ---
 
@@ -84,9 +86,7 @@ What *is* achievable is making 403s **rare and self-healing**:
    code. Keep a source-install `os.execv` fast path.
 3. **Wire detection → the existing 403 prompt** (already shipped this session) and the new startup
    nudge into that restart flow.
-4. **Frozen-`.exe` story** — decide scope (`07 Q3`): either an external, git-ignored engine dir that
-   overrides the bundled copy, or "frozen builds check-and-notify only."
-5. **(Optional, later) PO-token provider** integration behind a `clients.yaml` toggle.
+4. **(Optional, later) PO-token provider** integration behind a `clients.yaml` toggle.
 
-Steps 1–3 deliver the feature for the common (venv) case and are low-risk. Step 4 is the hard case.
-Step 5 is the durable endgame.
+Steps 1–3 deliver the feature for the source/venv case and are low-risk. Step 4 is the durable
+endgame. (The frozen-`.exe` story that used to sit here is **dropped** — `07 Q3`.)

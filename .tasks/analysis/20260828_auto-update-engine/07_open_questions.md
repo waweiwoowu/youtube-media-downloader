@@ -1,77 +1,85 @@
-# 07 — Open Questions (decisions for the user)
+# 07 — Decisions (resolved)
 
-Each has a recommendation so implementation can proceed the moment these are settled. Nothing here
-blocks Phase 0–1; they mainly shape Phases 3–5.
+**Status: RESOLVED — decisions confirmed by the user on 2026-08-30.**
+This file originally posed the open questions with recommendations; the user accepted the
+recommendations, with one change: **the frozen `.exe` is dropped from scope entirely** (not
+"check-and-notify first" — just out of scope). The Q-numbering is preserved because other files
+cross-reference it (`07 Q3`, `07 Q5`, `07 Q6`).
 
 ---
 
 ### Q1 — Default channel: stable or nightly?
-yt-dlp's **nightly** is its *recommended* channel for regular users and carries YouTube fixes days
-before stable; **stable** is more conservative.
-
-- **Recommendation:** default **stable**, with **nightly** one click away ("Get the latest fix
-  (nightly)"). Optionally auto-suggest nightly *specifically after a 403 that stable didn't fix.*
-- **Why:** safe by default, fast when it matters. Reversible via the channel setting + rollback.
+**DECISION: stable by default; nightly one click away** (auto-suggest nightly specifically after a
+403 that stable didn't fix). Safe by default, fast when it matters; reversible via the channel
+setting + rollback.
 
 ### Q2 — Auto-update silently, or always ask?
-Fully automatic vs. consented ("A newer engine is available — Update & restart?").
+**DECISION: always ask** (one click). Only the *check/nudge* is automatic (`auto_check`); installs
+are never silent. An update forces a restart and hits the network — never do it unprompted.
 
-- **Recommendation:** **always ask** (one click), never silent. An update forces a restart and hits
-  the network — surprising to do unprompted. A setting `auto_check: true` controls only the *check/
-  nudge*, not silent installs.
-- **Why:** matches the prior analysis's rule ("don't auto-update silently — make it one explicit
-  action") and avoids yanking the app out from under an active session.
+### Q3 — How far do we support the frozen `.exe`?
+**DECISION: dropped — the frozen `.exe` is out of scope for this feature (and being retired
+generally).** Confirmed by the user: the PyInstaller `.exe` was built for friends in the past and
+was itself the source of the "annoyed on every YouTube update" pain; going forward the user will
+**share the GitHub source and have people run `run_gui.bat`** (a plain source/venv install), which is
+"cleaner and fast." The user may remove the `.exe`/PyInstaller path entirely later, but that removal
+is out of scope here too.
 
-### Q3 — How far do we support the frozen `.exe`? (the pivotal scope call)
-Pip isn't available in a PyInstaller build (`03 §5`, `05 §2`).
+Consequences of dropping it (these simplify the whole feature):
+- The auto-update targets **source/venv installs only**, where `pip install -U` works.
+- No `sys.frozen` branch, no external-engine-dir vendoring, no sidecar `yt-dlp.exe` — all the hardest
+  parts of the survey (`03 §5`, old `06` Phase 4) are **cut**.
+- We may keep a *tiny* courtesy: if the app ever detects it's running frozen, show a one-line "this
+  build can't self-update its engine — run from source" message. Optional, trivial, non-blocking.
 
-- **Options:** (a) **check-and-notify only** for frozen builds [S, low risk]; (b) **external
-  git-ignored engine dir** that overrides the bundled copy and is updated in place [L, high risk, but
-  unifies frozen+source and realizes the "external engine" idea]; (c) sidecar `yt-dlp.exe` with
-  native `-U` [L, biggest change].
-- **Recommendation:** ship **(a)** first so frozen users at least get an honest nudge; pursue **(b)**
-  as the stretch goal if the `.exe` is a primary distribution channel. Decide whether the `.exe` is
-  actually a first-class target before investing in (b).
-- **Need from you:** is the standalone `.exe` a main way you (or users) run this, or mostly the venv?
+### Q4 — Also self-update the app (`ytmd`), not just the engine?
+**DECISION: out of scope for v1.** The feature is about the **engine** (`yt-dlp`). App self-update
+(git pull / PyPI) is a separate effort with different risks and doesn't fix 403s.
 
-### Q4 — Also self-update the **app** (`ytmd`), not just the engine?
-Engine updates fix 403s; app updates ship new `clients.yaml`/features.
-
-- **Recommendation:** **out of scope for v1.** Keep the feature about the **engine**. Revisit an app
-  self-update (git pull for source; PyPI/`pip -U` if ever published) as a separate effort — it has
-  different risks (local changes, merge conflicts) and doesn't fix 403s.
-
-### Q5 — Invest in the PO-token provider now, or reserve room?
-The `bgutil-ytdlp-pot-provider` is the durable answer to the PO-token 403 class but needs a Node/Deno
-sidecar and plugin wiring (`03 §6`).
-
-- **Recommendation:** **reserve room now** (a documented, inert `po_token:` section in `clients.yaml`),
-  **implement later** only if fresh-engine + nightly still leaves recurring PO-token 403s. Don't block
-  v1 on it.
+### Q5 — PO-token provider now, or reserve room?
+**DECISION: reserve room now, implement later.** Add a documented, inert `po_token:` section to
+`clients.yaml` so `bgutil-ytdlp-pot-provider` can slot in without a redesign; only build it if
+fresh-engine + nightly still leaves recurring PO-token 403s (`03 §6`).
 
 ### Q6 — Where does the state file live?
-- **Options:** out-of-repo per-user dir (`%LOCALAPPDATA%\ytmd\`) vs. an in-repo git-ignored file.
-- **Recommendation:** **out-of-repo per-user dir.** Nothing to `.gitignore`, nothing to accidentally
-  commit, works identically for source and frozen installs, and is the conventional home for app
-  state. (This also fully addresses the original "don't dirty git" worry — see `02 §4`.)
+**DECISION: out-of-repo per-user dir** (`%LOCALAPPDATA%\ytmd\engine_state.json` on Windows; the XDG
+state dir elsewhere). Nothing to `.gitignore`, nothing to accidentally commit. This also fully
+settles the user's original "don't dirty git" concern — an engine update touches no tracked file
+(`02 §4`).
 
 ### Q7 — Naming
-- **Branch:** `feat/auto-update-engine` (proposed). Alternatives: `feat/self-updating-engine`,
-  `feat/resilient-updates`.
-- **Analysis dir:** `20260828_auto-update-engine` (this directory).
-- **UI wording:** prefer **"download engine"** over "yt-dlp" / "ytmd version" in user-facing text, to
-  avoid the engine-vs-app conflation (`02 §3`). Confirm you're happy with these.
+**DECISION:** branch **`feat/auto-update-engine`** (already renamed); analysis dir
+`20260828_auto-update-engine`; user-facing wording says **"download engine"** (not "yt-dlp" / "ytmd
+version"), to avoid the engine-vs-app conflation (`02 §3`).
+
+### Q8 — Restart mechanism (surfaced *after* dropping the `.exe`)
+Dropping the frozen `.exe` removed the launcher's main advantage (a clean frozen entrypoint), so the
+choice deserved a second look for a **source-only, Windows, `run_gui.bat`-first** app:
+
+- **A. Python launcher module** (`ytmd/launcher.py`) that `run_gui.bat` and `ytmd-gui` both call — it
+  supervises the GUI child and updates between runs. One mechanism, cross-platform, **testable**,
+  covers every entrypoint. ~40 lines; **no measurable startup cost**.
+- **B. `os.execv` self-re-exec** — no new module, but Windows/`.bat` quirks and a rougher "restarting"
+  UX.
+- **C. `run_gui.bat` supervisor loop** — the batch checks exit code `42`, runs the update, re-launches.
+  Zero new modules and closest to the user's original instinct, but Windows-only, not testable, and
+  doesn't cover the `ytmd-gui` / `python -m ytmd.gui` entrypoints.
+
+**RECOMMENDATION (pending a one-word confirm): A (python launcher).** It's the most maintainable and
+testable, and it isn't the kind of "complexity" the user was avoiding (that was the `.exe`). **C** is
+the fallback if the user wants literally zero new Python modules. See `04 §2`.
 
 ---
 
-## One-line recommendations
+## Decisions summary
 
-| Q | Recommendation |
+| Q | Decision |
 |---|---|
-| Q1 channel | Stable default; nightly one click (auto-suggest nightly after a stubborn 403). |
-| Q2 auto vs ask | Always ask; only the *check* is automatic. |
-| Q3 frozen exe | Check-and-notify first; external engine dir as stretch — pending how much the `.exe` matters. |
-| Q4 app self-update | Out of scope for v1 (engine only). |
-| Q5 PO-token provider | Reserve config room now; implement later if needed. |
-| Q6 state file | Out-of-repo per-user dir. |
-| Q7 naming | `feat/auto-update-engine`; say "download engine" in the UI. |
+| Q1 channel | **Stable** default; **nightly** one click (auto-suggest nightly after a stubborn 403). |
+| Q2 auto vs ask | **Always ask**; only the check is automatic. |
+| Q3 frozen exe | **Dropped — out of scope.** Source/venv (`run_gui.bat`) only. |
+| Q4 app self-update | **Out of scope** for v1 (engine only). |
+| Q5 PO-token provider | **Reserve config room now**, implement later if needed. |
+| Q6 state file | **Out-of-repo** per-user dir. |
+| Q7 naming | `feat/auto-update-engine`; say **"download engine"** in the UI. |
+| Q8 restart mechanism | **Python launcher (A)** recommended; **batch loop (C)** as the zero-new-module fallback — *awaiting the user's pick*. |

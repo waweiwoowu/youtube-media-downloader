@@ -15,14 +15,15 @@ a stale shortcut, not `.venv`), or the process wasn't restarted.
   blessed entrypoint so the running interpreter == the updated interpreter. On startup, log the
   interpreter path + engine version so mismatches are diagnosable.
 
-## 2. Frozen `.exe`: pip is absent
+## 2. Frozen `.exe`: pip is absent — OUT OF SCOPE (`07 Q3`)
 
-`pip install -U` fails inside PyInstaller (`03 §5`). If unhandled, "Update" looks broken.
+`pip install -U` fails inside PyInstaller (`03 §5`), so a frozen build can't self-update its engine.
+**This is no longer a risk we carry** — the frozen `.exe` is dropped from scope; the feature targets
+source/venv installs only.
 
-- **Mitigation:** detect frozen mode (`sys.frozen`) and branch: don't offer pip-update; instead
-  "check-and-notify" (Option 2) or use the external engine dir (Option 1). `update_engine()` already
-  returns a friendly failure here — surface it as *"This build can't self-update its engine; download
-  the latest release"* rather than a raw pip error. Decision in `07 Q3`.
+- **Residual (trivial) guard:** if the app ever detects `sys.frozen`, don't show a broken "Update"
+  action — show a one-line *"this build can't self-update its engine; run from source"* notice.
+  That's the whole obligation. No `sys.frozen` update branch, no external engine dir, no sidecar.
 
 ## 3. Nightly/`--pre` pulls a broken build
 
@@ -114,8 +115,8 @@ Two app instances both deciding to update.
 | Risk | Likelihood | Impact | Priority |
 |---|---|---|---|
 | #1 wrong-interpreter no-op | High | High | **Must fix** (version echo + blessed entrypoint) |
-| #2 frozen exe no pip | High (for exe users) | High | **Must decide** (`07 Q3`) |
 | #4 update during download | Medium | High | **Must fix** (refuse while busy) |
+| ~~#2 frozen exe no pip~~ | — | — | **Out of scope** (`07 Q3`); trivial `sys.frozen` notice only |
 | #5 update loop | Medium | Medium | Fix (throttle + one-cycle cap) |
 | #3 nightly regression | Low–Med | Medium | Mitigate (stable default + rollback) |
 | #6 fresh-engine regression | Low | Medium | Mitigate (rollback) |

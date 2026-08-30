@@ -100,6 +100,11 @@ as a fallback/`--no-launcher` path for source users who run `python -m ytmd.gui`
 
 ## 5. The frozen `.exe` problem (the genuinely hard case)
 
+> **Decision (2026-08-30): out of scope — the frozen `.exe` is dropped (`07 Q3`).** The survey below
+> is retained for reference/rationale only; none of it will be built. The feature targets source/venv
+> installs, where `pip -U` works. The only residual is a one-line "run from source" notice if the app
+> ever detects `sys.frozen`.
+
 PyInstaller bundles `yt_dlp` *inside* the exe. Consequences:
 
 - **No pip** in the frozen runtime → `pip install -U` fails (our `update_engine()` already returns

@@ -1,8 +1,8 @@
 # 04 — Proposed Architecture
 
-The recommended design for the source/venv install (the common case), with the frozen-`.exe` path
-noted where it differs. It keeps the existing module boundaries (`AGENTS.md §3`): pure `core/`,
-config-driven `resilience/`, view-only `gui/`, orchestration in `controller`.
+The recommended design, for the **source/venv install only** (the frozen `.exe` is out of scope —
+`07 Q3`). It keeps the existing module boundaries (`AGENTS.md §3`): pure `core/`, config-driven
+`resilience/`, view-only `gui/`, orchestration in `controller`.
 
 ---
 

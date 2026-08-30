@@ -46,19 +46,18 @@ of risk; everything here is testable without Tk or the network (inject a fake pi
 | 3.4 | Point `run_gui.bat` and the `ytmd-gui` entrypoint at `python -m ytmd.launcher`; keep a `--no-launcher` direct path that uses the `os.execv` fallback | S | med | `.bat` stays in root |
 | 3.5 | Version-echo on update ("2026.7.4 → 2026.8.19") + interpreter/version logged at startup | XS | low | Kills the `05 §1` no-op class |
 
-## Phase 4 — Frozen `.exe` story (decide scope first — `07 Q3`)
+## ~~Phase 4 — Frozen `.exe` story~~ — REMOVED (out of scope, `07 Q3`)
+
+The frozen `.exe` is dropped from scope. The one *optional trivial* courtesy that survives: if the app
+ever detects `sys.frozen`, show a one-line "this build can't self-update its engine — run from source"
+message. Not a phase; a 3-line guard folded into Phase 1/2 if wanted.
+
+## Phase 4 — Durable endgame (optional, later)  *(was Phase 5)*
 
 | # | Task | Effort | Risk | Notes |
 |---|---|---|---|---|
-| 4.a | **Minimum:** detect `sys.frozen`; replace pip-update with "check & notify → download new release" | S | low | Honest degradation |
-| 4.b | **Stretch:** external git-ignored engine dir prepended to `sys.path`; "update" downloads the wheel there; launcher relaunches | L | high | Unifies frozen+source; realizes the user's "external engine" idea (`03 §5.1`) |
-
-## Phase 5 — Durable endgame (optional, later)
-
-| # | Task | Effort | Risk | Notes |
-|---|---|---|---|---|
-| 5.1 | Reserve a `po_token:` section in `clients.yaml` (parsed, documented, inert) | S | low | Leaves room without committing |
-| 5.2 | Optional `bgutil-ytdlp-pot-provider` integration behind that toggle + docs | L | high | Addresses the PO-token 403 class (`03 §6`) |
+| 4.1 | Reserve a `po_token:` section in `clients.yaml` (parsed, documented, inert) | S | low | Leaves room without committing |
+| 4.2 | Optional `bgutil-ytdlp-pot-provider` integration behind that toggle + docs | L | high | Addresses the PO-token 403 class (`03 §6`) |
 
 ---
 
@@ -95,5 +94,5 @@ of risk; everything here is testable without Tk or the network (inject a fake pi
 2. Update honors a channel (stable default, nightly opt-in) and echoes before→after version.
 3. Relaunch loads the new engine (verified live); refuses while a download is active.
 4. No git-tracked file changes as part of a routine update.
-5. Frozen builds degrade honestly (Phase 4.a minimum).
-6. `defaults.player_clients` stays `null`; no fragile client pin reintroduced.
+5. `defaults.player_clients` stays `null`; no fragile client pin reintroduced.
+6. (If ever run frozen) a one-line "can't self-update — run from source" notice; no crash, no broken button.
