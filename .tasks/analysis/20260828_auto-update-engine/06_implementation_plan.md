@@ -24,12 +24,23 @@ The uncommitted turn-3 work (`01 §8`) is the correct baseline; commit it before
 Pure/near-pure additions to `resilience/engine.py` + a new `engine_state.py`. Highest value per unit
 of risk; everything here is testable without Tk or the network (inject a fake pip runner / clock).
 
-| # | Task | Effort | Risk | Notes |
+**Status: ✅ complete (2026-08-30)** — 18 unit tests (`test_engine.py`, `test_engine_state.py`), full
+suite 84 green, ruff + mypy clean, and smoke-verified against real PyPI + filesystem (installed
+`2026.08.19`, age 11d, `state_path()` → `%LOCALAPPDATA%\ytmd\engine_state.json`). No UI wired yet.
+
+| # | Task | Effort | Risk | Status |
 |---|---|---|---|---|
-| 1.1 | `engine.update_engine(channel="stable")` — build pip args, add `--pre` for nightly, keep `[default]` extra and the `(ok, message)` contract | S | low | Wires up the inert `update_channel` knob |
-| 1.2 | `engine.installed_age_days()` + `latest_available(channel)` (PyPI JSON; `None` offline) + `is_update_recommended(state)` | S | low | `latest_available` must fail-silent |
-| 1.3 | `resilience/engine_state.py` — read/write out-of-repo JSON, schema-versioned, corrupt-safe defaults, throttle + channel + last-known-good | S | low | `04 §4` |
-| 1.4 | Unit tests for all of the above (fake subprocess, fake HTTP, fixed clock) | M | none | Mirrors existing `test_policy`/`test_config` style |
+| 1.1 | `engine.update_engine(channel="stable", proxy=None)` — `--pre` for nightly, keep `[default]` extra, `(ok, message)` contract, real before→after via fresh-process probe | S | low | ✅ done |
+| 1.2 | `engine.installed_age_days()` + `latest_available()` (PyPI JSON; `None` offline) + pure `is_update_recommended(installed, latest, age_days)` | S | low | ✅ done |
+| 1.3 | `resilience/engine_state.py` — `EngineState` + out-of-repo JSON, corrupt-safe defaults, atomic save, `should_check` throttle | S | low | ✅ done |
+| 1.4 | Unit tests (fake subprocess, fake HTTP, fixed clock) | M | none | ✅ done |
+
+**Refinements vs. the original sketch:** (a) `is_update_recommended` is **pure** — it takes
+`(installed, latest, age_days)` and returns `(bool, reason)`, so I/O (the PyPI fetch, reading state)
+lives in the caller and the decision is trivially testable. (b) `latest_available()` takes **no
+channel** — it returns PyPI's latest *stable* as the reference for the "is a newer release out?"
+nudge; the channel only governs the *install* command (`--pre`). (c) `update_engine` gained a
+`proxy` param and a fresh-process version probe so a no-op update is visible (kills risk `05 §1`).
 
 ## Phase 2 — Detection surfaced (CLI first, then GUI hooks)
 

@@ -14,11 +14,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   *Help → Update download engine*. Accept it, then restart the app and retry (pip can't hot-reload the
   already-imported `yt-dlp`, so the update only takes effect on restart — the success dialog now says
   so). Batch launchers (`install.bat` / `run_gui.bat` / `build.bat`) are unchanged.
+- **Download-engine self-update intelligence** (internal groundwork for the auto-update feature —
+  design under `.tasks/analysis/20260828_auto-update-engine/`). New helpers in `resilience/engine.py`
+  — `installed_age_days()`, `latest_available()` (throttle-friendly PyPI check, fail-silent offline),
+  and a pure `is_update_recommended()` that combines "a newer release exists" with an age fallback —
+  plus a new `resilience/engine_state.py` that persists the update channel, a throttle timestamp, and
+  a last-known-good version in a per-user file **outside the repo** (so a routine update never dirties
+  git; missing/corrupt state falls back to safe defaults). Stdlib-only, no new dependencies; no UI
+  wiring yet.
 
 ### Changed
 - **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly
   "update the engine" message) instead of a bare `Exception`, so front-ends can branch on the type.
   This is what lets the GUI recognise a 403 and offer the engine update.
+- **`update_engine()` is now channel-aware.** It takes `channel` (`stable` | `nightly`, adding
+  `--pre` for nightly) and an optional `proxy`, upgrades `yt-dlp[default]` (keeping the recommended
+  extras) instead of a bare `yt-dlp`, and reports the true before→after version — probed in a fresh
+  process, since the running one still holds the old module — so a no-op update is visible. Existing
+  no-arg callers (CLI/GUI) are unaffected.
 
 ### Fixed
 - **MP4 is no longer wrongly reported "not available" for modern videos.**
