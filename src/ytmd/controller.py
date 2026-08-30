@@ -8,9 +8,26 @@ callbacks onto the Tk main thread). This keeps the orchestration — including t
 duplicated across the GUI and CLI.
 """
 
+from __future__ import annotations
+
 import threading
+from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from ytmd.downloader import YouTubeMediaDownloader
+from ytmd.resilience import engine, engine_state
+
+
+@dataclass
+class EngineStatus:
+    """A snapshot for the UI/CLI: what's installed, what's latest, and the verdict."""
+
+    installed: str
+    age_days: int | None
+    latest: str | None
+    channel: str
+    recommended: bool
+    reason: str
 
 
 class DownloadController:
@@ -79,5 +96,35 @@ class DownloadController:
                 on_success(results, mp3_path)
             except Exception as e:
                 on_error(e)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    # --- engine self-update checks (shared by the GUI startup nudge + CLI) ---
+
+    def check_engine(self, force=False, proxy=None) -> EngineStatus:
+        """Snapshot the download engine: installed version + age, and — throttled
+        unless ``force`` — the latest on PyPI, plus a recommendation. Persists the
+        check time only when a network check actually runs, and reads/writes only the
+        out-of-repo engine state (never a git-tracked file)."""
+        state = engine_state.load_state()
+        installed = engine.current_version()
+        age = engine.installed_age_days()
+        latest = None
+        if force or engine_state.should_check(state):
+            latest = engine.latest_available(proxy=proxy)
+            state.last_check_utc = datetime.now(timezone.utc).isoformat()
+            engine_state.save_state(state)
+        recommended, reason = engine.is_update_recommended(installed, latest, age)
+        return EngineStatus(installed, age, latest, state.channel, recommended, reason)
+
+    def check_engine_async(self, on_result, force=False, proxy=None):
+        """Run :meth:`check_engine` off the UI thread; call ``on_result(status)`` on
+        success. Fail-silent — a proactive check must never crash or block a launch."""
+
+        def work():
+            try:
+                on_result(self.check_engine(force=force, proxy=proxy))
+            except Exception:
+                pass
 
         threading.Thread(target=work, daemon=True).start()

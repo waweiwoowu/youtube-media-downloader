@@ -93,12 +93,23 @@ class YouTubeDownloaderApp:
         self.progress_label = tk.Label(root, text="")
         self.progress_label.grid(row=8, column=0, columnspan=3, pady=(0, 5))
 
+        # --- Proactive engine-update nudge (row 9) ---
+        # Filled off the UI thread by a throttled startup check; hidden until an update
+        # is recommended. Clicking it runs the same update as Help -> Update engine.
+        self.engine_nudge = tk.Label(root, text="", fg="#8a6d3b", cursor="hand2", font=('Arial', 9))
+        self.engine_nudge.grid(row=9, column=0, columnspan=3, pady=(0, 6))
+        self.engine_nudge.grid_remove()  # shown only when an update is recommended
+        self.engine_nudge.bind("<Button-1>", lambda _e: self._update_engine())
+
         # Configure progress bar style
         style = ttk.Style()
         style.configure("Horizontal.TProgressbar", troughcolor='#E0E0E0', background='#4CAF50', thickness=20)
 
         self.set_ui_state(False)
         self._url_change_timer = None
+
+        # Proactive, non-blocking: nudge if the engine looks stale. Never blocks launch.
+        self._check_engine_on_startup()
 
     # --- fetch info ------------------------------------------------------
 
@@ -254,6 +265,23 @@ class YouTubeDownloaderApp:
             self.root.after(0, self.progress_label.config, {'text': 'Processing...'})
 
     # --- engine update ---------------------------------------------------
+
+    def _check_engine_on_startup(self):
+        """Off-thread, throttled check that surfaces a nudge if an update is
+        recommended. Fail-silent and non-blocking — it must never delay or break the
+        launch (the controller swallows any error)."""
+        proxy = self.proxy_entry.get().strip() or None
+        self.controller.check_engine_async(
+            on_result=lambda status: self.root.after(0, self._on_engine_status, status),
+            proxy=proxy,
+        )
+
+    def _on_engine_status(self, status):
+        """Show the nudge iff an update is recommended (runs on the Tk thread)."""
+        if not getattr(status, "recommended", False):
+            return
+        self.engine_nudge.config(text=f"⚠ {status.reason}  (click to update)")
+        self.engine_nudge.grid()
 
     def _offer_engine_update(self, error):
         """A 403 slipped past the whole resilience ladder — almost always a stale

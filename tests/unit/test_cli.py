@@ -19,6 +19,39 @@ def test_no_args_prints_help_and_returns_1(capsys):
     assert "usage" in capsys.readouterr().out.lower()
 
 
+def test_check_engine_reports_status(monkeypatch, capsys):
+    from ytmd.controller import EngineStatus
+
+    class _Ctrl:
+        def __init__(self, progress_hook=None):
+            pass
+
+        def check_engine(self, force=False, proxy=None):
+            assert force is True  # a manual --check-engine ignores the throttle
+            return EngineStatus(
+                installed="2026.7.4",
+                age_days=40,
+                latest="2026.8.19",
+                channel="stable",
+                recommended=True,
+                reason="A newer download engine is available (yt-dlp 2026.8.19).",
+            )
+
+    monkeypatch.setattr(cli, "DownloadController", _Ctrl)
+    assert cli.main(["--check-engine"]) == 0
+    out = capsys.readouterr().out
+    assert "2026.7.4" in out and "40 days" in out and "2026.8.19" in out
+
+
+def test_update_engine_uses_channel(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(cli, "update_engine", lambda **k: seen.update(k) or (True, "ok"))
+    monkeypatch.setattr(cli.engine_state, "load_state", lambda *a, **k: cli.engine_state.EngineState())
+    monkeypatch.setattr(cli.engine_state, "save_state", lambda *a, **k: True)
+    assert cli.main(["--update-engine", "--channel", "nightly"]) == 0
+    assert seen["channel"] == "nightly"
+
+
 class _FakeController:
     last = None
 

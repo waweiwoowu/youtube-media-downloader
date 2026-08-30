@@ -44,12 +44,16 @@ nudge; the channel only governs the *install* command (`--pre`). (c) `update_eng
 
 ## Phase 2 — Detection surfaced (CLI first, then GUI hooks)
 
-| # | Task | Effort | Risk | Notes |
+**Status: ✅ complete (2026-08-30)** — 6 new tests (`test_controller.py`, `test_cli.py`), full suite
+90 green, ruff + mypy clean, and CLI smoke-verified live: `ytmd --check-engine` →
+`yt-dlp 2026.08.19 (11 days old) … up to date`, writing state to `%LOCALAPPDATA%\ytmd\` (out of repo).
+
+| # | Task | Effort | Risk | Status |
 |---|---|---|---|---|
-| 2.1 | `cli.py`: add `--channel` to `--update-engine`; add `--check-engine` (prints version/age/recommendation) | S | low | CLI parity + easy to test |
-| 2.2 | `controller.check_engine_async()` — off-thread staleness/latest check returning a small result object | S | low | GUI-agnostic |
-| 2.3 | GUI startup: non-blocking banner/label when an update is recommended (reuses `check_engine_async`) | S | low | Proactive nudge; must never block launch |
-| 2.4 | Keep the **reactive** 403 detection (typed `ForbiddenError` → prompt, shipped `3f366dd`); its *action* gets rewired to the launcher flow in 3.2 (today it updates in-thread + says "restart manually") | XS | low | Detection stays; action moves |
+| 2.1 | `cli.py`: `--channel {stable,nightly}` on `--update-engine` (remembered in state) + `--check-engine` (prints version/age/latest/recommendation) | S | low | ✅ done |
+| 2.2 | `controller.check_engine()` + `check_engine_async()` — off-thread, throttle-aware; returns an `EngineStatus`; persists `last_check_utc` only when a network check runs | S | low | ✅ done |
+| 2.3 | GUI startup nudge: hidden `engine_nudge` label, filled off-thread via `check_engine_async`, shown (click-to-update) only when recommended; never blocks launch | S | low | ✅ done |
+| 2.4 | Reactive 403 detection kept as-is (typed `ForbiddenError` → prompt, `3f366dd`); its *action* is rewired to the launcher flow in Phase 3.2 | XS | low | ➡️ deferred to 3.2 |
 
 ## Phase 3 — The launcher / restart flow (the feature's spine)
 

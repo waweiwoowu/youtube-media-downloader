@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a last-known-good version in a per-user file **outside the repo** (so a routine update never dirties
   git; missing/corrupt state falls back to safe defaults). Stdlib-only, no new dependencies; no UI
   wiring yet.
+- **Engine-staleness detection is now surfaced (Phase 2).** New `ytmd --check-engine` prints the
+  installed engine version, its age, the latest release on PyPI, and whether an update is recommended.
+  The GUI shows a non-blocking, click-to-update **nudge at startup** when the engine looks stale — a
+  throttled (≤ once/day), fail-silent check that never delays or breaks a launch. `ytmd --update-engine`
+  gained **`--channel {stable,nightly}`** (the choice is remembered in the out-of-repo state). The
+  reactive 403 prompt is unchanged for now; its action is rewired to the auto-restart flow in Phase 3.
 
 ### Changed
 - **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly
