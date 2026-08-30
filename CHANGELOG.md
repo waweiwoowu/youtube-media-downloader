@@ -28,6 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   throttled (≤ once/day), fail-silent check that never delays or breaks a launch. `ytmd --update-engine`
   gained **`--channel {stable,nightly}`** (the choice is remembered in the out-of-repo state). The
   reactive 403 prompt is unchanged for now; its action is rewired to the auto-restart flow in Phase 3.
+- **One-click engine update that actually applies — the app now self-restarts (Phase 3).** A thin
+  Python **launcher** (`python -m ytmd.launcher`, which `run_gui.bat` and the `ytmd-gui` script now
+  call) supervises the GUI: when you accept an engine update — from *Help → Update download engine*,
+  the startup nudge, or the 403 prompt — the GUI closes, the launcher updates yt-dlp with nothing
+  holding the old module, relaunches a fresh GUI on the new engine, and reports the outcome. No more
+  "update, then go restart manually." A **Help → Update channel** submenu selects stable/nightly;
+  updates are refused while a download is in progress; a cycle cap prevents an update/relaunch loop.
+  Running `python -m ytmd.gui` directly (no launcher) still works, falling back to the in-process
+  update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
 
 ### Changed
 - **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly

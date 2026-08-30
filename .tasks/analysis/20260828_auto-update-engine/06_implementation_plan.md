@@ -57,13 +57,24 @@ nudge; the channel only governs the *install* command (`--pre`). (c) `update_eng
 
 ## Phase 3 — The launcher / restart flow (the feature's spine)
 
-| # | Task | Effort | Risk | Notes |
+**Status: ✅ complete (2026-08-30)** — new `ytmd/launcher.py`; 5 launcher tests + suite 95 green,
+ruff + mypy clean, no import cycle. The risky part (real process spawn + exit-code loop) was
+**integration-verified with genuine Windows subprocesses**: a real `42 → update → relaunch → 0` loop
+runs once and the child env carries `YTMD_LAUNCHER=1`.
+
+| # | Task | Effort | Risk | Status |
 |---|---|---|---|---|
-| 3.1 | `ytmd/launcher.py` — supervisor loop: spawn GUI child, interpret exit codes, update-between-runs, single-instance guard | M | med | `04 §2`; Windows subprocess/console care |
-| 3.2 | Route **both** the menu "Update engine" *and* the reactive 403 prompt to exit-`42` (replacing the shipped in-thread update + manual-restart); define the exit-code contract (`0` normal, `42` update-requested[+channel via state file]); **refuse while a download is active** | S | med | `05 §4`; rewires `3f366dd` |
-| 3.3 | Small progress window/console for the update step in the launcher | S | low | Not a full second GUI (`04 §8`) |
-| 3.4 | Point `run_gui.bat` and the `ytmd-gui` entrypoint at `python -m ytmd.launcher`; keep a `--no-launcher` direct path that uses the `os.execv` fallback | S | med | `.bat` stays in root |
-| 3.5 | Version-echo on update ("2026.7.4 → 2026.8.19") + interpreter/version logged at startup | XS | low | Kills the `05 §1` no-op class |
+| 3.1 | `ytmd/launcher.py` — supervisor loop: spawn GUI child (env `YTMD_LAUNCHER=1`), interpret exit codes, update between runs, cycle cap | M | med | ✅ done |
+| 3.2 | Menu "Update engine", the startup nudge, **and** the reactive 403 prompt all route to `_request_engine_update` → exit-`42` (contract: `0` normal, `42` update-requested; channel via state); **refused while a download is active** | S | med | ✅ done (rewires `3f366dd`) |
+| 3.3 | Update progress shown on the launcher console (`[ytmd] Updating…` + before→after); relaunched GUI reports the outcome once via `last_update_result` | S | low | ✅ done |
+| 3.4 | `run_gui.bat` + `ytmd-gui` script now call `python -m ytmd.launcher` (`.bat` stays a one-line bridge); direct `python -m ytmd.gui` falls back to in-process update + restart hint | S | med | ✅ done |
+| 3.5 | Before→after version echo on update (Phase 1) + interpreter/yt-dlp version logged at GUI startup | XS | low | ✅ done |
+
+**Refinement vs. the sketch:** the no-launcher fallback is the **in-process update + restart hint**
+(the existing, safe path), not `os.execv` — the launcher is the supported path, and `os.execv` adds
+Windows/`.bat` quirks for a dev-only edge case (`03 §4`, option B). A GUI **Help → Update channel**
+submenu (stable/nightly) was added so nightly is reachable without the CLI. Single-instance guard
+deferred (low value for a personal desktop app; the cycle cap already bounds the loop).
 
 ## ~~Frozen `.exe` story~~ — REMOVED (out of scope, `07 Q3`)
 

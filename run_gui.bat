@@ -20,9 +20,10 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM Run the YouTube GUI application
+REM Run the YouTube GUI via the launcher (supervises the GUI; applies engine updates
+REM between runs). Thin bridge only — all logic lives in Python (ytmd.launcher).
 echo Starting YouTube Media Downloader...
-python -m ytmd.gui
+python -m ytmd.launcher
 
 REM Deactivate virtual environment when done
 call deactivate

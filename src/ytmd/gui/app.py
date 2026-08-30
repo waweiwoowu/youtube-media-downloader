@@ -10,8 +10,10 @@ from tkinter import filedialog, messagebox, ttk
 
 from ytmd.controller import DownloadController
 from ytmd.errors import ForbiddenError
+from ytmd.launcher import EXIT_UPDATE_REQUESTED
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
-from ytmd.resilience.engine import update_engine
+from ytmd.resilience import engine_state
+from ytmd.resilience.engine import current_version, update_engine
 
 
 class YouTubeDownloaderApp:
@@ -34,12 +36,26 @@ class YouTubeDownloaderApp:
         self.downloaded_mp3 = None
         self.output_dir = os.path.abspath(".")
         self.last_url = ""  # Track last processed URL
+        self.exit_code = 0  # main() returns this; EXIT_UPDATE_REQUESTED asks for an update+relaunch
+        self._download_active = False  # guards engine updates while a download runs
         os.makedirs(self.output_dir, exist_ok=True)
 
         # --- Menu bar: the #1 fix for YouTube 403s is updating yt-dlp ---
         menubar = tk.Menu(root)
         help_menu = tk.Menu(menubar, tearoff=0)
-        help_menu.add_command(label="Update download engine", command=self._update_engine)
+        help_menu.add_command(label="Update download engine", command=self._request_engine_update)
+        # Update channel (stable / nightly) — persisted to the out-of-repo engine state.
+        self._channel_var = tk.StringVar(value=engine_state.load_state().channel)
+        channel_menu = tk.Menu(help_menu, tearoff=0)
+        channel_menu.add_radiobutton(
+            label="Stable (default)", value="stable",
+            variable=self._channel_var, command=self._set_channel,
+        )
+        channel_menu.add_radiobutton(
+            label="Nightly (latest fixes)", value="nightly",
+            variable=self._channel_var, command=self._set_channel,
+        )
+        help_menu.add_cascade(label="Update channel", menu=channel_menu)
         menubar.add_cascade(label="Help", menu=help_menu)
         root.config(menu=menubar)
 
@@ -99,7 +115,7 @@ class YouTubeDownloaderApp:
         self.engine_nudge = tk.Label(root, text="", fg="#8a6d3b", cursor="hand2", font=('Arial', 9))
         self.engine_nudge.grid(row=9, column=0, columnspan=3, pady=(0, 6))
         self.engine_nudge.grid_remove()  # shown only when an update is recommended
-        self.engine_nudge.bind("<Button-1>", lambda _e: self._update_engine())
+        self.engine_nudge.bind("<Button-1>", lambda _e: self._request_engine_update())
 
         # Configure progress bar style
         style = ttk.Style()
@@ -110,6 +126,8 @@ class YouTubeDownloaderApp:
 
         # Proactive, non-blocking: nudge if the engine looks stale. Never blocks launch.
         self._check_engine_on_startup()
+        # If we were relaunched by the supervisor after an update, report the outcome once.
+        self.root.after(300, self._show_last_update_result)
 
     # --- fetch info ------------------------------------------------------
 
@@ -199,6 +217,7 @@ class YouTubeDownloaderApp:
             return
 
         self.set_ui_state(False)
+        self._download_active = True
         self.progress.config(mode="indeterminate")
         self.progress.start()
         self.progress_label.config(text="Downloading...")
@@ -225,6 +244,7 @@ class YouTubeDownloaderApp:
         messagebox.showerror("Download Error", str(error))
 
     def _finalize_progress(self):
+        self._download_active = False
         self.progress.stop()
         self.progress['value'] = 0
         self.progress_label.config(text="Done.")
@@ -283,6 +303,42 @@ class YouTubeDownloaderApp:
         self.engine_nudge.config(text=f"⚠ {status.reason}  (click to update)")
         self.engine_nudge.grid()
 
+    def _set_channel(self):
+        """Persist the chosen update channel to the out-of-repo engine state."""
+        state = engine_state.load_state()
+        state.channel = self._channel_var.get()
+        engine_state.save_state(state)
+
+    def _request_engine_update(self):
+        """Request an engine update. Under the supervisor (``run_gui.bat`` -> launcher),
+        exit with ``EXIT_UPDATE_REQUESTED`` so it updates with the GUI closed and
+        relaunches; run directly (``python -m ytmd.gui``), fall back to an in-process
+        update + restart hint. Refused while a download is in flight."""
+        if self._download_active:
+            messagebox.showinfo(
+                "Update download engine",
+                "Please finish or cancel the current download first, then try again.",
+            )
+            return
+        if os.environ.get("YTMD_LAUNCHER") == "1":
+            self.exit_code = EXIT_UPDATE_REQUESTED
+            self.root.destroy()  # ends mainloop; main() returns the code -> launcher updates
+            return
+        self._update_engine()  # not supervised: in-process update + "restart to apply"
+
+    def _show_last_update_result(self):
+        """After a supervisor relaunch, report the update outcome once, then clear it."""
+        state = engine_state.load_state()
+        result = state.last_update_result
+        if not result:
+            return
+        state.last_update_result = None  # show only once
+        engine_state.save_state(state)
+        if result.get("ok"):
+            messagebox.showinfo("Download engine updated", result.get("message", "Updated."))
+        else:
+            messagebox.showerror("Engine update failed", result.get("message", "Update failed."))
+
     def _offer_engine_update(self, error):
         """A 403 slipped past the whole resilience ladder — almost always a stale
         yt-dlp. Offer to update it (the #1 fix) straight from the error, instead of
@@ -292,7 +348,7 @@ class YouTubeDownloaderApp:
             f"{error}\n\nUpdate the download engine (yt-dlp) now?",
             icon="warning",
         ):
-            self._update_engine()
+            self._request_engine_update()
 
     def _update_engine(self):
         """Update yt-dlp (the most effective fix when YouTube starts 403ing)."""
@@ -319,18 +375,24 @@ class YouTubeDownloaderApp:
 
 
 def main():
-    """Entry point for the ``ytmd-gui`` console script and ``python -m ytmd.gui``."""
+    """Run the GUI (the launcher runs this as a child via ``python -m ytmd.gui``).
+
+    Returns a process exit code: ``0`` normally, or ``EXIT_UPDATE_REQUESTED`` (42) to
+    ask the supervising launcher to update the engine and relaunch.
+    """
     logging.basicConfig(
         level=os.environ.get("YTMD_LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s - %(levelname)s - %(message)s",
     )
+    logging.getLogger(__name__).info(
+        "ytmd GUI starting: interpreter=%s, yt-dlp=%s", sys.executable, current_version()
+    )
     configure_ffmpeg()
     root = tk.Tk()
-    # The app instance stays alive via Tk's callback registry (bound methods are
-    # registered as widget commands), so no local reference is needed.
-    YouTubeDownloaderApp(root)
+    app = YouTubeDownloaderApp(root)
     root.mainloop()
+    return app.exit_code
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
