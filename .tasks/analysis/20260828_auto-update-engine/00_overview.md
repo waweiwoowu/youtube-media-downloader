@@ -11,8 +11,10 @@ install (`run_gui.bat`) only** — the frozen PyInstaller `.exe` is **out of sco
 `01_session_history.md` (engine bump, `tv` revert, MP4-availability fix, GUI 403 prompt) were made
 in earlier turns on this branch and are the *starting point*; this directory plans the feature that
 grows out of them.
-**Decisions:** all `07` recommendations accepted on 2026-08-30, with the frozen `.exe` **dropped**
-(source/venv only). The one item still to confirm is the restart mechanism (`07 Q8`).
+**Decisions:** all `07` decisions locked on 2026-08-30 — recommendations accepted, the frozen `.exe`
+**dropped** (source/venv only), and the restart mechanism confirmed as the **Python launcher**
+(`07 Q8`; `run_gui.bat` stays a one-line bridge to `python -m ytmd.launcher`). Phase 0 is done;
+Phase 1 is the next step.
 
 ---
 

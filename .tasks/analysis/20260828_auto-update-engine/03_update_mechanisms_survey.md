@@ -147,10 +147,10 @@ maintained answer is a **provider plugin** that mints per-video tokens on the si
 | pip `-U` stable/nightly (`update_engine` + channel) | ✅ | ❌ (no pip) | S | **Core of the feature** |
 | PyPI staleness check (throttled) | ✅ | ✅ | S | **Add** — proactive nudge |
 | `importlib.reload` | ❌ | ❌ | — | **Rejected** — unreliable |
-| Launcher/supervisor (Opt A) | ✅ | ✅* | M | **Recommended restart path** |
-| `os.execv` re-exec (Opt B) | ✅ | ⚠️ | S | Fallback for direct `python -m ytmd.gui` |
+| Launcher/supervisor (Opt A) | ✅ | — | M | **Confirmed restart path** (`07 Q8`) |
+| `os.execv` re-exec (Opt B) | ✅ | — | S | Fallback for direct `python -m ytmd.gui` (no launcher) |
 | GUI-spawns-GUI (Opt C, user's) | ⚠️ | ⚠️ | M | Fold intent into Opt A |
-| External engine dir | ✅ | ✅ | L | Stretch — unifies frozen + realizes the "git-ignored engine" idea |
+| External engine dir | ✅ | ✅ | L | **Dropped** (`07 Q3`) — was the frozen path; frozen is out of scope |
 | PO-token provider | ✅ | ✅ | L | Optional endgame for the PO-token 403 class |
 
 ---

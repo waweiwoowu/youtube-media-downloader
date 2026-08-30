@@ -14,6 +14,8 @@ through a shared controller.
 
 The 2026-06 refactor that produced this layout is recorded under
 `.tasks/analysis/20260603_refactor-and-restructure/` (read-only history; start at `00_overview.md`).
+The auto-update-engine feature is designed under `.tasks/analysis/20260828_auto-update-engine/`
+(start at `00_overview.md`).
 
 End-user and contributor guides live under `docs/` (start at `docs/index.md`): installation, usage,
 configuration (`clients.yaml`), troubleshooting (the 403 playbook), architecture, the library API, and
@@ -34,7 +36,11 @@ python -m venv .venv
 .venv\Scripts\activate                # Windows  (source .venv/bin/activate elsewhere)
 pip install -e ".[dev]"               # app + dev tooling
 ```
-Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI).
+Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI). These `.bat` files
+are **thin bridges** to the Python entry points — one-liners that spare you `.venv\Scripts\activate`
+plus the full command; keep them logic-free and put behavior in Python. A reference to "`run_gui.bat`"
+means the Python it launches (the GUI, and `ytmd.launcher` once the auto-update feature lands), not
+the script itself.
 
 ### Run
 ```bash

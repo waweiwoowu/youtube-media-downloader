@@ -65,9 +65,12 @@ choice deserved a second look for a **source-only, Windows, `run_gui.bat`-first*
   Zero new modules and closest to the user's original instinct, but Windows-only, not testable, and
   doesn't cover the `ytmd-gui` / `python -m ytmd.gui` entrypoints.
 
-**RECOMMENDATION (pending a one-word confirm): A (python launcher).** It's the most maintainable and
-testable, and it isn't the kind of "complexity" the user was avoiding (that was the `.exe`). **C** is
-the fallback if the user wants literally zero new Python modules. See `04 §2`.
+**DECISION: A (python launcher), confirmed 2026-08-30.** The user also clarified a hard constraint:
+`run_gui.bat` must stay a **clean one-line bridge** to the Python (it exists only to spare them
+`.venv\Scripts\activate` + the command, and "`run_gui.bat`" always refers to the Python it launches).
+That *requires* the supervisor/restart logic to live in Python, which **rules out C** (logic in the
+`.bat`). So: `run_gui.bat` will call `python -m ytmd.launcher`; all restart/update logic lives in
+`ytmd/launcher.py`. See `04 §2`.
 
 ---
 
@@ -82,4 +85,4 @@ the fallback if the user wants literally zero new Python modules. See `04 §2`.
 | Q5 PO-token provider | **Reserve config room now**, implement later if needed. |
 | Q6 state file | **Out-of-repo** per-user dir. |
 | Q7 naming | `feat/auto-update-engine`; say **"download engine"** in the UI. |
-| Q8 restart mechanism | **Python launcher (A)** recommended; **batch loop (C)** as the zero-new-module fallback — *awaiting the user's pick*. |
+| Q8 restart mechanism | **Python launcher (A) — confirmed.** `run_gui.bat` stays a one-line bridge to `python -m ytmd.launcher`; no logic in the `.bat` (rules out C). |

@@ -9,6 +9,10 @@ is for when implementation begins — **no code is written in this analysis pass
 
 The uncommitted turn-3 work (`01 §8`) is the correct baseline; commit it before building on top.
 
+**Status: ✅ complete (2026-08-30)** — 0.1 landed as `9ed78f2`; branch renamed to
+`feat/auto-update-engine` and pushed (0.2); the guides now point at this analysis dir and record the
+`run_gui.bat`-is-a-thin-bridge convention (0.3).
+
 | # | Task | Effort | Risk |
 |---|---|---|---|
 | 0.1 | Commit the revert + MP4-availability fix + tests/docs/CHANGELOG (already staged in the tree) | XS | none |
@@ -34,25 +38,25 @@ of risk; everything here is testable without Tk or the network (inject a fake pi
 | 2.1 | `cli.py`: add `--channel` to `--update-engine`; add `--check-engine` (prints version/age/recommendation) | S | low | CLI parity + easy to test |
 | 2.2 | `controller.check_engine_async()` — off-thread staleness/latest check returning a small result object | S | low | GUI-agnostic |
 | 2.3 | GUI startup: non-blocking banner/label when an update is recommended (reuses `check_engine_async`) | S | low | Proactive nudge; must never block launch |
-| 2.4 | Confirm the **reactive** path still works end-to-end (typed `ForbiddenError` → prompt) after refactors | XS | low | Already shipped in `3f366dd` |
+| 2.4 | Keep the **reactive** 403 detection (typed `ForbiddenError` → prompt, shipped `3f366dd`); its *action* gets rewired to the launcher flow in 3.2 (today it updates in-thread + says "restart manually") | XS | low | Detection stays; action moves |
 
 ## Phase 3 — The launcher / restart flow (the feature's spine)
 
 | # | Task | Effort | Risk | Notes |
 |---|---|---|---|---|
 | 3.1 | `ytmd/launcher.py` — supervisor loop: spawn GUI child, interpret exit codes, update-between-runs, single-instance guard | M | med | `04 §2`; Windows subprocess/console care |
-| 3.2 | Define exit-code contract (`0` normal, `42` update-requested[+channel via state file]) and make the GUI **refuse while a download is active** | S | med | `05 §4` |
+| 3.2 | Route **both** the menu "Update engine" *and* the reactive 403 prompt to exit-`42` (replacing the shipped in-thread update + manual-restart); define the exit-code contract (`0` normal, `42` update-requested[+channel via state file]); **refuse while a download is active** | S | med | `05 §4`; rewires `3f366dd` |
 | 3.3 | Small progress window/console for the update step in the launcher | S | low | Not a full second GUI (`04 §8`) |
 | 3.4 | Point `run_gui.bat` and the `ytmd-gui` entrypoint at `python -m ytmd.launcher`; keep a `--no-launcher` direct path that uses the `os.execv` fallback | S | med | `.bat` stays in root |
 | 3.5 | Version-echo on update ("2026.7.4 → 2026.8.19") + interpreter/version logged at startup | XS | low | Kills the `05 §1` no-op class |
 
-## ~~Phase 4 — Frozen `.exe` story~~ — REMOVED (out of scope, `07 Q3`)
+## ~~Frozen `.exe` story~~ — REMOVED (out of scope, `07 Q3`)
 
 The frozen `.exe` is dropped from scope. The one *optional trivial* courtesy that survives: if the app
 ever detects `sys.frozen`, show a one-line "this build can't self-update its engine — run from source"
 message. Not a phase; a 3-line guard folded into Phase 1/2 if wanted.
 
-## Phase 4 — Durable endgame (optional, later)  *(was Phase 5)*
+## Phase 4 — Durable endgame (optional, later)
 
 | # | Task | Effort | Risk | Notes |
 |---|---|---|---|---|
@@ -74,6 +78,23 @@ message. Not a phase; a 3-line guard folded into Phase 1/2 if wanted.
 | `resilience/clients.yaml` | Give `update_channel` real effect; reserve `po_token:` (Phase 1, 5) |
 | `run_gui.bat`, `pyproject` entrypoints | Point at the launcher; keep `--no-launcher` (Phase 3) |
 | `docs/`, `CHANGELOG.md`, `AGENTS.md`/`CLAUDE.md` | Document the feature each phase (mandatory changelog rule) |
+
+## Implementation notes / gotchas (read before Phase 1)
+
+- **No new runtime dependencies.** Everything uses the stdlib: `subprocess` (pip), `urllib.request`
+  (PyPI JSON), `json`, `pathlib`, `sys`, `os`. No `pyproject`/`requirements.lock` changes for the
+  feature itself. (Do **not** add `requests`.)
+- **Nightly lives on PyPI as pre-releases.** `latest_available("nightly")` must consider pre-releases
+  (the same set `pip install --pre` sees); the update command adds `--pre` for nightly (`03 §1`).
+- **Parse yt-dlp versions defensively.** Stable is `YYYY.MM.DD`; nightly carries a suffix
+  (e.g. `YYYY.MM.DD.NNNNNN`). `installed_age_days()` should read the leading date and ignore the rest.
+- **Preserve the `[default]` extra** on every update (`yt-dlp[default]`), never bare `yt-dlp`.
+- **Reuse the user's proxy** (GUI proxy field / `--proxy`) for both the PyPI check and the pip call.
+- **Rewire, don't duplicate.** The shipped `_offer_engine_update`/`_update_engine` (`3f366dd`) move
+  from "in-thread pip + manual restart" to "signal exit-`42` → launcher updates + relaunches" (3.2).
+- **`run_gui.bat` stays a one-line bridge** to `python -m ytmd.launcher` — no logic in the `.bat`
+  (`07 Q8`, and the convention now in `CLAUDE.md`/`AGENTS.md`).
+- **Mandatory CHANGELOG** entry each phase that touches code (repo rule).
 
 ## Testing strategy
 

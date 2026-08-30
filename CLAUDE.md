@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `AGENTS.md` at the repo root is the authoritative engineering guide (package layout, core API, the
 403 playbook, packaging, build, tooling). Read it before non-trivial changes — it overrides anything
 inferred from the code. The refactor history lives under
-`.tasks/analysis/20260603_refactor-and-restructure/` (read-only; start at `00_overview.md`).
+`.tasks/analysis/20260603_refactor-and-restructure/` (read-only; start at `00_overview.md`); the
+auto-update-engine feature design lives under `.tasks/analysis/20260828_auto-update-engine/` (start
+at `00_overview.md`).
 
 Human-facing guides (install, usage, configuration, troubleshooting, architecture, library API,
 contributing/building) live under `docs/` (start at `docs/index.md`) — keep them in sync when behavior
@@ -75,6 +77,11 @@ Mechanism: `resilience/policy.py` (`run_with_resilience`) runs the base attempt 
   in `clients.yaml`.
 - **Orchestration lives in `DownloadController`**, not the GUI/CLI front-ends; the GUI view marshals
   callbacks via `root.after`.
+- **The `.bat` files are thin bridges, not logic.** `run_gui.bat` / `install.bat` / `build.bat` exist
+  only to spare the user `.venv\Scripts\activate` + typing the command; keep them one-line wrappers
+  over the Python entry points. When the user says "`run_gui.bat`", they mean the **Python it
+  launches** (the GUI today; `ytmd.launcher` once the auto-update feature lands), not the batch file —
+  put behavior in Python, never in the `.bat`.
 - **ffmpeg discovery is centralized** in `postprocess/ffmpeg.py` (`configure_ffmpeg`); don't duplicate it.
 - **Deps live in `pyproject.toml`** (+ `requirements.lock`); don't reintroduce a UTF-16 `requirements.txt`.
 - **`ffmpeg.exe` is not committed** — fetch it or use PATH.
