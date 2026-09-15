@@ -6,6 +6,7 @@ import os
 import sys
 import threading
 import tkinter as tk
+from datetime import datetime, timezone
 from tkinter import filedialog, messagebox, ttk
 
 from ytmd.controller import DownloadController
@@ -334,8 +335,8 @@ class YouTubeDownloaderApp:
             return
         state.last_update_result = None  # show only once
         engine_state.save_state(state)
-        if result.get("ok"):
-            messagebox.showinfo("Download engine updated", result.get("message", "Updated."))
+        if result.get("ok"):  # may be a no-op ("already up to date"), so a neutral title
+            messagebox.showinfo("Update download engine", result.get("message", "Updated."))
         else:
             messagebox.showerror("Engine update failed", result.get("message", "Update failed."))
 
@@ -356,11 +357,16 @@ class YouTubeDownloaderApp:
         threading.Thread(target=self._update_engine_thread, daemon=True).start()
 
     def _update_engine_thread(self):
-        ok, message = update_engine()
+        state = engine_state.load_state()
+        ok, message = update_engine(channel=state.channel)
+        if ok:  # even "already up to date" means the newest engine: quiet the startup nudge
+            state.last_update_utc = datetime.now(timezone.utc).isoformat()
+            engine_state.save_state(state)
 
         def report():
             self.progress_label.config(text="")
             if ok:
+                self.engine_nudge.grid_remove()
                 # pip updated the files on disk, but this process already imported
                 # the old yt-dlp — a restart is required for the update to take effect.
                 messagebox.showinfo(

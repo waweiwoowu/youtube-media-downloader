@@ -102,19 +102,30 @@ class DownloadController:
     # --- engine self-update checks (shared by the GUI startup nudge + CLI) ---
 
     def check_engine(self, force=False, proxy=None) -> EngineStatus:
-        """Snapshot the download engine: installed version + age, and — throttled
-        unless ``force`` — the latest on PyPI, plus a recommendation. Persists the
-        check time only when a network check actually runs, and reads/writes only the
-        out-of-repo engine state (never a git-tracked file)."""
+        """Snapshot the download engine: installed version + age, the latest release on
+        PyPI, and a recommendation. PyPI is queried at most once a day unless ``force``
+        (a manual check); in between, the last check's answer is reused, so a throttled
+        launch reaches the same verdict. A non-forced (startup) check also stays quiet
+        for a few days after a successful engine update, so an "already up to date"
+        update doesn't re-nudge on relaunch. Persists state only when a network check
+        actually runs, and reads/writes only the out-of-repo engine state (never a
+        git-tracked file)."""
         state = engine_state.load_state()
         installed = engine.current_version()
         age = engine.installed_age_days()
-        latest = None
         if force or engine_state.should_check(state):
             latest = engine.latest_available(proxy=proxy)
+            state = engine_state.load_state()  # re-read: the GUI may have saved meanwhile
             state.last_check_utc = datetime.now(timezone.utc).isoformat()
+            state.last_check_latest = latest
             engine_state.save_state(state)
-        recommended, reason = engine.is_update_recommended(installed, latest, age)
+        else:
+            latest = state.last_check_latest
+        recommended, reason = engine.is_update_recommended(
+            installed, latest, age, channel=state.channel
+        )
+        if recommended and not force and engine_state.recently_updated(state):
+            recommended, reason = False, "The download engine was updated recently."
         return EngineStatus(installed, age, latest, state.channel, recommended, reason)
 
     def check_engine_async(self, on_result, force=False, proxy=None):

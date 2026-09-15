@@ -14,6 +14,16 @@ def test_update_engine_flag_failure_returns_1(monkeypatch):
     assert cli.main(["--update-engine"]) == 1
 
 
+def test_update_engine_records_update_time_only_on_success(monkeypatch):
+    # conftest points the engine state at a temp dir, so this reads/writes a scratch file
+    monkeypatch.setattr(cli, "update_engine", lambda **k: (False, "nope"))
+    assert cli.main(["--update-engine"]) == 1
+    assert cli.engine_state.load_state().last_update_utc is None
+    monkeypatch.setattr(cli, "update_engine", lambda **k: (True, "already up to date"))
+    assert cli.main(["--update-engine"]) == 0
+    assert cli.engine_state.load_state().last_update_utc  # quiets the GUI's startup nudge
+
+
 def test_no_args_prints_help_and_returns_1(capsys):
     assert cli.main([]) == 1
     assert "usage" in capsys.readouterr().out.lower()

@@ -13,6 +13,14 @@ from ytmd import YouTubeMediaDownloader
 from ytmd.resilience.config import load_config
 
 
+@pytest.fixture(autouse=True)
+def _isolated_engine_state(tmp_path, monkeypatch):
+    """Point the per-user engine state (``engine_state.state_dir``) at a temp dir, so no
+    test reads or writes the real ``%LOCALAPPDATA%\\ytmd\\engine_state.json``."""
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+
+
 @pytest.fixture
 def bare():
     """A ``YouTubeMediaDownloader`` with ``__init__`` bypassed, wired for offline unit tests."""

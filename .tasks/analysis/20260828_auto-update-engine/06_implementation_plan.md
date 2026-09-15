@@ -76,6 +76,21 @@ Windows/`.bat` quirks for a dev-only edge case (`03 §4`, option B). A GUI **Hel
 submenu (stable/nightly) was added so nightly is reachable without the CLI. Single-instance guard
 deferred (low value for a personal desktop app; the cycle cap already bounds the loop).
 
+### Post-Phase 3 fix (2026-09-15) — nudge false alarm found in live use
+
+The first real run of the full loop (`run_gui.bat` → nudge → exit 42 → launcher update → relaunch)
+worked mechanically but exposed a false alarm: with `2026.8.19` still the newest stable (27 days
+old), the nudge said "27 days old; an update is recommended", the update was a no-op, and the
+relaunch showed the same nudge. Causes: (a) `is_update_recommended` applied the age heuristic even
+when PyPI confirmed nothing newer (contradicting its "offline fallback" docstring; refines `04 §3`,
+which sketched an *always-on* age banner); (b) a throttled launch forgot the last check's answer
+(`latest=None` → age fallback); (c) a successful update left no durable record. Fix: PyPI's verdict
+wins, with age only as the fallback offline or on nightly (PyPI's latest stable can't see nightly
+pre-releases); the answer is cached as `last_check_latest`; a successful update (no-op included)
+sets `last_update_utc`, quieting the startup nudge for 3 days before it may show again — this also
+realizes `05 §5`'s "don't re-prompt for the same target". State schema → v2 (a v1 file re-checks
+on the next launch).
+
 ## ~~Frozen `.exe` story~~ — REMOVED (out of scope, `07 Q3`)
 
 The frozen `.exe` is dropped from scope. The one *optional trivial* courtesy that survives: if the app

@@ -49,6 +49,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no-arg callers (CLI/GUI) are unaffected.
 
 ### Fixed
+- **The startup "update the download engine" nudge no longer nags when the engine is already
+  current.** It warned "the download engine is N days old" whenever the installed yt-dlp was 14+
+  days old — even when PyPI confirmed that was the newest release (stable can go weeks without one)
+  — and clicking it ran a no-op update, then relaunched into the same warning. The nudge now trusts
+  PyPI's answer (newer release → nudge; newest already installed → no nudge, however old), reuses
+  that answer between the once-a-day checks, and stays quiet for 3 days after any successful update
+  (including "already up to date"), after which it may show again in case a release landed. The age
+  heuristic remains the fallback when PyPI is unreachable and on the nightly channel (the stable
+  check can't see nightly builds). Successful updates from the launcher, `ytmd --update-engine`, and
+  the in-process GUI fallback are recorded in the out-of-repo engine state (schema v2; an older
+  state file just re-checks on the next launch). Also: the post-relaunch dialog no longer titles a
+  no-op "Download engine updated", the in-process fallback now honors the chosen update channel, and
+  a startup check no longer overwrites state the GUI saved while it was on the network.
 - **MP4 is no longer wrongly reported "not available" for modern videos.**
   `get_available_formats` only considered a video MP4-capable if it had a single
   *combined* video+audio stream. Current YouTube serves video and audio as separate

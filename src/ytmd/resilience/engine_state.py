@@ -18,8 +18,9 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2  # 2: + last_check_latest, last_update_utc
 _CHECK_INTERVAL_HOURS = 24
+_UPDATE_QUIET_DAYS = 3  # after a successful update, the startup nudge stays quiet this long
 _CHANNELS = ("stable", "nightly")
 
 
@@ -28,8 +29,10 @@ class EngineState:
     channel: str = "stable"                     # "stable" | "nightly" (user setting)
     auto_check: bool = True                     # proactive startup check on/off
     last_check_utc: str | None = None           # ISO-8601 of the last PyPI check
+    last_check_latest: str | None = None        # latest release that check saw (None = unreachable)
     last_known_good_version: str | None = None  # for rollback
-    last_update_result: dict | None = None      # {"ok": bool, "version": str, "when": iso}
+    last_update_result: dict | None = None      # {"ok": bool, "message": str, "when": iso}; shown once
+    last_update_utc: str | None = None          # ISO-8601 of the last successful update (no-op too)
     schema_version: int = _SCHEMA_VERSION
 
 
@@ -63,6 +66,11 @@ def load_state(path=None) -> EngineState:
     state = EngineState(**{k: v for k, v in data.items() if k in known})
     if state.channel not in _CHANNELS:  # tolerate a hand-edited bad value
         state.channel = "stable"
+    if state.schema_version != _SCHEMA_VERSION:
+        # Written by another build: v1 cached no PyPI answer (last_check_latest) to reuse
+        # while throttled, so make the next startup check due instead of guessing by age.
+        state.last_check_utc = None
+        state.schema_version = _SCHEMA_VERSION
     return state
 
 
@@ -79,6 +87,23 @@ def save_state(state, path=None) -> bool:
         return False
 
 
+def _hours_since(timestamp, now=None):
+    """Hours elapsed since an ISO-8601 ``timestamp`` (naive = UTC), or ``None`` if it is
+    missing or garbled."""
+    if not timestamp:
+        return None
+    try:
+        then = datetime.fromisoformat(timestamp)
+    except (ValueError, TypeError):
+        return None
+    now = now or datetime.now(timezone.utc)
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    return (now - then).total_seconds() / 3600
+
+
 def should_check(state, now=None, min_interval_hours=_CHECK_INTERVAL_HOURS) -> bool:
     """Throttle: is a proactive PyPI check due? Pure/testable via ``now``.
 
@@ -87,15 +112,17 @@ def should_check(state, now=None, min_interval_hours=_CHECK_INTERVAL_HOURS) -> b
     """
     if not state.auto_check:
         return False
-    if not state.last_check_utc:
-        return True
-    try:
-        last = datetime.fromisoformat(state.last_check_utc)
-    except (ValueError, TypeError):
-        return True
-    now = now or datetime.now(timezone.utc)
-    if last.tzinfo is None:
-        last = last.replace(tzinfo=timezone.utc)
-    if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
-    return (now - last).total_seconds() >= min_interval_hours * 3600
+    hours = _hours_since(state.last_check_utc, now)
+    return hours is None or hours >= min_interval_hours
+
+
+def recently_updated(state, now=None, quiet_days=_UPDATE_QUIET_DAYS) -> bool:
+    """Did a successful engine update run within ``quiet_days``? Pure/testable via ``now``.
+
+    A successful update — even a no-op "already up to date" — just installed the newest
+    engine, so the startup nudge stays quiet for a few days instead of re-nagging on the
+    relaunch; after that it may show again, in case a newer release landed meanwhile.
+    ``False`` for a missing/garbled ``last_update_utc``.
+    """
+    hours = _hours_since(state.last_update_utc, now)
+    return hours is not None and hours < quiet_days * 24

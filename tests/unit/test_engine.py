@@ -134,3 +134,28 @@ def test_is_update_recommended():
     # offline and unknown installed version -> no false nudge
     rec, why = engine.is_update_recommended("unknown", None, age_days=None)
     assert not rec
+
+
+def test_is_update_recommended_trusts_pypi_over_age():
+    # The newest stable is installed but old (no release for 27 days): nothing newer to
+    # get, so no "N days old" nudge — the age heuristic is only for when we can't compare.
+    rec, why = engine.is_update_recommended("2026.08.19", "2026.8.19", age_days=27)
+    assert not rec and "up to date" in why
+
+
+def test_is_update_recommended_nightly_keeps_age_fallback():
+    # PyPI's latest *stable* can't reveal newer nightlies (pre-releases), so on the
+    # nightly channel an old engine still nudges even when stable isn't newer.
+    rec, why = engine.is_update_recommended(
+        "2026.08.30.232658", "2026.8.19", age_days=16, channel="nightly"
+    )
+    assert rec and "16 days" in why
+    rec, _ = engine.is_update_recommended(
+        "2026.09.10.123456", "2026.8.19", age_days=5, channel="nightly"
+    )
+    assert not rec
+    # a stable release newer than the installed nightly still wins
+    rec, why = engine.is_update_recommended(
+        "2026.08.30.232658", "2026.9.20", age_days=1, channel="nightly"
+    )
+    assert rec and "newer" in why.lower()

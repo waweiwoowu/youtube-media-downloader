@@ -42,11 +42,10 @@ def _run_update():
     print(f"[ytmd] Updating download engine (channel: {state.channel})...", flush=True)
     ok, message = engine.update_engine(channel=state.channel)
     print(f"[ytmd] {message}", flush=True)
-    state.last_update_result = {
-        "ok": ok,
-        "message": message,
-        "when": datetime.now(timezone.utc).isoformat(),
-    }
+    when = datetime.now(timezone.utc).isoformat()
+    state.last_update_result = {"ok": ok, "message": message, "when": when}
+    if ok:  # even "already up to date" means the newest engine: quiet the startup nudge
+        state.last_update_utc = when
     engine_state.save_state(state)
     return ok
 

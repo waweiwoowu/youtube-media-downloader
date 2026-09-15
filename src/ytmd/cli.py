@@ -12,6 +12,7 @@ import argparse
 import logging
 import os
 import sys
+from datetime import datetime, timezone
 
 from ytmd.controller import DownloadController
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
@@ -89,6 +90,9 @@ def main(argv=None):
             state.channel = args.channel
             engine_state.save_state(state)
         ok, message = update_engine(channel=channel, proxy=args.proxy)
+        if ok:  # quiets the GUI's startup nudge for a few days, as a GUI-driven update does
+            state.last_update_utc = datetime.now(timezone.utc).isoformat()
+            engine_state.save_state(state)
         print(message)
         return 0 if ok else 1
 

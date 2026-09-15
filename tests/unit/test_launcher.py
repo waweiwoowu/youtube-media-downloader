@@ -69,3 +69,16 @@ def test_run_update_uses_state_channel_and_records_outcome(monkeypatch):
     assert launcher._run_update() is True
     assert seen["channel"] == "nightly"                     # used the state's channel
     assert saved["state"].last_update_result["ok"] is True  # outcome recorded for the relaunch
+    # success (a no-op "already up to date" too) quiets the relaunched GUI's startup nudge
+    assert saved["state"].last_update_utc == saved["state"].last_update_result["when"]
+
+
+def test_run_update_failure_keeps_nudge(monkeypatch):
+    state = engine_state.EngineState()
+    monkeypatch.setattr(launcher.engine_state, "load_state", lambda: state)
+    monkeypatch.setattr(launcher.engine_state, "save_state", lambda s: True)
+    monkeypatch.setattr(launcher.engine, "update_engine", lambda channel="stable": (False, "boom"))
+
+    assert launcher._run_update() is False
+    assert state.last_update_result["ok"] is False  # the failure is still reported once
+    assert state.last_update_utc is None            # but the engine may be stale: no quiet period
