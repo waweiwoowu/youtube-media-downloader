@@ -10,8 +10,11 @@
 
 engine:
   # Informational floor; the actual bump happens via `ytmd --update-engine`.
-  min_version: "2025.12.8"
-  update_channel: stable          # stable | nightly (advisory; updater uses pip)
+  # 2026.8.19 verified to return full-quality formats for YouTube; older engines hit
+  # the SABR 403 / "page needs to be reloaded" failures. Bump this as you validate.
+  min_version: "2026.8.19"
+  # The update channel (stable | nightly) is a per-user setting, not config: GUI
+  # Help -> Update channel, or `ytmd --update-engine --channel nightly`.
 
 formats:
   audio:
@@ -26,8 +29,14 @@ formats:
       - "best[height<=720]/best"   # single progressive stream when bestvideo+bestaudio 403s
 
 defaults:
-  # Player client(s) for the FIRST (happy-path) attempt. null = let yt-dlp choose
-  # (preserves current behavior). The ladder below introduces clients on 403.
+  # Player client(s) for the FIRST (happy-path) attempt. `null` = let yt-dlp choose
+  # its own default client set, which is the most robust option: it tracks yt-dlp's
+  # upstream fixes and, on a current engine, returns full-quality formats. Do NOT
+  # pin a single client here as a "SABR workaround" — clients that look good in
+  # theory (`tv`, `web_safari`) can *break extraction entirely* on a given video
+  # (e.g. the `tv` client's "The page needs to be reloaded"), and forcing one
+  # overrides the working default. Swap clients in the ladder (tolerated on
+  # failure), not here. The real fix for a 403 is updating yt-dlp (`--update-engine`).
   player_clients: null
 
 user_agents:
@@ -41,20 +50,36 @@ user_agents:
 # step that succeeds wins. `format_fallbacks: true` expands into one attempt per
 # formats.*.fallbacks entry (download only; ignored during info extraction).
 ladder:
+  # 1) Client swaps first. A different player client is the usual fix for a YouTube
+  #    403, and needs no local state. Each step is TOLERATED on failure, so it is
+  #    safe to list clients that only sometimes work — whichever currently serves
+  #    real formats wins. Which one that is shifts with YouTube/yt-dlp; run with
+  #    YTMD_LOG_LEVEL=DEBUG to see which step wins and reorder. If they all fail,
+  #    the engine is stale — update yt-dlp (`--update-engine`).
+  - name: client_tv
+    player_clients: [tv, web_embedded]
+  - name: client_web
+    player_clients: [web_safari, web, mweb]
+  # 2) Cookies next — for age-/rate-gated videos, not SABR. Frequently unavailable
+  #    (locked Chrome/Edge DBs -> yt-dlp#7271; Firefox not installed), so these are
+  #    tolerated failures, not the primary path.
   - name: cookies_chrome
     cookies_from_browser: chrome
   - name: cookies_firefox
     cookies_from_browser: firefox
   - name: cookies_edge
     cookies_from_browser: edge
-  - name: client_android
-    player_clients: [android, ios]
-  - name: client_tv
-    player_clients: [tv, web_embedded]
+  # 3) Drop any constructor-supplied cookies and retry on the web client.
   - name: no_cookies_web
     cookies_from_browser: null
     player_clients: [web_safari, web]
+  # 4) Last-ditch clients. Under SABR these usually expose only the 360p progressive
+  #    stream (format 18), so keep them BELOW the clients above — a 360p "success"
+  #    here is what used to mask a broken high-quality download.
+  - name: client_android
+    player_clients: [android, ios]
   - name: no_proxy
     proxy: null
+  # 5) Explicit progressive catch-all (walks formats.*.fallbacks) — genuinely last.
   - name: format_fallback
     format_fallbacks: true

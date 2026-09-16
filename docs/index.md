@@ -24,8 +24,9 @@ when changing the code) see [`AGENTS.md`](../AGENTS.md); for a quick project ove
 YouTube actively changes its site and player, so downloads periodically start failing with
 **HTTP 403 / Forbidden**. This project is built around making that cheap to recover from:
 
-1. **Update the engine** — `ytmd --update-engine` (or *Help → Update download engine* in the GUI).
-   Most 403s are `yt-dlp` lagging an upstream change and are fixed by an update alone.
+1. **Update the engine** — *Help → Update download engine* in the GUI (the app reopens on the new
+   engine by itself), or `ytmd --update-engine`. Most 403s are `yt-dlp` lagging an upstream change and
+   are fixed by an update alone — and the GUI shows a notice at startup when a newer engine is out.
 2. If it still fails, **edit a config file** — [`src/ytmd/resilience/clients.yaml`](../src/ytmd/resilience/clients.yaml) —
    rather than patching Python. See [Configuration](configuration.md) and [Troubleshooting](troubleshooting.md).
 
@@ -37,10 +38,11 @@ python -m venv .venv && .venv\Scripts\activate     # Windows; source .venv/bin/a
 pip install -e ".[dev]"
 
 # run
-ytmd-gui                                   # GUI
+ytmd-gui                                   # GUI (under the engine-updating launcher)
 ytmd <url> --mp3 --mp4 -o ./out --name x   # CLI download
 ytmd <url>                                 # CLI extract-only (title + available formats)
-ytmd --update-engine                       # update yt-dlp
+ytmd --check-engine                        # engine version + whether an update is recommended
+ytmd --update-engine                       # update yt-dlp (--channel nightly for pre-releases)
 
 # environment
 set YTMD_LOG_LEVEL=DEBUG                    # verbose logs (PowerShell: $env:YTMD_LOG_LEVEL="DEBUG")
@@ -50,8 +52,8 @@ set YTMD_LOG_LEVEL=DEBUG                    # verbose logs (PowerShell: $env:YTM
 
 - [installation.md](installation.md) — Python, ffmpeg, the editable install, the Windows `.bat` quick path.
 - [usage.md](usage.md) — the GUI walkthrough and every CLI flag, with examples.
-- [configuration.md](configuration.md) — `clients.yaml` reference (formats, ladder, cookies, UA) and `YTMD_LOG_LEVEL`.
-- [troubleshooting.md](troubleshooting.md) — the 403 playbook, common errors, and how to read the logs.
-- [architecture.md](architecture.md) — package layout, the download/extraction flow, the resilience policy, typed errors.
+- [configuration.md](configuration.md) — `clients.yaml` reference (formats, ladder, cookies, UA), `YTMD_LOG_LEVEL`, and the engine update state file.
+- [troubleshooting.md](troubleshooting.md) — the 403 playbook, engine-update problems, common errors, and how to read the logs.
+- [architecture.md](architecture.md) — package layout, the download/extraction flow, the resilience policy, engine updates & the launcher, typed errors.
 - [library.md](library.md) — `YouTubeMediaDownloader` and `DownloadController` for use from Python.
 - [contributing.md](contributing.md) — dev setup, tests/lint/types, pre-commit, CI, the standalone build, and conventions.

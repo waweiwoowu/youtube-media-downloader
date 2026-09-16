@@ -14,6 +14,8 @@ through a shared controller.
 
 The 2026-06 refactor that produced this layout is recorded under
 `.tasks/analysis/20260603_refactor-and-restructure/` (read-only history; start at `00_overview.md`).
+The auto-update-engine feature is designed under `.tasks/analysis/20260828_auto-update-engine/`
+(start at `00_overview.md`).
 
 End-user and contributor guides live under `docs/` (start at `docs/index.md`): installation, usage,
 configuration (`clients.yaml`), troubleshooting (the 403 playbook), architecture, the library API, and
@@ -34,14 +36,18 @@ python -m venv .venv
 .venv\Scripts\activate                # Windows  (source .venv/bin/activate elsewhere)
 pip install -e ".[dev]"               # app + dev tooling
 ```
-Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI).
+Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI). These `.bat` files
+are **thin bridges** to the Python entry points — one-liners that spare you `.venv\Scripts\activate`
+plus the full command; keep them logic-free and put behavior in Python. A reference to "`run_gui.bat`"
+means the Python it launches (`ytmd.launcher`, which supervises the GUI), not the script itself.
 
 ### Run
 ```bash
-ytmd-gui              # or: python -m ytmd.gui
+ytmd-gui              # GUI via the launcher (= python -m ytmd.launcher)
 ytmd <url> --mp3 --mp4 -o ./out       # CLI download
 ytmd <url>            # CLI extract-only (title + available formats)
-ytmd --update-engine  # update yt-dlp
+ytmd --check-engine   # engine version + whether an update is recommended
+ytmd --update-engine  # update yt-dlp (--channel nightly for pre-releases)
 ```
 
 ---
@@ -52,12 +58,13 @@ ytmd --update-engine  # update yt-dlp
 src/ytmd/
 ├── __init__.py          # re-exports YouTubeMediaDownloader, __version__
 ├── __main__.py          # python -m ytmd -> cli.main
-├── cli.py               # argparse CLI (download + --update-engine)
+├── cli.py               # argparse CLI (download, --check-engine, --update-engine)
 ├── controller.py        # DownloadController: orchestration shared by GUI + CLI
 ├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
 ├── errors.py            # typed exception hierarchy + friendly_message / is_forbidden
+├── launcher.py          # supervisor: runs the GUI, applies engine updates between runs
 ├── core/                # url.py, sanitize.py, formats.py (pure domain logic)
-├── resilience/          # the 403 story: clients.yaml + config/strategies/policy/engine/headers
+├── resilience/          # the 403 story + the engine updater (clients.yaml, policy, engine, …)
 ├── postprocess/         # ffmpeg.py (discovery + configure_ffmpeg), convert.py (mp3->wav)
 └── gui/                 # app.py (Tk view), __init__/__main__
 tests/                   # pytest (unit/), conftest.py
@@ -67,7 +74,10 @@ pyproject.toml           # packaging + tool config; requirements.lock is the pin
 ```
 
 Module boundaries: `core/` and `resilience/strategies.py`/`policy.py` are **pure** (no network, no
-global state); only `downloader.py` touches yt-dlp's network calls. Keep it that way.
+global state); only `downloader.py` touches yt-dlp's network calls. Keep it that way. Nothing the
+launcher or `ytmd --update-engine` imports may load `yt_dlp` (`ytmd/__init__.py` and `controller.py`
+import the downloader lazily for this reason; `tests/unit/test_launcher.py` guards it) — a process that
+has loaded it holds files pip must replace.
 
 ---
 
@@ -96,8 +106,9 @@ global state); only `downloader.py` touches yt-dlp's network calls. Keep it that
 403s recur whenever YouTube changes its site/player. The recovery is **config-driven** — do not
 re-hard-code a ladder in Python.
 
-1. **Update `yt-dlp` first.** `ytmd --update-engine` (or `pip install -U yt-dlp`). Most 403s are
-   yt-dlp lagging an upstream change and need no code edit.
+1. **Update `yt-dlp` first.** *Help → Update download engine* in the GUI, `ytmd --update-engine`, or
+   `pip install -U "yt-dlp[default]"`; try the nightly channel if stable doesn't fix it yet. Most 403s
+   are yt-dlp lagging an upstream change and need no code edit.
 2. **Edit `src/ytmd/resilience/clients.yaml`** — the format selectors and the ordered recovery
    `ladder` (cookie sources, player clients, proxy, format fallbacks) are data. Add/reorder steps there.
 
@@ -105,9 +116,21 @@ How it works (`resilience/`):
 - `config.py` loads `clients.yaml`; `strategies.py` turns an `AttemptParams` into a yt-dlp options
   overlay (pure — no instance mutation); `policy.py`'s `run_with_resilience` runs the base attempt
   and, on `ForbiddenError`, walks the ladder (fail-fast on a non-403 first attempt; tolerant of
-  per-step failures); `engine.py` updates yt-dlp.
+  per-step failures); `engine.py` checks and updates yt-dlp.
 - UA headers are **off by default** (yt-dlp uses its own per-client headers); re-enable via
   `user_agents.enabled` in the YAML.
+- **A ladder-exhausted 403 is re-raised as a typed `ForbiddenError`** (carrying the friendly "update
+  the engine" message), not a bare `Exception`, so front-ends can branch on it. The GUI catches it on
+  both fetch and download and **offers to update the download engine**, through the restart flow below.
+- **Engine self-update (source/venv installs).** pip can't hot-reload an imported `yt_dlp`, so an update
+  needs a fresh process: `run_gui.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
+  child. Every GUI update action (menu, startup notice, 403 prompt) exits with `EXIT_UPDATE_REQUESTED`
+  (42) — refused while a download runs — and the launcher updates on the remembered channel, records the
+  outcome, and relaunches. A daily, fail-silent startup check (`controller.check_engine`) shows a notice
+  when PyPI has a newer release. Per-user state (channel, throttle, last update) lives **outside the
+  repo** in `resilience/engine_state.py`'s file — the channel is not a `clients.yaml` setting. Frozen
+  builds can't self-update (`engine.can_self_update()`). Design:
+  `.tasks/analysis/20260828_auto-update-engine/`.
 
 Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
@@ -123,6 +146,8 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
   callbacks marshal back onto the Tk thread via `root.after`. Never block the Tk main loop.
 - **CLI (`cli.py`)** is argparse-based and reuses the controller. `ytmd <url>` with no format flags
   is extract-only.
+- **The supervised GUI never runs pip.** With `YTMD_LAUNCHER=1` it requests updates by exiting 42 (see
+  §5); the in-process update is only the fallback for `python -m ytmd.gui` run directly.
 
 ---
 
@@ -152,14 +177,17 @@ python scripts/fetch_ffmpeg.py     # ffmpeg.exe at repo root
 python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
 ```
 `build.bat` is a thin shim over `build_exe.py`. The build bundles `clients.yaml` (package data) and
-collects all `ytmd` submodules.
+collects all `ytmd` submodules. The frozen build can't update its download engine
+(`engine.can_self_update()` is `False`; the GUI shows a "run from source" notice) — engine
+self-update is a source/venv feature.
 
 ---
 
 ## §10 — Tooling & CI
 
 - **Tests:** `pytest` (network tests are marked `network` and excluded by default; run with
-  `pytest -m network`). Keep the pure modules unit-tested without the network.
+  `pytest -m network`). Keep the pure modules unit-tested without the network. Tests must never touch
+  the real per-user engine state (`tests/conftest.py` isolates it).
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
 - **CI:** `.github/workflows/ci.yml` runs ruff + mypy once and pytest across Python 3.10–3.13. Keep it green.
 

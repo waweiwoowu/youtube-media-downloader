@@ -7,6 +7,102 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The GUI offers to update the download engine right when a 403 blocks you.** When a fetch or
+  download is stopped by an HTTP 403 that the resilience ladder can't recover from, the GUI now pops a
+  prompt to update `yt-dlp` (the #1 fix) instead of just showing an error — no hunting for
+  *Help → Update download engine*. Accepting it runs the same update-and-relaunch flow as the menu
+  (see the launcher entry below).
+- **Download-engine self-update intelligence** (internal groundwork for the auto-update feature —
+  design under `.tasks/analysis/20260828_auto-update-engine/`). New helpers in `resilience/engine.py`
+  — `installed_age_days()`, `latest_available()` (throttle-friendly PyPI check, fail-silent offline),
+  and a pure `is_update_recommended()` that combines "a newer release exists" with an age fallback —
+  plus a new `resilience/engine_state.py` that persists the update channel, a throttle timestamp, and
+  a last-known-good version in a per-user file **outside the repo** (so a routine update never dirties
+  git; missing/corrupt state falls back to safe defaults). Stdlib-only, no new dependencies; no UI
+  wiring yet.
+- **Engine-staleness detection is now surfaced (Phase 2).** New `ytmd --check-engine` prints the
+  installed engine version, its age, the latest release on PyPI, and whether an update is recommended.
+  The GUI shows a non-blocking, click-to-update **nudge at startup** when the engine looks stale — a
+  throttled (≤ once/day), fail-silent check that never delays or breaks a launch. `ytmd --update-engine`
+  gained **`--channel {stable,nightly}`** (the choice is remembered in the out-of-repo state). The
+  reactive 403 prompt is unchanged for now; its action is rewired to the auto-restart flow in Phase 3.
+- **One-click engine update that actually applies — the app now self-restarts (Phase 3).** A thin
+  Python **launcher** (`python -m ytmd.launcher`, which `run_gui.bat` and the `ytmd-gui` script now
+  call) supervises the GUI: when you accept an engine update — from *Help → Update download engine*,
+  the startup nudge, or the 403 prompt — the GUI closes, the launcher updates yt-dlp with nothing
+  holding the old module, relaunches a fresh GUI on the new engine, and reports the outcome. No more
+  "update, then go restart manually." A **Help → Update channel** submenu selects stable/nightly;
+  updates are refused while a download is in progress; a cycle cap prevents an update/relaunch loop.
+  Running `python -m ytmd.gui` directly (no launcher) still works, falling back to the in-process
+  update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
+
+### Changed
+- **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly
+  "update the engine" message) instead of a bare `Exception`, so front-ends can branch on the type.
+  This is what lets the GUI recognise a 403 and offer the engine update.
+- **`update_engine()` is now channel-aware.** It takes `channel` (`stable` | `nightly`, adding
+  `--pre` for nightly) and an optional `proxy`, upgrades `yt-dlp[default]` (keeping the recommended
+  extras) instead of a bare `yt-dlp`, and reports the true before→after version — probed in a fresh
+  process, since the running one still holds the old module — so a no-op update is visible. Existing
+  no-arg callers (CLI/GUI) are unaffected.
+
+### Removed
+- **The inert `engine.update_channel` key in `clients.yaml`** (and `ResilienceConfig.update_channel`).
+  It never had an effect, and the update channel is a per-user choice kept in the out-of-repo engine
+  state — set it with *Help → Update channel* or `ytmd --update-engine --channel nightly`.
+
+### Fixed
+- **The launcher no longer holds `yt-dlp` loaded while it updates it.** Importing any `ytmd` module
+  imported the downloader — and with it `yt-dlp` and its native dependencies — and `update_engine()`
+  read the "before" version in-process, so the launcher kept open the very files pip was replacing.
+  Windows can't delete a loaded DLL: pip still completed the update but left the old copy behind as a
+  stray `~…` folder in `site-packages` whenever a native dependency (e.g. `pycryptodomex`) was upgraded.
+  `ytmd` and the controller now import the downloader lazily and `update_engine()` probes both versions
+  in a child process, so neither the launcher nor `ytmd --update-engine` loads `yt-dlp`.
+  `from ytmd import YouTubeMediaDownloader` works as before.
+- **A standalone `.exe` build no longer "updates" its engine by relaunching itself.** In a PyInstaller
+  build `sys.executable` is the app, so an update ran `YouTubeMediaDownloader.exe -m pip …` — which just
+  opened another app window. `update_engine()` now refuses with a "run the app from source" message
+  (`can_self_update()` / `FROZEN_UPDATE_NOTICE`), and the GUI shows that notice instead of attempting an
+  update and skips the startup update check.
+- **The startup "update the download engine" nudge no longer nags when the engine is already
+  current.** It warned "the download engine is N days old" whenever the installed yt-dlp was 14+
+  days old — even when PyPI confirmed that was the newest release (stable can go weeks without one)
+  — and clicking it ran a no-op update, then relaunched into the same warning. The nudge now trusts
+  PyPI's answer (newer release → nudge; newest already installed → no nudge, however old), reuses
+  that answer between the once-a-day checks, and stays quiet for 3 days after any successful update
+  (including "already up to date"), after which it may show again in case a release landed. The age
+  heuristic remains the fallback when PyPI is unreachable and on the nightly channel (the stable
+  check can't see nightly builds). Successful updates from the launcher, `ytmd --update-engine`, and
+  the in-process GUI fallback are recorded in the out-of-repo engine state (schema v2; an older
+  state file just re-checks on the next launch). Also: the post-relaunch dialog no longer titles a
+  no-op "Download engine updated", the in-process fallback now honors the chosen update channel, and
+  a startup check no longer overwrites state the GUI saved while it was on the network.
+- **MP4 is no longer wrongly reported "not available" for modern videos.**
+  `get_available_formats` only considered a video MP4-capable if it had a single
+  *combined* video+audio stream. Current YouTube serves video and audio as separate
+  DASH streams (no combined/progressive stream), which the app already merges
+  (`bestvideo+bestaudio`) — so the check produced a false negative and the app
+  refused MP4 downloads with "MP4 format is not available". MP4 is now available
+  whenever the video has any video stream (verified end-to-end: a 4K-capable video
+  that reported `mp4: False` now merges to `.mp4` correctly).
+- **403 recovery no longer forces a fragile single client, and the ladder is
+  reordered.** An earlier attempt to pin the happy-path client to `tv`/`web_safari`
+  backfired — on a current engine the `tv` client fails extraction outright ("The
+  page needs to be reloaded") and `web_safari` returns no usable formats, so forcing
+  them broke downloads that yt-dlp's own default handles fine. `defaults.player_clients`
+  is back to `null` (yt-dlp's default, which returns full-quality formats on a current
+  engine); the recovery `ladder` now leads with tolerated player-client swaps
+  (`tv` → `web`) before the cookie steps, keeping the `android`/`ios` progressive-only
+  clients and the explicit `format_fallback` step genuinely last (so a 403 no longer
+  silently "recovers" into a 360p file). The advisory `engine.min_version` floor is
+  bumped to `2026.8.19`, the version verified to return full-quality formats.
+
+  > The #1 fix for a YouTube 403 or "page needs to be reloaded" remains **updating
+  > yt-dlp** (`ytmd --update-engine`); those errors are almost always a lagging engine,
+  > not a config problem.
+
 ## [0.2.1] - 2026-06-13
 
 A hotfix release that makes ffmpeg handling robust outside the bundled `.exe`

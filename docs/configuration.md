@@ -2,8 +2,9 @@
 
 Almost all tunable behavior lives in one data file —
 [`src/ytmd/resilience/clients.yaml`](../src/ytmd/resilience/clients.yaml) — plus one environment
-variable, `YTMD_LOG_LEVEL`. The design goal: when YouTube changes and downloads start failing, you
-adapt by **editing data**, not Python. See [Troubleshooting](troubleshooting.md) for when to reach for
+variable, `YTMD_LOG_LEVEL`, and a small per-user [engine update state](#engine-update-state) file. The
+design goal: when YouTube changes and downloads start failing, you adapt by **editing data**, not
+Python. See [Troubleshooting](troubleshooting.md) for when to reach for
 each knob and [Architecture](architecture.md#the-403-resilience-policy) for how it's applied.
 
 - [clients.yaml](#clientsyaml)
@@ -15,6 +16,7 @@ each knob and [Architecture](architecture.md#the-403-resilience-policy) for how 
 - [How a 403 walks the ladder](#how-a-403-walks-the-ladder)
 - [Logging](#logging)
 - [Where the file is read from](#where-the-file-is-read-from)
+- [Engine update state](#engine-update-state) — channel + update checks (per user, outside the repo)
 
 ## clients.yaml
 
@@ -22,8 +24,7 @@ The packaged defaults:
 
 ```yaml
 engine:
-  min_version: "2025.12.8"
-  update_channel: stable          # stable | nightly (advisory)
+  min_version: "2026.8.19"         # informational: the yt-dlp this config was validated against
 
 formats:
   audio:
@@ -37,26 +38,32 @@ formats:
       - "best[height<=720]/best"
 
 defaults:
-  player_clients: null             # null = let yt-dlp choose
+  player_clients: null             # null = let yt-dlp choose (most robust; don't pin one)
 
 user_agents:
   enabled: false                   # off: use yt-dlp's own per-client headers
   pool: []
 
 ladder:
+  # Client swaps first — a client swap, not cookies, fixes a SABR/format 403. Each
+  # step is tolerated on failure, so listing sometimes-broken clients is safe.
+  - name: client_tv
+    player_clients: [tv, web_embedded]
+  - name: client_web
+    player_clients: [web_safari, web, mweb]
+  # Cookies next — for age-/rate-gated videos (often unavailable).
   - name: cookies_chrome
     cookies_from_browser: chrome
   - name: cookies_firefox
     cookies_from_browser: firefox
   - name: cookies_edge
     cookies_from_browser: edge
-  - name: client_android
-    player_clients: [android, ios]
-  - name: client_tv
-    player_clients: [tv, web_embedded]
   - name: no_cookies_web
     cookies_from_browser: null
     player_clients: [web_safari, web]
+  # Last-ditch clients (under SABR often only 360p progressive), then progressive.
+  - name: client_android
+    player_clients: [android, ios]
   - name: no_proxy
     proxy: null
   - name: format_fallback
@@ -68,7 +75,9 @@ ladder:
 | Key | Meaning |
 |-----|---------|
 | `min_version` | The yt-dlp version this config was last validated against. **Informational only** — nothing enforces it; the real fix is `ytmd --update-engine`. |
-| `update_channel` | `stable` or `nightly`. **Advisory only** — the updater currently runs `pip install -U yt-dlp` regardless. Documented so the intent is visible. |
+
+The update **channel** (stable / nightly) is deliberately not configured here: it's a per-user choice,
+stored in the [engine update state](#engine-update-state).
 
 ### formats
 
@@ -84,7 +93,7 @@ request, and fall back to a single combined progressive stream (e.g. 18) when DA
 
 | Key | Meaning |
 |-----|---------|
-| `player_clients` | The yt-dlp YouTube "player client(s)" for the **first** (happy-path) attempt. `null` lets yt-dlp choose. The [ladder](#ladder) introduces specific clients only after a 403. |
+| `player_clients` | The yt-dlp YouTube "player client(s)" for the **first** (happy-path) attempt. Defaults to `null` = let yt-dlp choose its own default client set. This is the most robust option: it tracks yt-dlp's upstream fixes and, on a current engine, returns full-quality formats. **Don't pin a single client here as a "SABR workaround"** — clients that look good in theory (`tv`, `web_safari`) can *break extraction entirely* on a given video (e.g. `tv`'s "The page needs to be reloaded"), and forcing one overrides the working default. Swap clients in the [ladder](#ladder) (tolerated on failure) instead. The real fix for a 403 is updating yt-dlp. |
 
 ### user_agents
 
@@ -158,3 +167,26 @@ works the same in a checkout and inside the PyInstaller bundle (the build copies
 data). `resilience.config.load_config(path=...)` can load an alternate file, but the GUI/CLI use the
 packaged one. To change behavior, edit the packaged file in your checkout (or in the bundle's
 `ytmd/resilience/clients.yaml`).
+
+## Engine update state
+
+Engine update checks keep a small per-user JSON file **outside the repo**, so checking for and
+installing engine updates never changes a git-tracked file:
+
+| OS | Location |
+|----|----------|
+| Windows | `%LOCALAPPDATA%\ytmd\engine_state.json` |
+| Linux / macOS | `$XDG_STATE_HOME/ytmd/engine_state.json` (default `~/.local/state/ytmd/engine_state.json`) |
+
+| Key | Meaning |
+|-----|---------|
+| `channel` | `stable` (default) or `nightly`. Set it with *Help → Update channel* or `ytmd --update-engine --channel …`. |
+| `auto_check` | `true` (default) checks for a newer engine at GUI startup. Set `false` to turn the update notice off; manual updates still work. |
+| `last_check_utc`, `last_check_latest` | When PyPI was last asked (at most once a day) and the newest release it reported — reused until the next check. |
+| `last_update_utc` | When an update last succeeded; the startup notice stays hidden for 3 days after it. |
+| `last_update_result` | The outcome a relaunched GUI reports once, then clears. |
+| `last_known_good_version` | Reserved for a future rollback feature (unused). |
+| `schema_version` | File format version; a file written by an older version is upgraded when loaded. |
+
+The app maintains this file; you rarely need to touch it. It's safe to delete — a missing or corrupt
+file just means the defaults (stable channel, startup check on).

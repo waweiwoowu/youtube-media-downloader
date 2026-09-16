@@ -128,16 +128,16 @@ except YtmdError as e:
     print("download failed:", e)
 ```
 
-- `ForbiddenError` — HTTP 403 (drives the resilience ladder internally; surfaced only if the whole
-  ladder is exhausted).
+- `ForbiddenError` — HTTP 403 (drives the resilience ladder internally). When the whole ladder is
+  exhausted it is re-raised as a `ForbiddenError` carrying a friendly "update the engine" message, so
+  callers can branch on the type (the GUI does, to offer an engine update).
 - `ExtractionError` — non-403 extraction failure (private/unavailable/region-locked).
 - `FormatUnavailableError` — the requested format isn't available for that video.
 - `PostProcessError` — ffmpeg/pydub conversion failed.
 
 `ytmd.errors.friendly_message(e)` and `is_forbidden(e)` are available if you want the same
-classification the app uses. Note: the high-level `download_*` methods may wrap a fully-exhausted
-failure in a generic `Exception` carrying a friendly message; `FormatUnavailableError` is raised
-typed before any attempt.
+classification the app uses. `FormatUnavailableError` is raised typed before any attempt; a
+non-403 failure that exhausts the ladder surfaces as a generic `Exception` with a friendly message.
 
 ## ffmpeg setup
 
@@ -152,12 +152,32 @@ print(locate_ffmpeg())      # the resolved ffmpeg path
 ## Updating the engine
 
 ```python
-from ytmd.resilience.engine import update_engine, current_version
+from ytmd.resilience import engine
 
-print(current_version())                 # installed yt-dlp version
-ok, message = update_engine()            # pip install -U yt-dlp (returns (bool, str))
-print(message)
+print(engine.current_version())       # installed yt-dlp, e.g. "2026.08.19" (imports yt_dlp)
+print(engine.installed_age_days())    # days since that release (no network)
+print(engine.latest_available())      # newest stable on PyPI, e.g. "2026.8.19"; None if unreachable
+
+ok, message = engine.update_engine(channel="stable", proxy=None)   # channel="nightly" adds --pre
+print(message)   # "Download engine updated: yt-dlp 2026.07.04 -> 2026.08.19." / "…already up to date…"
 ```
 
-This is what `ytmd --update-engine` and the GUI's *Help → Update download engine* call — the most
-effective fix when downloads start returning 403. See [Troubleshooting](troubleshooting.md).
+- `update_engine(channel="stable", proxy=None, timeout=600) -> (bool, str)` runs
+  `pip install -U "yt-dlp[default]"` against the running interpreter and reports the before → after
+  version, both probed in a child process (so a no-op update is visible, and the caller never imports
+  `yt_dlp` itself). **A process that has already imported `yt_dlp` keeps the old version until it
+  restarts** — pip can't hot-reload a loaded module. In a frozen build (`can_self_update()` is `False`)
+  it returns `(False, FROZEN_UPDATE_NOTICE)` without running anything.
+- `is_update_recommended(installed, latest, age_days, channel="stable") -> (bool, reason)` is the pure
+  decision behind the GUI's update notice: a newer PyPI release → yes; the newest already installed →
+  no; the 14-day age heuristic only when `latest` is `None` or on the nightly channel.
+- `DownloadController.check_engine(force=False, proxy=None) -> EngineStatus` combines these with the
+  per-user [engine update state](configuration.md#engine-update-state) — the once-a-day PyPI throttle
+  and the 3-day quiet period after an update, both skipped with `force=True` — and returns `installed`,
+  `age_days`, `latest`, `channel`, `recommended`, and `reason`. `check_engine_async(on_result, …)` runs
+  it on a daemon thread.
+
+`ytmd --check-engine` is `check_engine(force=True)`; `ytmd --update-engine` and the GUI's
+*Help → Update download engine* end in `update_engine` (the GUI via the launcher — see
+[Architecture → Engine updates & the launcher](architecture.md#engine-updates--the-launcher)). Updating
+is the most effective fix when downloads start returning 403 — see [Troubleshooting](troubleshooting.md).

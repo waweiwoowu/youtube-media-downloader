@@ -8,6 +8,8 @@ Built with Python, Tkinter, and `yt-dlp`, it fetches YouTube content as **MP4**,
 - **Download YouTube videos and audio** as MP4, MP3, or WAV (GUI **or** CLI)
 - **Config-driven 403 recovery** — when YouTube changes and downloads start failing, adapt by
   editing a YAML file (or one click to update the engine), not by patching code
+- **Keeps its download engine current** — a startup notice when a newer `yt-dlp` is out; one click
+  updates it and reopens the app on the new engine
 - **Modern, clean GUI** with live progress feedback
 - **Automatic, Unicode-preserving filename sanitization**
 - **Rate limiting** to avoid YouTube restrictions
@@ -58,8 +60,8 @@ repo root.
 ### GUI
 
 ```bash
-ytmd-gui                 # console script
-python -m ytmd.gui       # equivalent
+ytmd-gui                 # the GUI, under the launcher (what run_gui.bat starts)
+python -m ytmd.gui       # the GUI alone (engine updates then need a manual restart)
 ```
 
 Paste a YouTube URL, choose your output folder and format(s), then click **Download**.
@@ -71,6 +73,7 @@ ytmd <url>                              # extract-only: print title + available 
 ytmd <url> --mp3                        # download MP3
 ytmd <url> --mp4 --wav -o ./out --name song
 ytmd <url> --mp3 --proxy socks5://127.0.0.1:1080
+ytmd --check-engine                     # is the download engine (yt-dlp) current?
 ytmd --update-engine                    # update yt-dlp (see below)
 ```
 
@@ -80,7 +83,8 @@ Set `YTMD_LOG_LEVEL=DEBUG` for verbose diagnostics (useful when chasing a 403).
 
 YouTube periodically changes its site/player and downloads start returning **403**. In order:
 
-1. **Update the engine** — `ytmd --update-engine` (or **Help → Update download engine** in the GUI).
+1. **Update the engine** — `ytmd --update-engine` (or **Help → Update download engine** in the GUI,
+   which reopens the app on the new engine; the GUI also offers this whenever a 403 blocks a download).
    Most 403s are `yt-dlp` lagging an upstream change and are fixed by an update alone.
 2. If it still fails, edit **`src/ytmd/resilience/clients.yaml`** — add a player client, reorder the
    recovery ladder, or turn browser cookies on. No code change, no rebuild.
@@ -109,7 +113,8 @@ python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
 ```
 
 `build.bat` is a thin wrapper around `scripts/build_exe.py`. The single `.exe` bundles ffmpeg and
-needs no Python install on the target machine. Details:
+needs no Python install on the target machine — but it can't update its download engine, so share the
+source checkout (`install.bat` + `run_gui.bat`) if you want engine updates. Details:
 [Contributing & Building](docs/contributing.md#building-the-standalone-exe).
 
 ## License

@@ -41,7 +41,7 @@ build = ["pyinstaller>=6.16"]
 ytmd = "ytmd.cli:main"            # CLI: bare `ytmd <url>` is extract-only; --mp3/--wav/--mp4 download
 
 [project.gui-scripts]
-ytmd-gui = "ytmd.gui:main"        # windowed launcher
+ytmd-gui = "ytmd.launcher:main"   # supervisor: runs the GUI, applies engine updates between runs
 
 [project.urls]
 Repository = "https://github.com/waweiwoowu/youtube-media-downloader"

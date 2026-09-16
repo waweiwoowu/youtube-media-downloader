@@ -14,6 +14,7 @@ refactor that produced this layout live under
 - [One download path](#one-download-path)
 - [Typed errors](#typed-errors)
 - [ffmpeg & post-processing](#ffmpeg--post-processing)
+- [Engine updates & the launcher](#engine-updates--the-launcher)
 - [Design principles](#design-principles)
 
 ## Layering
@@ -40,7 +41,8 @@ refactor that produced this layout live under
    pure logic   403 policy     ffmpeg/convert  typed errors
 ```
 
-Only `downloader.py` (and yt-dlp underneath it) touches the network. `core/` and
+Only `downloader.py` (and yt-dlp underneath it) talks to YouTube; the engine checks in
+`resilience/engine.py` ask PyPI for the latest `yt-dlp` release. `core/` and
 `resilience/strategies.py`/`policy.py` are **pure** — same inputs, same outputs, no I/O, no global
 state. That purity is what makes the test suite fast and offline.
 
@@ -48,12 +50,13 @@ state. That purity is what makes the test suite fast and offline.
 
 ```
 src/ytmd/
-├── __init__.py          # re-exports YouTubeMediaDownloader + __version__
+├── __init__.py          # re-exports YouTubeMediaDownloader (lazily) + __version__
 ├── __main__.py          # `python -m ytmd` -> cli.main
-├── cli.py               # argparse CLI (download + --update-engine)
-├── controller.py        # DownloadController: orchestration shared by GUI + CLI
+├── cli.py               # argparse CLI (download, --check-engine, --update-engine)
+├── controller.py        # DownloadController: orchestration shared by GUI + CLI (+ check_engine)
 ├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
 ├── errors.py            # typed exceptions + friendly_message / is_forbidden
+├── launcher.py          # supervisor: runs the GUI, applies engine updates between runs
 ├── core/
 │   ├── url.py           # playlist-URL normalization (pure)
 │   ├── sanitize.py      # filename sanitization (pure)
@@ -64,7 +67,8 @@ src/ytmd/
 │   ├── strategies.py    # AttemptParams -> yt-dlp options overlay (pure)
 │   ├── policy.py        # run_with_resilience: base attempt + ladder walk
 │   ├── headers.py       # opt-in user-agent construction
-│   └── engine.py        # update_engine (pip install -U yt-dlp)
+│   ├── engine.py        # yt-dlp version/age/latest checks + channel-aware pip update
+│   └── engine_state.py  # per-user update state (channel, throttle), stored outside the repo
 ├── postprocess/
 │   ├── ffmpeg.py        # locate_ffmpeg + configure_ffmpeg (one discovery site)
 │   └── convert.py       # mp3 -> wav (pydub)
@@ -172,6 +176,46 @@ both yt-dlp and pydub (`configure_ffmpeg` prepends its directory to `PATH` and s
 `AudioSegment.converter`). The CLI and GUI entry points call `configure_ffmpeg()` once at startup.
 `postprocess/convert.py` does the MP3→WAV conversion via pydub. Don't re-implement ffmpeg discovery
 elsewhere.
+
+## Engine updates & the launcher
+
+Most 403s are cured by a newer `yt-dlp` — but pip can't hot-reload a module a running process has
+already imported, so an update only takes effect in a **fresh process**. The GUI therefore runs under a
+thin supervisor, `launcher.py`:
+
+```
+run_gui.bat / ytmd-gui ─▶ python -m ytmd.launcher
+    loop:
+        code = run the GUI child (python -m ytmd.gui, env YTMD_LAUNCHER=1)
+        if code == 42 (EXIT_UPDATE_REQUESTED), at most 3 times:
+            engine.update_engine(channel)   # GUI closed: nothing holds yt-dlp's files
+            record the outcome in engine_state
+            continue                        # relaunch — the new GUI imports the new yt-dlp
+        return code
+```
+
+- **One request path in the GUI.** *Help → Update download engine*, the startup notice, and the 403
+  prompt all call `_request_engine_update`, which (refusing while a download runs) exits with code 42.
+  The relaunched GUI reports the recorded outcome once. Without the launcher (`python -m ytmd.gui`) the
+  GUI updates in place and asks for a manual restart; `ytmd --update-engine` is the CLI's direct path.
+- **The launcher never imports `yt_dlp`.** `ytmd/__init__.py` and `controller.py` import the downloader
+  lazily, and `update_engine` probes versions in a child process — otherwise the launcher would hold
+  yt-dlp's native dependencies open while pip replaces them (Windows can't delete a loaded DLL, so pip
+  leaves the old copy behind). A test in `tests/unit/test_launcher.py` guards this.
+- **Detection is cheap and never blocks.** At startup `controller.check_engine_async` compares the
+  installed version with PyPI's latest release — at most once a day, reusing that answer in between —
+  and the GUI shows a notice when a newer one exists. The 14-day age heuristic applies only when PyPI
+  can't be reached or on the nightly channel (PyPI's latest *stable* can't reveal nightly builds), and
+  the notice stays quiet for 3 days after a successful update. The decision itself,
+  `engine.is_update_recommended`, is pure.
+- **State lives outside the repo** (`resilience/engine_state.py`, e.g.
+  `%LOCALAPPDATA%\ytmd\engine_state.json`), so a routine update changes no git-tracked file; a missing
+  or corrupt file falls back to defaults. See
+  [Configuration → Engine update state](configuration.md#engine-update-state).
+- **A frozen build can't update itself** (`engine.can_self_update()` is `False`): the GUI skips the
+  check and explains that engine updates need a source install.
+
+Design record: [`.tasks/analysis/20260828_auto-update-engine/`](../.tasks/analysis/20260828_auto-update-engine/).
 
 ## Design principles
 

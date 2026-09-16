@@ -31,7 +31,6 @@ class ResilienceConfig:
     ua_enabled: bool
     ua_pool: list
     ladder: list  # list[LadderStep]
-    update_channel: str = "stable"
     min_version: str = ""
 
     def primary_selector(self, kind):
@@ -68,7 +67,6 @@ def _parse(data) -> ResilienceConfig:
         ua_enabled=bool(ua.get("enabled", False)),
         ua_pool=list(ua.get("pool", [])),
         ladder=ladder,
-        update_channel=engine.get("update_channel", "stable"),
         min_version=str(engine.get("min_version", "")),
     )
 

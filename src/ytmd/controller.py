@@ -8,9 +8,25 @@ callbacks onto the Tk main thread). This keeps the orchestration — including t
 duplicated across the GUI and CLI.
 """
 
-import threading
+from __future__ import annotations
 
-from ytmd.downloader import YouTubeMediaDownloader
+import threading
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+from ytmd.resilience import engine, engine_state
+
+
+@dataclass
+class EngineStatus:
+    """A snapshot for the UI/CLI: what's installed, what's latest, and the verdict."""
+
+    installed: str
+    age_days: int | None
+    latest: str | None
+    channel: str
+    recommended: bool
+    reason: str
 
 
 class DownloadController:
@@ -22,6 +38,10 @@ class DownloadController:
 
     def fetch_info(self, url, proxy=None):
         """Construct the downloader and extract info (network I/O). Returns the title."""
+        # Imported here so processes that only check/update the engine (``ytmd
+        # --update-engine``) never load yt_dlp while pip replaces its files.
+        from ytmd.downloader import YouTubeMediaDownloader
+
         self.downloader = YouTubeMediaDownloader(
             url, cookies_from_browser=None, progress_hook=self.progress_hook, proxy=proxy
         )
@@ -79,5 +99,46 @@ class DownloadController:
                 on_success(results, mp3_path)
             except Exception as e:
                 on_error(e)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    # --- engine self-update checks (shared by the GUI startup nudge + CLI) ---
+
+    def check_engine(self, force=False, proxy=None) -> EngineStatus:
+        """Snapshot the download engine: installed version + age, the latest release on
+        PyPI, and a recommendation. PyPI is queried at most once a day unless ``force``
+        (a manual check); in between, the last check's answer is reused, so a throttled
+        launch reaches the same verdict. A non-forced (startup) check also stays quiet
+        for a few days after a successful engine update, so an "already up to date"
+        update doesn't re-nudge on relaunch. Persists state only when a network check
+        actually runs, and reads/writes only the out-of-repo engine state (never a
+        git-tracked file)."""
+        state = engine_state.load_state()
+        installed = engine.current_version()
+        age = engine.installed_age_days()
+        if force or engine_state.should_check(state):
+            latest = engine.latest_available(proxy=proxy)
+            state = engine_state.load_state()  # re-read: the GUI may have saved meanwhile
+            state.last_check_utc = datetime.now(timezone.utc).isoformat()
+            state.last_check_latest = latest
+            engine_state.save_state(state)
+        else:
+            latest = state.last_check_latest
+        recommended, reason = engine.is_update_recommended(
+            installed, latest, age, channel=state.channel
+        )
+        if recommended and not force and engine_state.recently_updated(state):
+            recommended, reason = False, "The download engine was updated recently."
+        return EngineStatus(installed, age, latest, state.channel, recommended, reason)
+
+    def check_engine_async(self, on_result, force=False, proxy=None):
+        """Run :meth:`check_engine` off the UI thread; call ``on_result(status)`` on
+        success. Fail-silent — a proactive check must never crash or block a launch."""
+
+        def work():
+            try:
+                on_result(self.check_engine(force=force, proxy=proxy))
+            except Exception:
+                pass
 
         threading.Thread(target=work, daemon=True).start()
