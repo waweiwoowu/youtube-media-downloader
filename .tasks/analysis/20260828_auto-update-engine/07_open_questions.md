@@ -12,6 +12,8 @@ cross-reference it (`07 Q3`, `07 Q5`, `07 Q6`).
 **DECISION: stable by default; nightly one click away** (auto-suggest nightly specifically after a
 403 that stable didn't fix). Safe by default, fast when it matters; reversible via the channel
 setting + rollback.
+*Status 2026-09-15:* stable default + one-click nightly shipped (*Help → Update channel*,
+`--channel`); the auto-suggest-nightly part and rollback are post-merge follow-ups F1/F2 (`06`).
 
 ### Q2 — Auto-update silently, or always ask?
 **DECISION: always ask** (one click). Only the *check/nudge* is automatic (`auto_check`); installs
@@ -40,6 +42,8 @@ Consequences of dropping it (these simplify the whole feature):
 **DECISION: reserve room now, implement later.** Add a documented, inert `po_token:` section to
 `clients.yaml` so `bgutil-ytdlp-pot-provider` can slot in without a redesign; only build it if
 fresh-engine + nightly still leaves recurring PO-token 403s (`03 §6`).
+*Status 2026-09-15:* deferred with Phase 4 — nothing reserved on this branch (an inert section would
+be unused config); revisit only if PO-token 403s recur (`06`, follow-up F3).
 
 ### Q6 — Where does the state file live?
 **DECISION: out-of-repo per-user dir** (`%LOCALAPPDATA%\ytmd\engine_state.json` on Windows; the XDG

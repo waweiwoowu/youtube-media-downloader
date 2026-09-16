@@ -39,6 +39,8 @@ pytest -q -k policy     # a subset
   `yt_dlp.YoutubeDL` stand-ins — see [`tests/conftest.py`](../tests/conftest.py).
 - Keep new logic testable without the network. The resilience policy in particular should stay
   regression-tested ([`tests/unit/test_policy.py`](../tests/unit/test_policy.py)).
+- Tests never touch your real [engine update state](configuration.md#engine-update-state): an autouse
+  fixture in [`tests/conftest.py`](../tests/conftest.py) points it at a temp directory. Keep it that way.
 
 ## Lint & types
 
@@ -109,6 +111,8 @@ python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
 - [`build.bat`](../build.bat) is a thin shim over it (activates the venv, runs the script).
 - The PyInstaller entry script is [`scripts/launch_gui.py`](../scripts/launch_gui.py) (trivial — it
   just imports `ytmd.gui.main`).
+- The `.exe` **can't update its download engine** (`yt-dlp` is baked in, and there's no pip or
+  launcher); the GUI shows a "run from source" notice instead. Rebuild to pick up a newer engine.
 
 > After building, smoke-test the `.exe`: launch it, fetch a URL, and do one download to confirm ffmpeg
 > and `clients.yaml` resolve inside the bundle.

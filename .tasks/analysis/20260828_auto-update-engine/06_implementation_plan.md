@@ -91,6 +91,32 @@ sets `last_update_utc`, quieting the startup nudge for 3 days before it may show
 realizes `05 §5`'s "don't re-prompt for the same target". State schema → v2 (a v1 file re-checks
 on the next launch).
 
+### Pre-merge hardening (2026-09-15)
+
+- **The launcher now really doesn't load yt-dlp.** Its docstring said so, but `import ytmd.launcher`
+  ran `ytmd/__init__.py`, which imported the downloader → `yt_dlp` + native deps (`_brotli`,
+  `Cryptodome`), and `update_engine` read the "before" version in-process — so the launcher held open
+  the files pip replaces (`03 §4`'s "no file-in-use risk" didn't hold). Verified on pip 25.3 with a
+  loaded `pycryptodomex` DLL: the upgrade completes but leaves a stray `~ryptodome` folder in
+  `site-packages`. Fix: lazy `ytmd.YouTubeMediaDownloader` (PEP 562) + a lazy downloader import in
+  the controller + a fresh-process "before" probe; a subprocess test asserts `ytmd.launcher` and
+  `ytmd.cli` import without `yt_dlp`.
+- **DoD #6 closed.** A frozen build's `update_engine` ran `<app>.exe -m pip …`, which just opened a
+  second app window. Now `engine.can_self_update()` gates it: `update_engine` returns
+  `FROZEN_UPDATE_NOTICE`, and the GUI shows that notice and skips the startup check.
+- **Direction change — `clients.yaml` `engine.update_channel` removed** (it was inert). The touchpoint
+  "give `update_channel` real effect" is superseded: the channel became a per-user choice in the
+  out-of-repo state (Phase 2.1 / 3.2, `07 Q6`), and a second, tracked source of truth would conflict.
+- **Docs synced** for Phases 2–3 and these fixes: `docs/` (usage, troubleshooting, configuration —
+  incl. an engine-update-state reference — library, architecture, installation, index, contributing),
+  `README.md`, `AGENTS.md`, `CLAUDE.md`.
+- **DoD #3 verified live**, unattended, in a throwaway venv: the real launcher loop + real pip + the
+  real `YouTubeDownloaderApp` (window withdrawn, dialogs logged). GUI on `2026.07.04` → notice "A newer
+  download engine is available (yt-dlp 2026.8.19)" → update request → exit 42 → launcher (never loaded
+  `yt_dlp`) upgraded `2026.07.04 -> 2026.08.19` → relaunched GUI (new PID) ran `2026.08.19`, reported
+  the result once, showed no notice → exit 0. No git-tracked file changed; the user's real state file
+  was untouched.
+
 ## ~~Frozen `.exe` story~~ — REMOVED (out of scope, `07 Q3`)
 
 The frozen `.exe` is dropped from scope. The one *optional trivial* courtesy that survives: if the app
@@ -98,6 +124,11 @@ ever detects `sys.frozen`, show a one-line "this build can't self-update its eng
 message. Not a phase; a 3-line guard folded into Phase 1/2 if wanted.
 
 ## Phase 4 — Durable endgame (optional, later)
+
+**Status: ⏸ deferred (2026-09-15) — not part of this branch.** 4.2 is warranted only if a fresh engine
+(stable, then nightly) still leaves recurring PO-token 403s; none were seen as of 2026-09-15 (MP3 and
+4K MP4 downloads succeed on `2026.8.19` with yt-dlp's default clients). 4.1's inert placeholder moves
+with it rather than shipping an unused config section.
 
 | # | Task | Effort | Risk | Notes |
 |---|---|---|---|---|
@@ -116,7 +147,7 @@ message. Not a phase; a 3-line guard folded into Phase 1/2 if wanted.
 | `controller.py` | `check_engine_async`; "update requested" plumbing (Phase 2–3) |
 | `gui/app.py` | Startup nudge banner; wire "Update engine" → exit-42; refuse-while-busy (Phase 2–3) |
 | `cli.py` | `--channel`, `--check-engine` (Phase 2) |
-| `resilience/clients.yaml` | Give `update_channel` real effect; reserve `po_token:` (Phase 1, 5) |
+| `resilience/clients.yaml` | ~~Give `update_channel` real effect~~ (superseded: key removed, see Pre-merge hardening); reserve `po_token:` (deferred with Phase 4) |
 | `run_gui.bat`, `pyproject` entrypoints | Point at the launcher; keep `--no-launcher` (Phase 3) |
 | `docs/`, `CHANGELOG.md`, `AGENTS.md`/`CLAUDE.md` | Document the feature each phase (mandatory changelog rule) |
 
@@ -152,9 +183,25 @@ message. Not a phase; a 3-line guard folded into Phase 1/2 if wanted.
 
 ## Definition of done (per the requirements in `02 §6`)
 
-1. Proactive startup nudge + reactive 403 prompt both route into one update-and-restart flow.
-2. Update honors a channel (stable default, nightly opt-in) and echoes before→after version.
-3. Relaunch loads the new engine (verified live); refuses while a download is active.
-4. No git-tracked file changes as part of a routine update.
-5. `defaults.player_clients` stays `null`; no fragile client pin reintroduced.
-6. (If ever run frozen) a one-line "can't self-update — run from source" notice; no crash, no broken button.
+**Status 2026-09-15: all met** (evidence: Post-Phase 3 fix + Pre-merge hardening above).
+
+1. ✅ Proactive startup nudge + reactive 403 prompt both route into one update-and-restart flow.
+2. ✅ Update honors a channel (stable default, nightly opt-in) and echoes before→after version.
+3. ✅ Relaunch loads the new engine (verified live); refuses while a download is active.
+4. ✅ No git-tracked file changes as part of a routine update.
+5. ✅ `defaults.player_clients` stays `null`; no fragile client pin reintroduced.
+6. ✅ (If ever run frozen) a one-line "can't self-update — run from source" notice; no crash, no broken
+   button. *(Unit-tested at `update_engine`; the GUI guard wasn't exercised in a rebuilt `.exe`.)*
+
+## Post-merge follow-ups (not blocking the merge)
+
+| # | Item | Source |
+|---|---|---|
+| F1 | Suggest nightly after a 403 that an up-to-date stable engine didn't fix (`last_update_utc` / `last_check_latest` now make "stable is current" knowable) | `07 Q1` |
+| F2 | Rollback: record `last_known_good_version` (never written today) and offer `pip install "yt-dlp[default]==<ver>"` | `04 §4`, `05 §3/§6` |
+| F3 | Phase 4 — PO-token provider, only if PO-token 403s recur | Phase 4, `07 Q5` |
+| F4 | Channel-aware "newer?" check for nightly (the PyPI JSON `releases` map already lists the `.dev0` builds) instead of the age heuristic | Implementation notes |
+| F5 | Visible progress when updating via `ytmd-gui` (a gui-script: no console; `run_gui.bat` shows progress) | `04 §2` |
+| F6 | Proxy for the GUI's startup check and the launcher's pip (only the CLI's `--proxy` reaches them today) | `05 §8` |
+| F7 | Tell the user when the launcher's 3-cycle cap ends the loop (it exits quietly) | `05 §5` |
+| F8 | Single-instance guard (deferred in Phase 3) | `05 §12` |

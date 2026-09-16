@@ -5,6 +5,7 @@ Two front-ends drive the same engine: a **GUI** and a **CLI**. Both ultimately c
 [Library API](library.md).
 
 - [GUI](#gui)
+  - [Keeping the download engine current](#keeping-the-download-engine-current)
 - [CLI](#cli)
 - [Output formats](#output-formats)
 - [Filenames & output folder](#filenames--output-folder)
@@ -15,8 +16,9 @@ Two front-ends drive the same engine: a **GUI** and a **CLI**. Both ultimately c
 ## GUI
 
 ```bash
-ytmd-gui              # console script
-python -m ytmd.gui    # equivalent
+ytmd-gui                  # the GUI, run under the launcher (what run_gui.bat starts)
+python -m ytmd.launcher   # the same, from a shell
+python -m ytmd.gui        # the GUI alone — engine updates then need a manual restart
 ```
 
 Workflow:
@@ -28,18 +30,37 @@ Workflow:
 4. **(Optional) Set a proxy** — see [Proxies](#proxies).
 5. **Tick one or more formats** (WAV / MP3 / MP4) and click **Download**. Progress shows in the bar.
 6. **Help → Update download engine** updates `yt-dlp` — the first thing to try when downloads start
-   failing with 403 (see [Troubleshooting](troubleshooting.md)). If a download (or fetch) is blocked
-   by a 403 that recovery can't fix, the app also **offers to update the engine right there** — accept,
-   then restart the app and retry (the update only takes effect on restart).
+   failing with 403 (see [Troubleshooting](troubleshooting.md)). The window closes, the engine updates,
+   and the app reopens by itself and reports the result (e.g. `yt-dlp 2026.07.04 -> 2026.08.19`). If a
+   download (or fetch) is blocked by a 403 that recovery can't fix, the app **offers the same update
+   right there**. An update is refused while a download is running.
 
 The window stays responsive during fetches and downloads (they run on background threads).
+
+### Keeping the download engine current
+
+- **Update notice.** At startup — in the background, at most once a day — the app asks PyPI whether a
+  newer `yt-dlp` release exists. If one does, a clickable notice appears at the bottom of the window;
+  clicking it runs the update above. When PyPI can't be reached, or on the nightly channel (whose builds
+  that check can't see), the notice appears instead once your engine is 14+ days old. After any
+  successful update — even "already up to date" — it stays hidden for 3 days. The check never delays
+  the launch, and nothing is installed until you click.
+- **Help → Update channel** switches between **Stable** (default) and **Nightly** — yt-dlp's
+  pre-release builds, which often carry a YouTube fix days before stable. The choice is remembered.
+- **Why the app restarts:** a running program can't swap in a new `yt-dlp`, so an update only takes
+  effect in a fresh process. `run_gui.bat` and `ytmd-gui` run the GUI under a small launcher that
+  updates while the window is closed, then reopens it. Started as `python -m ytmd.gui`, the app
+  updates in place and asks you to restart it yourself.
+- Your channel and the check timestamps live in a small per-user file outside the repo — see
+  [Configuration → Engine update state](configuration.md#engine-update-state).
 
 ## CLI
 
 ```bash
 ytmd <url> [--mp3] [--wav] [--mp4] [-o DIR] [--name NAME] [--proxy URL]
-ytmd --update-engine
 ytmd <url>                      # no format flags -> extract-only
+ytmd --check-engine [--proxy URL]
+ytmd --update-engine [--channel stable|nightly] [--proxy URL]
 ```
 
 | Flag | Meaning | Default |
@@ -50,11 +71,23 @@ ytmd <url>                      # no format flags -> extract-only
 | `--mp4` | download video as MP4 | off |
 | `-o`, `--output-dir DIR` | output directory | `./downloads` |
 | `--name NAME` | output filename without extension | the video title |
-| `--proxy URL` | proxy for yt-dlp | none |
-| `--update-engine` | update `yt-dlp` and exit | — |
+| `--proxy URL` | proxy for yt-dlp; also used by `--check-engine` / `--update-engine` | none |
+| `--check-engine` | print the engine version and age, the latest release, the channel, and whether an update is recommended; then exit | — |
+| `--update-engine` | update `yt-dlp` and exit (the new version is used from your next command) | — |
+| `--channel {stable,nightly}` | channel for `--update-engine`; an explicit choice is remembered | remembered choice, else `stable` |
 | `-h`, `--help` | show help | — |
 
 `python -m ytmd <url> …` is equivalent to the `ytmd` script.
+
+```text
+$ ytmd --check-engine
+Download engine: yt-dlp 2026.08.19 (27 days old)
+Latest available: 2026.8.19
+Channel: stable
+The download engine is up to date.
+```
+
+(`Latest available` is omitted when PyPI can't be reached.)
 
 ### Examples
 
@@ -71,8 +104,14 @@ ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --wav -o ./out --name song
 # Through a SOCKS proxy
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp3 --proxy socks5://127.0.0.1:1080
 
+# Is the download engine current?
+ytmd --check-engine
+
 # When downloads start 403ing, update the engine first
 ytmd --update-engine
+
+# ...or switch to yt-dlp's nightly builds, which often carry the fix sooner (remembered)
+ytmd --update-engine --channel nightly
 ```
 
 The CLI prints a `Downloading: NN.N%` line during the transfer and one `… saved at: <path>` line per

@@ -13,8 +13,10 @@ in earlier turns on this branch and are the *starting point*; this directory pla
 grows out of them.
 **Decisions:** all `07` decisions locked on 2026-08-30 — recommendations accepted, the frozen `.exe`
 **dropped** (source/venv only), and the restart mechanism confirmed as the **Python launcher**
-(`07 Q8`; `run_gui.bat` stays a one-line bridge to `python -m ytmd.launcher`). Phase 0 is done;
-Phase 1 is the next step.
+(`07 Q8`; `run_gui.bat` stays a one-line bridge to `python -m ytmd.launcher`).
+**Implementation status (2026-09-15):** Phases 0–3 shipped, plus a post-Phase-3 nudge fix and
+pre-merge hardening; every definition-of-done item is met (DoD #3 verified live); Phase 4 is
+deferred, and the remaining ideas are listed as post-merge follow-ups in `06`.
 
 ---
 

@@ -4,6 +4,8 @@ Most problems with any YouTube downloader come down to YouTube changing somethin
 playbook.
 
 - [HTTP 403 / Forbidden](#http-403--forbidden) ← the big one
+- [An engine update didn't take effect](#an-engine-update-didnt-take-effect)
+- [The update notice keeps coming back](#the-update-notice-keeps-coming-back)
 - [Reading the logs](#reading-the-logs)
 - [ffmpeg not found](#ffmpeg-not-found)
 - ["Sign in to confirm you're not a bot"](#sign-in-to-confirm-youre-not-a-bot)
@@ -17,9 +19,12 @@ playbook.
 
 This is the recurring failure. Work through it in order — earlier steps fix the large majority:
 
-1. **Update the engine.** `ytmd --update-engine` (CLI) or **Help → Update download engine** (GUI), or
-   `pip install -U yt-dlp`. Most 403s are `yt-dlp` lagging a YouTube player change and are fixed
-   upstream within hours/days — no code or config edit needed. **Try this first, every time.**
+1. **Update the engine.** **Help → Update download engine** in the GUI (the app closes, updates, and
+   reopens by itself), `ytmd --update-engine` in a terminal, or `pip install -U "yt-dlp[default]"`.
+   Most 403s are `yt-dlp` lagging a YouTube player change and are fixed upstream within hours/days — no
+   code or config edit needed. **Try this first, every time.** If the newest stable release doesn't fix
+   it yet, switch to the **nightly** channel (*Help → Update channel → Nightly*, or
+   `ytmd --update-engine --channel nightly`) and update again — nightly often has the fix days earlier.
 2. **Turn on browser cookies.** Cookies from a signed-in browser sidestep most bot-gating. The default
    [ladder](configuration.md#ladder) already tries Chrome → Firefox → Edge; make sure the step matches
    a browser you're actually logged into YouTube on (and that the browser is closed if it locks its
@@ -35,8 +40,36 @@ This is the recurring failure. Work through it in order — earlier steps fix th
 The whole point of the design is that steps 2–4 are **config edits**, not code changes — see
 [Configuration](configuration.md). If the entire ladder is exhausted, the error message itself reminds
 you to update the engine — and in the GUI a **403 pops up a prompt to update the download engine on
-the spot** (answer *Yes*, then restart the app and try again, since the update only takes effect on
-restart).
+the spot**. Answer *Yes*: started via `run_gui.bat` or `ytmd-gui`, the app restarts itself on the new
+engine, so just retry (started as `python -m ytmd.gui`, restart it yourself first).
+
+## An engine update didn't take effect
+
+- **Check what's installed.** `ytmd --check-engine` prints the engine version; the GUI logs
+  `ytmd GUI starting: interpreter=…, yt-dlp=…` at startup. Every update reports before → after
+  (`yt-dlp 2026.07.04 -> 2026.08.19`), so "already up to date" means pip found nothing newer on your
+  channel.
+- **Wrong Python.** The update goes into the environment the app runs from. `run_gui.bat` prints
+  `[ytmd] launcher: interpreter …` first — it should be the project's `.venv`. A system Python or an old
+  shortcut runs (and updates) a different copy.
+- **Not restarted.** A running app keeps the engine it started with. `run_gui.bat` / `ytmd-gui` restart
+  automatically; after updating from `python -m ytmd.gui` or the CLI, start the app again.
+- **Standalone `.exe`.** It bundles a fixed `yt-dlp` and can't update it — the GUI says so. Run from
+  source (`install.bat`, then `run_gui.bat`) to get engine updates.
+
+## The update notice keeps coming back
+
+The startup notice appears when PyPI has a release newer than yours, or — when PyPI can't be reached, or
+on the nightly channel — when your engine is 14+ days old. It stays hidden for 3 days after a successful
+update. If it keeps returning:
+
+- **A newer release exists but didn't install** (e.g. a lagging package mirror, or a Python version the
+  new release no longer supports): run `ytmd --update-engine` in a terminal to see pip's message.
+- **You're offline, or PyPI is blocked:** the age-based notice is expected; update when you're back
+  online. Behind a proxy, use the CLI — `ytmd --update-engine --proxy URL` — since the GUI's engine
+  check and update don't use a proxy.
+- **To turn the startup check off**, set `"auto_check": false` in the
+  [engine update state file](configuration.md#engine-update-state). Manual updates keep working.
 
 ## Reading the logs
 
@@ -107,7 +140,7 @@ from the MP3, not re-downloaded. See [Usage → Rate limiting](usage.md#rate-lim
 ## Still stuck
 
 - Re-run with `YTMD_LOG_LEVEL=DEBUG` and read [the logs](#reading-the-logs).
-- Confirm `yt-dlp` is current (`ytmd --update-engine`) and try the same URL with `yt-dlp` directly to
-  isolate whether it's a yt-dlp issue or an `ytmd` one.
+- Confirm `yt-dlp` is current (`ytmd --check-engine`, then `ytmd --update-engine`) and try the same
+  URL with `yt-dlp` directly to isolate whether it's a yt-dlp issue or an `ytmd` one.
 - Background on why 403s happen and the full recovery design:
   [`.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`](../.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md).

@@ -25,6 +25,9 @@ via `yt-dlp` + `ffmpeg` + `pydub`. It is an installable `ytmd` package under `sr
 - `resilience/` — config-driven 403 recovery (`clients.yaml` + config/strategies/policy/engine/headers).
 - `postprocess/` — ffmpeg discovery + audio conversion.
 - `controller.py` — `DownloadController`, orchestration shared by the GUI and CLI.
+- `launcher.py` — supervisor that runs the GUI and applies engine updates between runs (the GUI
+  exits 42 → the launcher updates yt-dlp → relaunches it); `resilience/engine.py` + `engine_state.py`
+  hold the version checks, the pip update, and the per-user (out-of-repo) state.
 - `gui/app.py` — the Tk view (view-only); `cli.py` — the argparse CLI.
 
 ## Common commands
@@ -35,10 +38,11 @@ python -m venv .venv && .venv\Scripts\activate
 pip install -e ".[dev]"
 
 # Run
-ytmd-gui                      # GUI (also: python -m ytmd.gui)
+ytmd-gui                      # GUI via the launcher (= python -m ytmd.launcher)
 ytmd <url> --mp3 --mp4 -o ./out --name song   # CLI download
 ytmd <url>                    # CLI extract-only (title + formats)
-ytmd --update-engine          # update yt-dlp
+ytmd --check-engine           # engine version + whether an update is recommended
+ytmd --update-engine          # update yt-dlp (--channel nightly for pre-releases)
 
 # Dev (run via the venv interpreter, e.g. .venv\Scripts\python.exe -m ...)
 pytest                        # tests (network tests opt-in: pytest -m network)
@@ -80,8 +84,15 @@ Mechanism: `resilience/policy.py` (`run_with_resilience`) runs the base attempt 
 - **The `.bat` files are thin bridges, not logic.** `run_gui.bat` / `install.bat` / `build.bat` exist
   only to spare the user `.venv\Scripts\activate` + typing the command; keep them one-line wrappers
   over the Python entry points. When the user says "`run_gui.bat`", they mean the **Python it
-  launches** (the GUI today; `ytmd.launcher` once the auto-update feature lands), not the batch file —
-  put behavior in Python, never in the `.bat`.
+  launches** (`ytmd.launcher`, which supervises the GUI), not the batch file — put behavior in
+  Python, never in the `.bat`.
+- **An engine update needs a fresh process.** pip can't hot-reload `yt_dlp`, so the supervised GUI
+  exits 42 and `ytmd.launcher` updates + relaunches. Keep `yt_dlp` out of what the launcher and
+  `--update-engine` import (`ytmd/__init__.py` and `controller.py` import the downloader lazily;
+  `test_launcher.py` guards it) — a process that loaded it holds files pip must replace.
+- **Engine update state lives outside the repo** (`resilience/engine_state.py` →
+  `%LOCALAPPDATA%\ytmd\engine_state.json`), including the update channel — not in `clients.yaml`.
+  `tests/conftest.py` isolates tests from the real file; don't bypass it.
 - **ffmpeg discovery is centralized** in `postprocess/ffmpeg.py` (`configure_ffmpeg`); don't duplicate it.
 - **Deps live in `pyproject.toml`** (+ `requirements.lock`); don't reintroduce a UTF-16 `requirements.txt`.
 - **`ffmpeg.exe` is not committed** — fetch it or use PATH.
