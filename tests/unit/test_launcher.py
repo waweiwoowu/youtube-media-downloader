@@ -1,7 +1,18 @@
 """Tests for the launcher supervisor loop (Phase 3): exit-code -> action mapping."""
 
+import subprocess
+import sys
+
 import ytmd.launcher as launcher
 from ytmd.resilience import engine_state
+
+
+def test_update_processes_do_not_load_yt_dlp():
+    # The launcher (and `ytmd --update-engine`) run pip while alive; if they had imported
+    # yt_dlp, its native deps' files would be held open (locked on Windows) as pip replaces
+    # them. Checked in a fresh interpreter, since this test process has yt_dlp loaded.
+    code = "import sys, ytmd.launcher, ytmd.cli; sys.exit(1 if 'yt_dlp' in sys.modules else 0)"
+    assert subprocess.run([sys.executable, "-c", code]).returncode == 0
 
 
 def test_normal_exit_ends_loop(monkeypatch):

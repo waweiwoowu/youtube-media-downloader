@@ -5,6 +5,8 @@ import json
 import sys
 from datetime import date
 
+import pytest
+
 import ytmd.resilience.engine as engine
 
 
@@ -49,21 +51,36 @@ class _Proc:
 
 
 def test_update_engine_success_reports_before_after(monkeypatch):
-    seen = {}
-    monkeypatch.setattr(engine.subprocess, "run", lambda cmd, **kw: seen.update(cmd=cmd) or _Proc(0))
-    monkeypatch.setattr(engine, "current_version", lambda: "2026.7.4")   # "before"
-    monkeypatch.setattr(engine, "_installed_version_fresh", lambda **kw: "2026.8.19")  # "after"
+    calls = []
+    monkeypatch.setattr(
+        engine.subprocess, "run", lambda cmd, **kw: calls.append(("pip", cmd)) or _Proc(0)
+    )
+    versions = iter(["2026.07.04", "2026.08.19"])  # the fresh-process probe: before, then after
+    monkeypatch.setattr(
+        engine, "_installed_version_fresh", lambda **kw: calls.append("probe") or next(versions)
+    )
+    # "before" must not import yt_dlp in-process: the launcher would then hold its files
+    # (native deps are locked on Windows) while pip replaces them
+    monkeypatch.setattr(engine, "current_version", lambda: pytest.fail("imported yt_dlp in-process"))
 
     ok, msg = engine.update_engine(channel="nightly")
 
     assert ok
-    assert "2026.7.4" in msg and "2026.8.19" in msg
-    assert "--pre" in seen["cmd"]  # nightly channel propagated to pip
+    assert "2026.07.04 -> 2026.08.19" in msg
+    assert [c if c == "probe" else c[0] for c in calls] == ["probe", "pip", "probe"]
+    assert "--pre" in calls[1][1]  # nightly channel propagated to pip
+
+
+def test_update_engine_refuses_in_frozen_build(monkeypatch):
+    monkeypatch.setattr(engine.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(engine.subprocess, "run", lambda *a, **k: pytest.fail("spawned a process"))
+    assert engine.can_self_update() is False
+    ok, msg = engine.update_engine()
+    assert not ok and msg == engine.FROZEN_UPDATE_NOTICE
 
 
 def test_update_engine_no_op_is_visible(monkeypatch):
     monkeypatch.setattr(engine.subprocess, "run", lambda cmd, **kw: _Proc(0))
-    monkeypatch.setattr(engine, "current_version", lambda: "2026.8.19")
     monkeypatch.setattr(engine, "_installed_version_fresh", lambda **kw: "2026.8.19")
 
     ok, msg = engine.update_engine()

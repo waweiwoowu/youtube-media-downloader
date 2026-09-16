@@ -14,7 +14,12 @@ from ytmd.errors import ForbiddenError
 from ytmd.launcher import EXIT_UPDATE_REQUESTED
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
 from ytmd.resilience import engine_state
-from ytmd.resilience.engine import current_version, update_engine
+from ytmd.resilience.engine import (
+    FROZEN_UPDATE_NOTICE,
+    can_self_update,
+    current_version,
+    update_engine,
+)
 
 
 class YouTubeDownloaderApp:
@@ -291,6 +296,8 @@ class YouTubeDownloaderApp:
         """Off-thread, throttled check that surfaces a nudge if an update is
         recommended. Fail-silent and non-blocking — it must never delay or break the
         launch (the controller swallows any error)."""
+        if not can_self_update():  # a frozen build can't update: don't nudge toward it
+            return
         proxy = self.proxy_entry.get().strip() or None
         self.controller.check_engine_async(
             on_result=lambda status: self.root.after(0, self._on_engine_status, status),
@@ -314,7 +321,11 @@ class YouTubeDownloaderApp:
         """Request an engine update. Under the supervisor (``run_gui.bat`` -> launcher),
         exit with ``EXIT_UPDATE_REQUESTED`` so it updates with the GUI closed and
         relaunches; run directly (``python -m ytmd.gui``), fall back to an in-process
-        update + restart hint. Refused while a download is in flight."""
+        update + restart hint. Refused while a download is in flight, and replaced by a
+        "run from source" notice in a frozen build (which can't update its engine)."""
+        if not can_self_update():
+            messagebox.showinfo("Update download engine", FROZEN_UPDATE_NOTICE)
+            return
         if self._download_active:
             messagebox.showinfo(
                 "Update download engine",

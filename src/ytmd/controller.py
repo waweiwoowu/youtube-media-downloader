@@ -14,7 +14,6 @@ import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from ytmd.downloader import YouTubeMediaDownloader
 from ytmd.resilience import engine, engine_state
 
 
@@ -39,6 +38,10 @@ class DownloadController:
 
     def fetch_info(self, url, proxy=None):
         """Construct the downloader and extract info (network I/O). Returns the title."""
+        # Imported here so processes that only check/update the engine (``ytmd
+        # --update-engine``) never load yt_dlp while pip replaces its files.
+        from ytmd.downloader import YouTubeMediaDownloader
+
         self.downloader = YouTubeMediaDownloader(
             url, cookies_from_browser=None, progress_hook=self.progress_hook, proxy=proxy
         )

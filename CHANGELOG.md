@@ -11,9 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The GUI offers to update the download engine right when a 403 blocks you.** When a fetch or
   download is stopped by an HTTP 403 that the resilience ladder can't recover from, the GUI now pops a
   prompt to update `yt-dlp` (the #1 fix) instead of just showing an error — no hunting for
-  *Help → Update download engine*. Accept it, then restart the app and retry (pip can't hot-reload the
-  already-imported `yt-dlp`, so the update only takes effect on restart — the success dialog now says
-  so). Batch launchers (`install.bat` / `run_gui.bat` / `build.bat`) are unchanged.
+  *Help → Update download engine*. Accepting it runs the same update-and-relaunch flow as the menu
+  (see the launcher entry below).
 - **Download-engine self-update intelligence** (internal groundwork for the auto-update feature —
   design under `.tasks/analysis/20260828_auto-update-engine/`). New helpers in `resilience/engine.py`
   — `installed_age_days()`, `latest_available()` (throttle-friendly PyPI check, fail-silent offline),
@@ -48,7 +47,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   process, since the running one still holds the old module — so a no-op update is visible. Existing
   no-arg callers (CLI/GUI) are unaffected.
 
+### Removed
+- **The inert `engine.update_channel` key in `clients.yaml`** (and `ResilienceConfig.update_channel`).
+  It never had an effect, and the update channel is a per-user choice kept in the out-of-repo engine
+  state — set it with *Help → Update channel* or `ytmd --update-engine --channel nightly`.
+
 ### Fixed
+- **The launcher no longer holds `yt-dlp` loaded while it updates it.** Importing any `ytmd` module
+  imported the downloader — and with it `yt-dlp` and its native dependencies — and `update_engine()`
+  read the "before" version in-process, so the launcher kept open the very files pip was replacing.
+  Windows can't delete a loaded DLL: pip still completed the update but left the old copy behind as a
+  stray `~…` folder in `site-packages` whenever a native dependency (e.g. `pycryptodomex`) was upgraded.
+  `ytmd` and the controller now import the downloader lazily and `update_engine()` probes both versions
+  in a child process, so neither the launcher nor `ytmd --update-engine` loads `yt-dlp`.
+  `from ytmd import YouTubeMediaDownloader` works as before.
+- **A standalone `.exe` build no longer "updates" its engine by relaunching itself.** In a PyInstaller
+  build `sys.executable` is the app, so an update ran `YouTubeMediaDownloader.exe -m pip …` — which just
+  opened another app window. `update_engine()` now refuses with a "run the app from source" message
+  (`can_self_update()` / `FROZEN_UPDATE_NOTICE`), and the GUI shows that notice instead of attempting an
+  update and skips the startup update check.
 - **The startup "update the download engine" nudge no longer nags when the engine is already
   current.** It warned "the download engine is N days old" whenever the installed yt-dlp was 14+
   days old — even when PyPI confirmed that was the newest release (stable can go weeks without one)

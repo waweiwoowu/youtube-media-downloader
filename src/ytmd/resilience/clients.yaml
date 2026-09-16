@@ -13,7 +13,8 @@ engine:
   # 2026.8.19 verified to return full-quality formats for YouTube; older engines hit
   # the SABR 403 / "page needs to be reloaded" failures. Bump this as you validate.
   min_version: "2026.8.19"
-  update_channel: stable          # stable | nightly (advisory; updater uses pip)
+  # The update channel (stable | nightly) is a per-user setting, not config: GUI
+  # Help -> Update channel, or `ytmd --update-engine --channel nightly`.
 
 formats:
   audio:

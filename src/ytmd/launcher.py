@@ -9,8 +9,9 @@ yt-dlp. Any other exit ends the loop.
 This exists because pip cannot hot-reload the already-imported ``yt_dlp``; an update only
 takes effect in a fresh process (see
 ``.tasks/analysis/20260828_auto-update-engine/03_update_mechanisms_survey.md`` §3). The
-launcher stays intentionally thin: it does not import ``yt_dlp`` itself (``engine`` imports
-it lazily, only when an update actually runs), so normal startup pays no extra cost.
+launcher stays intentionally thin and never imports ``yt_dlp`` — the ``ytmd`` package loads the
+downloader lazily and ``engine.update_engine`` probes versions in child processes — so nothing
+in this process holds yt-dlp's files while pip replaces them.
 """
 
 from __future__ import annotations
