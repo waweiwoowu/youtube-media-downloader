@@ -40,7 +40,7 @@ class YouTubeDownloaderApp:
         # One controller for the session; each fetch swaps in a fresh downloader.
         self.controller = DownloadController(progress_hook=self.download_progress_hook)
         self.downloaded_mp3 = None
-        self.output_dir = os.path.abspath(".")
+        self.output_dir = os.path.abspath("downloads")  # same default as the CLI's ./downloads
         self.last_url = ""  # Track last processed URL
         self.exit_code = 0  # main() returns this; EXIT_UPDATE_REQUESTED asks for an update+relaunch
         self._download_active = False  # guards engine updates while a download runs

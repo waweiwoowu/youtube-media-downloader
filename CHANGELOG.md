@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
 
 ### Changed
+- **The GUI's default Output Folder is now `./downloads`** (matching the CLI's `-o` default) instead
+  of the current directory. The folder is created at startup if it doesn't exist.
 - **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly
   "update the engine" message) instead of a bare `Exception`, so front-ends can branch on the type.
   This is what lets the GUI recognise a 403 and offer the engine update.

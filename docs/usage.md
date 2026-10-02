@@ -26,7 +26,8 @@ Workflow:
 1. **Paste a YouTube URL.** The app fetches the title/formats automatically ~1 second after you stop
    typing (no button to press). Playlist `watch?v=…&list=…` URLs are reduced to the single video.
 2. **Edit the filename** if you like (it defaults to the sanitized video title).
-3. **Choose the output folder** (Browse…), defaults to the current directory.
+3. **Choose the output folder** (Browse…), defaults to a `downloads` folder in the current directory
+   (created at startup if it doesn't exist).
 4. **(Optional) Set a proxy** — see [Proxies](#proxies).
 5. **Tick one or more formats** (WAV / MP3 / MP4) and click **Download**. Progress shows in the bar.
 6. **Help → Update download engine** updates `yt-dlp` — the first thing to try when downloads start
