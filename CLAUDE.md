@@ -20,7 +20,8 @@ changes.
 A single-developer **Tkinter desktop app + CLI** that downloads/converts YouTube media (MP4/MP3/WAV)
 via `yt-dlp` + `ffmpeg` + `pydub`. It is an installable `ytmd` package under `src/`:
 
-- `core/` — pure domain logic (URL normalization, title sanitization, format policy).
+- `core/` — pure domain logic (URL normalization, title sanitization, format policy, quality
+  choices + size estimates).
 - `downloader.py` — `YouTubeMediaDownloader`, the core orchestrator (lazy extraction, one download path).
 - `resilience/` — config-driven 403 recovery (`clients.yaml` + config/strategies/policy/engine/headers).
 - `postprocess/` — ffmpeg discovery + audio conversion.

@@ -7,22 +7,26 @@ import pytest
 
 from ytmd import controller as controller_mod
 from ytmd.controller import DownloadController
+from ytmd.core.quality import QualitySelection
 
 
 class _FakeDownloader:
     def __init__(self):
         self.calls = []
+        self.quality = {}
 
-    def download_audio_mp3(self, output_dir, filename):
+    def download_audio_mp3(self, output_dir, filename, bitrate=None):
         self.calls.append("mp3")
+        self.quality["mp3"] = bitrate
         return f"{output_dir}/{filename}.mp3"
 
     def download_audio_wav(self, output_dir, filename):
         self.calls.append("wav")
         return f"{output_dir}/{filename}.wav"
 
-    def download_video_mp4(self, output_dir, filename):
+    def download_video_mp4(self, output_dir, filename, max_height=None):
         self.calls.append("mp4")
+        self.quality["mp4"] = max_height
         return f"{output_dir}/{filename}.mp4"
 
     def convert_mp3_to_wav(self, mp3_path):
@@ -62,6 +66,37 @@ def test_all_three_formats_in_order():
     c = _controller()
     c.run_downloads("out", "x", ["mp3", "wav", "mp4"])
     assert c.downloader.calls == ["mp3", "convert", "mp4"]
+
+
+def test_quality_selection_reaches_the_downloads():
+    c = _controller()
+    c.run_downloads("out", "x", ["mp3", "wav", "mp4"], QualitySelection(720, 320))
+    assert c.downloader.quality == {"mp3": 320, "mp4": 720}
+
+
+def test_no_quality_selection_keeps_the_defaults():
+    c = _controller()
+    c.run_downloads("out", "x", ["mp3", "mp4"])
+    assert c.downloader.quality == {"mp3": None, "mp4": None}
+
+
+def test_fetch_info_keeps_the_quality_options(monkeypatch):
+    import ytmd.downloader as downloader_mod
+
+    class _Probed:
+        def __init__(self, url, **kwargs):
+            pass
+
+        def probe(self):
+            pass
+
+        safe_title = "Title"
+        quality_options = "the options"
+
+    monkeypatch.setattr(downloader_mod, "YouTubeMediaDownloader", _Probed)
+    c = DownloadController()
+    assert c.fetch_info("https://youtu.be/x") == "Title"
+    assert c.quality_options == "the options"
 
 
 def test_run_downloads_before_fetch_raises():

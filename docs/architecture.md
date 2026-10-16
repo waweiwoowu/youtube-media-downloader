@@ -60,7 +60,8 @@ src/ytmd/
 ├── core/
 │   ├── url.py           # playlist-URL normalization (pure)
 │   ├── sanitize.py      # filename sanitization (pure)
-│   └── formats.py       # FormatProfile table + availability detection (pure)
+│   ├── formats.py       # FormatProfile table + availability detection (pure)
+│   └── quality.py       # quality choices + size estimates from the probe; selection overlay (pure)
 ├── resilience/          # the 403 story
 │   ├── clients.yaml     # the editable knobs (formats, ladder, cookies, UA)
 │   ├── config.py        # load/parse clients.yaml -> typed config (cached)
@@ -153,6 +154,16 @@ A single `_download(profile, …)` handles all three; `download_audio_mp3/wav` a
 are thin wrappers. The actual `format` selector comes from the config's primary/fallbacks (not the
 profile), and postprocessor lists are deep-copied per call (yt-dlp may mutate them). This replaced six
 near-duplicate methods in the pre-refactor code — don't reintroduce per-format methods.
+
+**Quality.** Each profile's `quality_knob` names the user choice it honors: MP4 → `"video"` (a
+resolution cap), MP3 → `"audio"` (the encode bitrate), WAV → `None` (lossless). A `QualitySelection`
+travels from the front-end through `run_downloads` into `_download`, where `core/quality.py`'s pure
+`quality_overlay` turns it into yt-dlp options: `format_sort=["res:N"]` for a cap (sorting, not
+filtering, so `clients.yaml`'s selectors and the ladder's fallbacks still apply on every attempt) and
+the `FFmpegExtractAudio` `preferredquality` for a bitrate. The choices themselves —
+`build_quality_options(info)` — are computed during `probe()` from the info dict already fetched,
+mirroring yt-dlp's pick (formats arrive sorted worst → best), so the GUI can show them with size
+estimates as soon as the title appears.
 
 ## Typed errors
 

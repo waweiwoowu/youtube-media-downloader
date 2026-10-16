@@ -50,3 +50,9 @@ def test_profiles_carry_the_expected_selectors_and_postprocessing():
     assert MP4_PROFILE.merge_output_format == "mp4"
     assert MP4_PROFILE.postprocessor_args[:2] == ["-c:v", "copy"]
     assert PROFILES == {"mp3": MP3_PROFILE, "wav": WAV_PROFILE, "mp4": MP4_PROFILE}
+
+
+def test_profiles_name_the_quality_choice_they_honor():
+    assert MP4_PROFILE.quality_knob == "video"   # resolution cap
+    assert MP3_PROFILE.quality_knob == "audio"   # encode bitrate
+    assert WAV_PROFILE.quality_knob is None      # lossless: nothing to choose

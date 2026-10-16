@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from tkinter import filedialog, messagebox, ttk
 
 from ytmd.controller import DownloadController
+from ytmd.core.formats import MP3_DEFAULT_KBPS
+from ytmd.core.quality import QualitySelection, format_duration, human_size
 from ytmd.errors import ForbiddenError
 from ytmd.launcher import EXIT_UPDATE_REQUESTED
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
@@ -44,6 +46,11 @@ class YouTubeDownloaderApp:
         self.last_url = ""  # Track last processed URL
         self.exit_code = 0  # main() returns this; EXIT_UPDATE_REQUESTED asks for an update+relaunch
         self._download_active = False  # guards engine updates while a download runs
+        # Quality: the fetched video's options (None until a fetch succeeds), plus the user's
+        # last picks, which carry over to the next video like the format toggles do.
+        self._quality = None
+        self._video_pref = None  # resolution cap; None = best available
+        self._audio_kbps = MP3_DEFAULT_KBPS
         os.makedirs(self.output_dir, exist_ok=True)
 
         # --- Menu bar: the #1 fix for YouTube 403s is updating yt-dlp ---
@@ -83,43 +90,65 @@ class YouTubeDownloaderApp:
         self.var_mp4 = tk.BooleanVar()
         format_frame = tk.Frame(root)
         format_frame.grid(row=2, column=1, sticky="w", padx=5, pady=5)
-        self.wav_cb = tk.Checkbutton(format_frame, text="WAV", variable=self.var_wav, state="disabled")
-        self.mp3_cb = tk.Checkbutton(format_frame, text="MP3", variable=self.var_mp3, state="disabled")
-        self.mp4_cb = tk.Checkbutton(format_frame, text="MP4", variable=self.var_mp4, state="disabled")
+        self.wav_cb = tk.Checkbutton(format_frame, text="WAV", variable=self.var_wav, state="disabled", command=self._on_format_toggled)
+        self.mp3_cb = tk.Checkbutton(format_frame, text="MP3", variable=self.var_mp3, state="disabled", command=self._on_format_toggled)
+        self.mp4_cb = tk.Checkbutton(format_frame, text="MP4", variable=self.var_mp4, state="disabled", command=self._on_format_toggled)
         self.wav_cb.pack(side="left")
         self.mp3_cb.pack(side="left")
         self.mp4_cb.pack(side="left")
 
+        # --- Quality pickers (rows 3-5) ---
+        # Filled from the fetched video's streams — the same fetch that sets the filename, so
+        # no extra network call — each choice labelled with its estimated file size.
+        tk.Label(root, text="Video quality:").grid(row=3, column=0, sticky="e")
+        video_frame = tk.Frame(root)
+        video_frame.grid(row=3, column=1, sticky="w", padx=5, pady=2)
+        self.video_quality_cb = ttk.Combobox(video_frame, state="disabled", width=32)
+        self.video_quality_cb.pack(side="left")
+        self.video_quality_cb.bind("<<ComboboxSelected>>", self._on_video_quality_selected)
+        tk.Label(video_frame, text="(MP4)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
+
+        tk.Label(root, text="Audio quality:").grid(row=4, column=0, sticky="e")
+        audio_frame = tk.Frame(root)
+        audio_frame.grid(row=4, column=1, sticky="w", padx=5, pady=2)
+        self.audio_quality_cb = ttk.Combobox(audio_frame, state="disabled", width=32)
+        self.audio_quality_cb.pack(side="left")
+        self.audio_quality_cb.bind("<<ComboboxSelected>>", self._on_audio_quality_selected)
+        tk.Label(audio_frame, text="(MP3; WAV is always lossless)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
+
+        self.quality_summary = tk.Label(root, text="", fg="gray", font=('Arial', 8))
+        self.quality_summary.grid(row=5, column=1, sticky="w", padx=5)
+
         # --- Output Folder Chooser ---
-        tk.Label(root, text="Output Folder:").grid(row=3, column=0, sticky="e")
+        tk.Label(root, text="Output Folder:").grid(row=6, column=0, sticky="e")
         self.output_entry = tk.Entry(root, width=45)
         self.output_entry.insert(0, self.output_dir)
-        self.output_entry.grid(row=3, column=1, sticky="w", padx=(5, 0), pady=5)
+        self.output_entry.grid(row=6, column=1, sticky="w", padx=(5, 0), pady=5)
         self.browse_btn = tk.Button(root, text="Browse", command=self.choose_output_folder)
-        self.browse_btn.grid(row=3, column=1, sticky="e", padx=5)
+        self.browse_btn.grid(row=6, column=1, sticky="e", padx=5)
 
         # --- Proxy Settings ---
-        tk.Label(root, text="Proxy (optional):").grid(row=4, column=0, sticky="e")
+        tk.Label(root, text="Proxy (optional):").grid(row=7, column=0, sticky="e")
         self.proxy_entry = tk.Entry(root, width=60)
-        self.proxy_entry.grid(row=4, column=1, padx=5, pady=5)
-        tk.Label(root, text="(e.g., http://proxy.example.com:8080 or socks5://127.0.0.1:1080)", font=('Arial', 8)).grid(row=5, column=1, sticky="w", padx=5)
+        self.proxy_entry.grid(row=7, column=1, padx=5, pady=5)
+        tk.Label(root, text="(e.g., http://proxy.example.com:8080 or socks5://127.0.0.1:1080)", font=('Arial', 8)).grid(row=8, column=1, sticky="w", padx=5)
 
         # --- Download Button ---
         self.convert_btn = tk.Button(root, text="Download", state="disabled", command=self.convert)
-        self.convert_btn.grid(row=6, column=0, columnspan=2, pady=10)
+        self.convert_btn.grid(row=9, column=0, columnspan=2, pady=10)
         self.convert_btn.config(font=('Arial', 11, 'bold'), width=20)
 
         # --- Progress Bar ---
         self.progress = ttk.Progressbar(root, orient="horizontal", length=400, mode="determinate", style="Horizontal.TProgressbar")
-        self.progress.grid(row=7, column=0, columnspan=3, pady=(5, 10), sticky="ew")
+        self.progress.grid(row=10, column=0, columnspan=3, pady=(5, 10), sticky="ew")
         self.progress_label = tk.Label(root, text="")
-        self.progress_label.grid(row=8, column=0, columnspan=3, pady=(0, 5))
+        self.progress_label.grid(row=11, column=0, columnspan=3, pady=(0, 5))
 
-        # --- Proactive engine-update nudge (row 9) ---
+        # --- Proactive engine-update nudge (row 12) ---
         # Filled off the UI thread by a throttled startup check; hidden until an update
         # is recommended. Clicking it runs the same update as Help -> Update engine.
         self.engine_nudge = tk.Label(root, text="", fg="#8a6d3b", cursor="hand2", font=('Arial', 9))
-        self.engine_nudge.grid(row=9, column=0, columnspan=3, pady=(0, 6))
+        self.engine_nudge.grid(row=12, column=0, columnspan=3, pady=(0, 6))
         self.engine_nudge.grid_remove()  # shown only when an update is recommended
         self.engine_nudge.bind("<Button-1>", lambda _e: self._request_engine_update())
 
@@ -156,6 +185,7 @@ class YouTubeDownloaderApp:
         self.progress["value"] = 0
         self.progress.config(mode="determinate")
         self.progress_label.config(text="Fetching video information...")
+        self._show_quality_options(None)  # the previous video's qualities no longer apply
         self.set_ui_state(False)
         self.controller.fetch_info_async(
             url,
@@ -169,11 +199,15 @@ class YouTubeDownloaderApp:
         self.filename_entry.config(state="normal")
         self.filename_entry.delete(0, tk.END)
         self.filename_entry.insert(0, title)
+        self._show_quality_options(self.controller.quality_options)
         self.set_ui_state(True)
         self.progress.config(value=100)
-        self.progress_label.config(text="Ready to download. Select format(s) and click Download.")
+        self.progress_label.config(
+            text="Ready to download. Select format(s) and quality, then click Download."
+        )
 
     def _on_fetch_error(self, error):
+        self._show_quality_options(None)
         self.set_ui_state(False)
         self.progress_label.config(text="")
         self.progress['value'] = 0
@@ -191,6 +225,7 @@ class YouTubeDownloaderApp:
         self.wav_cb.config(state=state)
         self.mp3_cb.config(state=state)
         self.mp4_cb.config(state=state)
+        self._sync_quality_widgets(enabled)
         filename_not_empty = self.filename_entry.get().strip() != ""
         self.convert_btn.config(state=state if enabled and filename_not_empty else "disabled")
 
@@ -201,6 +236,88 @@ class YouTubeDownloaderApp:
             self.output_entry.delete(0, tk.END)
             self.output_entry.insert(0, self.output_dir)
 
+    # --- quality ---------------------------------------------------------
+
+    def _show_quality_options(self, options):
+        """Fill the quality pickers from a fetch's ``QualityOptions`` (``None`` clears them),
+        re-selecting the user's last choice where this video offers it."""
+        self._quality = options
+        video = options.video if options else []
+        audio = options.audio if options else []
+        self.video_quality_cb["values"] = [
+            f"{v.label}{' (best)' if i == 0 else ''}  ·  ~{human_size(v.size)}"
+            for i, v in enumerate(video)
+        ]
+        self.audio_quality_cb["values"] = [f"{a.label}  ·  ~{human_size(a.size)}" for a in audio]
+        if video:
+            self.video_quality_cb.current(video.index(options.video_for(self._video_pref)))
+        else:
+            self.video_quality_cb.set("")
+        bitrates = [a.kbps for a in audio]
+        if self._audio_kbps in bitrates:
+            self.audio_quality_cb.current(bitrates.index(self._audio_kbps))
+        else:
+            self.audio_quality_cb.set("")
+        self._refresh_quality_summary()
+
+    def _selected_formats(self):
+        pairs = (("wav", self.var_wav), ("mp3", self.var_mp3), ("mp4", self.var_mp4))
+        return [fmt for fmt, var in pairs if var.get()]
+
+    def _selected_quality(self):
+        """The pickers' current values as a QualitySelection (the top video entry = no cap)."""
+        if self._quality is None:
+            return QualitySelection(audio_kbps=self._audio_kbps)
+        v = self.video_quality_cb.current()
+        a = self.audio_quality_cb.current()
+        return QualitySelection(
+            max_height=self._quality.video[v].height if v > 0 else None,
+            audio_kbps=self._quality.audio[a].kbps if a >= 0 else None,
+        )
+
+    def _sync_quality_widgets(self, enabled):
+        """A picker is usable only when its format is ticked and the video offers choices."""
+        options = self._quality
+        video_on = enabled and options is not None and bool(options.video) and self.var_mp4.get()
+        audio_on = enabled and options is not None and bool(options.audio) and self.var_mp3.get()
+        self.video_quality_cb.config(state="readonly" if video_on else "disabled")
+        self.audio_quality_cb.config(state="readonly" if audio_on else "disabled")
+
+    def _refresh_quality_summary(self):
+        """Show each format's estimated size on its toggle, plus the estimated total."""
+        options = self._quality
+        selection = self._selected_quality()
+        for fmt, cb in (("wav", self.wav_cb), ("mp3", self.mp3_cb), ("mp4", self.mp4_cb)):
+            size = options.size_of(fmt, selection) if options else None
+            cb.config(text=f"{fmt.upper()} (~{human_size(size)})" if size else fmt.upper())
+        if options is None:
+            self.quality_summary.config(text="")
+            return
+        parts = []
+        if options.duration:
+            parts.append(f"Length {format_duration(options.duration)}")
+        if options.source_audio:
+            parts.append(f"Source audio: {options.source_audio}")
+        total = options.total(self._selected_formats(), selection)
+        if total is not None:
+            parts.append(f"Estimated total: ~{human_size(total)}")
+        self.quality_summary.config(text="   ·   ".join(parts))
+
+    def _on_format_toggled(self):
+        self._sync_quality_widgets(True)  # a toggle is clickable only while the UI is enabled
+        self._refresh_quality_summary()
+
+    def _on_video_quality_selected(self, _event=None):
+        v = self.video_quality_cb.current()
+        self._video_pref = self._quality.video[v].height if self._quality and v > 0 else None
+        self._refresh_quality_summary()
+
+    def _on_audio_quality_selected(self, _event=None):
+        a = self.audio_quality_cb.current()
+        if self._quality and a >= 0:
+            self._audio_kbps = self._quality.audio[a].kbps
+        self._refresh_quality_summary()
+
     # --- download --------------------------------------------------------
 
     def convert(self):
@@ -210,14 +327,7 @@ class YouTubeDownloaderApp:
             messagebox.showerror("Error", "Filename is missing.")
             return
 
-        selected_formats = []
-        if self.var_wav.get():
-            selected_formats.append("wav")
-        if self.var_mp3.get():
-            selected_formats.append("mp3")
-        if self.var_mp4.get():
-            selected_formats.append("mp4")
-
+        selected_formats = self._selected_formats()
         if not selected_formats:
             messagebox.showwarning("No Format Selected", "Please select at least one format to download.")
             return
@@ -233,6 +343,7 @@ class YouTubeDownloaderApp:
             selected_formats,
             on_success=lambda results, mp3: self.root.after(0, self._on_download_success, results, mp3),
             on_error=lambda error: self.root.after(0, self._on_download_error, error),
+            quality=self._selected_quality(),
         )
 
     def _on_download_success(self, results, mp3_path):
@@ -260,8 +371,8 @@ class YouTubeDownloaderApp:
     def _reset_ui_after_conversion(self):
         """Reset UI components to their initial state after a successful download.
 
-        The format toggles are intentionally left as-is so the user's last
-        selection carries over to the next download (only re-enabled, not reset).
+        The format toggles and quality picks are intentionally left as-is so the user's
+        last selection carries over to the next download (only re-enabled, not reset).
         """
         self.filename_entry.delete(0, tk.END)
         self.filename_entry.config(state="disabled")
@@ -269,6 +380,8 @@ class YouTubeDownloaderApp:
         self.wav_cb.config(state="disabled")
         self.mp3_cb.config(state="disabled")
         self.mp4_cb.config(state="disabled")
+        self._show_quality_options(None)
+        self._sync_quality_widgets(False)
         self.convert_btn.config(state="disabled")
         self.url_entry.delete(0, tk.END)
         self.last_url = ""  # Reset last URL

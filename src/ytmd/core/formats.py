@@ -15,6 +15,9 @@ AUDIO_FALLBACK_COMBINED = "best[height<=720]/best"
 VIDEO_FORMAT_DEFAULT = "bestvideo+bestaudio/best"
 VIDEO_FALLBACK_SINGLE = "best[height<=720]/best"
 
+MP3_DEFAULT_KBPS = 192  # MP3 encode bitrate when the user doesn't choose one
+MP4_AUDIO_KBPS = 192    # an MP4's audio track is re-encoded to AAC at this bitrate
+
 
 @dataclass
 class FormatProfile:
@@ -30,15 +33,23 @@ class FormatProfile:
     ext: str                              # final file extension
     merge_output_format: str | None = None
     postprocessor_args: list | None = None
+    # Which user quality choice applies (core/quality.py): "video" (resolution cap),
+    # "audio" (encode bitrate), or None (lossless — nothing to choose).
+    quality_knob: str | None = None
 
 
 MP3_PROFILE = FormatProfile(
     key="mp3",
     selector=AUDIO_FORMAT_PREFER_M4A,
     postprocessors=[
-        {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}
+        {
+            "key": "FFmpegExtractAudio",
+            "preferredcodec": "mp3",
+            "preferredquality": str(MP3_DEFAULT_KBPS),
+        }
     ],
     ext="mp3",
+    quality_knob="audio",
 )
 
 WAV_PROFILE = FormatProfile(
@@ -56,7 +67,8 @@ MP4_PROFILE = FormatProfile(
     postprocessors=[{"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}],
     ext="mp4",
     merge_output_format="mp4",
-    postprocessor_args=["-c:v", "copy", "-c:a", "aac", "-b:a", "192k"],
+    postprocessor_args=["-c:v", "copy", "-c:a", "aac", "-b:a", f"{MP4_AUDIO_KBPS}k"],
+    quality_knob="video",
 )
 
 PROFILES = {p.key: p for p in (MP3_PROFILE, WAV_PROFILE, MP4_PROFILE)}

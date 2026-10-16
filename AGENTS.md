@@ -63,7 +63,7 @@ src/ytmd/
 ├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
 ├── errors.py            # typed exception hierarchy + friendly_message / is_forbidden
 ├── launcher.py          # supervisor: runs the GUI, applies engine updates between runs
-├── core/                # url.py, sanitize.py, formats.py (pure domain logic)
+├── core/                # url.py, sanitize.py, formats.py, quality.py (pure domain logic)
 ├── resilience/          # the 403 story + the engine updater (clients.yaml, policy, engine, …)
 ├── postprocess/         # ffmpeg.py (discovery + configure_ffmpeg), convert.py (mp3->wav)
 └── gui/                 # app.py (Tk view), __init__/__main__
@@ -86,7 +86,11 @@ has loaded it holds files pip must replace.
 - **Public API** (keep stable — the GUI/CLI depend on it):
   `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)`, `.safe_title`,
   `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
-  `.convert_mp3_to_wav(path)`.
+  `.convert_mp3_to_wav(path)`. Additive since: `.quality_options`, and the optional
+  `download_audio_mp3(..., bitrate=)` / `download_video_mp4(..., max_height=)` arguments.
+- **Quality is a user choice, not a 403 knob.** A `QualitySelection` (`core/quality.py`) rides
+  through `_download` unchanged across every ladder attempt. The MP4 cap is a yt-dlp
+  `format_sort` (`res:N`), never a rewritten selector, so `clients.yaml` stays authoritative.
 - **Construction does no network I/O.** Extraction is lazy: `probe()` runs once on first access to
   `.info` / `.safe_title` / `.available_formats` (all properties) or the first download.
 - **One download path.** The three formats are a `FormatProfile` table (`core/formats.py`); a single

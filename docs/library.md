@@ -11,6 +11,7 @@ together and [`AGENTS.md`](../AGENTS.md) for the contract maintainers must prese
 - [Quick start](#quick-start)
 - [YouTubeMediaDownloader](#youtubemediadownloader)
 - [DownloadController](#downloadcontroller)
+- [Quality options](#quality-options)
 - [Progress hooks](#progress-hooks)
 - [Errors](#errors)
 - [ffmpeg setup](#ffmpeg-setup)
@@ -52,9 +53,10 @@ Construction does **no network I/O**. Extraction is lazy via `probe()`.
 | `info` *(property)* | The raw yt-dlp info dict (triggers `probe()`). |
 | `safe_title` *(property)* | Sanitized title, safe as a filename (triggers `probe()`). |
 | `available_formats` *(property)* | `{"mp4": bool, "mp3": bool, "wav": bool}` (triggers `probe()`). |
-| `download_audio_mp3(output_dir="./downloads", filename=None)` | Download MP3 (192 kbps). Returns the output path. |
+| `quality_options` *(property)* | A `QualityOptions`: selectable resolutions/bitrates with estimated sizes (triggers `probe()`; see [Quality options](#quality-options)). |
+| `download_audio_mp3(output_dir="./downloads", filename=None, bitrate=None)` | Download MP3 at `bitrate` kbps (default 192). Returns the output path. |
 | `download_audio_wav(output_dir="./downloads", filename=None)` | Download WAV. Returns the output path. |
-| `download_video_mp4(output_dir="./downloads", filename=None)` | Download MP4 (merged). Returns the output path. |
+| `download_video_mp4(output_dir="./downloads", filename=None, max_height=None)` | Download MP4 (merged), at most `max_height`p (default: best). Returns the output path. |
 | `convert_mp3_to_wav(mp3_path)` | Convert an existing MP3 to a sibling WAV. Returns the new path. |
 
 `filename` is without extension; it defaults to `safe_title`. Each download applies the
@@ -83,19 +85,53 @@ for line in results:                                   # ["MP3 saved at: …", "
 ```
 
 - `fetch_info(url, proxy=None) -> str` — build the downloader, extract, return the title. Call before
-  `run_downloads`.
-- `run_downloads(output_dir, filename, formats) -> (messages, mp3_path)` — `formats` is any subset of
-  `["mp3", "wav", "mp4"]`. Returns human-readable result lines and the MP3 path (or `None`).
+  `run_downloads`. Also sets `c.quality_options` (the fetched video's `QualityOptions`).
+- `run_downloads(output_dir, filename, formats, quality=None) -> (messages, mp3_path)` — `formats` is
+  any subset of `["mp3", "wav", "mp4"]`; `quality` is an optional `QualitySelection`. Returns
+  human-readable result lines and the MP3 path (or `None`).
 
 ### Threaded helpers (for GUIs)
 
 ```python
 c.fetch_info_async(url, proxy, on_success=..., on_error=...)         # on_success(title)
-c.download_async(out, name, formats, on_success=..., on_error=...)   # on_success(results, mp3_path)
+c.download_async(out, name, formats, on_success=..., on_error=..., quality=None)
+                                                                     # on_success(results, mp3_path)
 ```
 
 These run on a daemon thread and invoke your callbacks from that thread — marshal back onto your UI
 thread yourself (the Tk GUI uses `root.after`).
+
+## Quality options
+
+`ytmd.core.quality` is pure: it reads the info dict the probe already fetched, so offering choices
+costs no extra network call.
+
+```python
+from ytmd.core.quality import QualitySelection, human_size
+
+title = c.fetch_info(url)
+options = c.quality_options                 # or d.quality_options on a YouTubeMediaDownloader
+
+for v in options.video:                     # best first
+    print(v.label, human_size(v.size))      # "1080p 33.9 MB" (size of the finished MP4)
+for a in options.audio:                     # MP3 bitrates, best first
+    print(a.label, human_size(a.size))      # "320 kbps 8.1 MB"
+print(options.source_audio, human_size(options.wav_size))   # "AAC, 130 kbps, 44.1 kHz" "35.8 MB"
+
+pick = QualitySelection(max_height=720, audio_kbps=320)
+print(human_size(options.total(["mp4", "mp3"], pick)))      # estimated bytes for the whole job
+c.run_downloads("./out", "song", ["mp4", "mp3"], pick)
+```
+
+- `QualitySelection(max_height=None, audio_kbps=None)` — `None` keeps the defaults (best video,
+  192 kbps MP3). `max_height` is applied as yt-dlp's `format_sort=["res:N"]`, not a filter: it picks
+  the largest resolution at or under the cap (the smallest if none fits), and the selectors in
+  `clients.yaml` — including the 403 ladder's fallbacks — stay in charge.
+- `QualityOptions.video_for(max_height)` returns the option a cap resolves to;
+  `size_of(fmt, selection)` / `total(formats, selection)` give estimated bytes (`None` when the
+  length or a stream size is unknown, e.g. a live stream).
+- Sizes come from each stream's `filesize` / `filesize_approx`, else bitrate × duration.
+  `human_size()` formats them 1024-based; `format_duration()` gives `3:33`-style lengths.
 
 ## Progress hooks
 

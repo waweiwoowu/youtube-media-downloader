@@ -14,6 +14,7 @@ import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from ytmd.core.quality import QualitySelection
 from ytmd.resilience import engine, engine_state
 
 
@@ -33,6 +34,9 @@ class DownloadController:
     def __init__(self, progress_hook=None):
         self.progress_hook = progress_hook
         self.downloader = None
+        # Set with the title by fetch_info (on the fetching thread), so a front-end reads
+        # it without touching the downloader — whose next probe may still be running.
+        self.quality_options = None
 
     # --- synchronous core (CLI / tests) ---------------------------------
 
@@ -46,16 +50,19 @@ class DownloadController:
             url, cookies_from_browser=None, progress_hook=self.progress_hook, proxy=proxy
         )
         self.downloader.probe()
+        self.quality_options = self.downloader.quality_options
         return self.downloader.safe_title
 
-    def run_downloads(self, output_dir, filename, formats):
+    def run_downloads(self, output_dir, filename, formats, quality=None):
         """Download the selected formats. Returns ``(messages, mp3_path)``.
 
         Mirrors the original orchestration: when both MP3 and WAV are requested the
         MP3 is downloaded once and converted to WAV (rather than downloaded twice).
+        ``quality`` (a QualitySelection) caps the MP4 resolution and sets the MP3 bitrate.
         """
         if self.downloader is None:
             raise RuntimeError("fetch_info() must be called before downloading")
+        quality = quality or QualitySelection()
 
         results = []
         mp3_path = None
@@ -64,19 +71,25 @@ class DownloadController:
         want_mp4 = "mp4" in formats
 
         if want_mp3 and want_wav:
-            mp3_path = self.downloader.download_audio_mp3(output_dir, filename)
+            mp3_path = self.downloader.download_audio_mp3(
+                output_dir, filename, bitrate=quality.audio_kbps
+            )
             wav_path = self.downloader.convert_mp3_to_wav(mp3_path)
             results.append(f"MP3 saved at: {mp3_path}")
             results.append(f"WAV saved at: {wav_path}")
         elif want_mp3:
-            mp3_path = self.downloader.download_audio_mp3(output_dir, filename)
+            mp3_path = self.downloader.download_audio_mp3(
+                output_dir, filename, bitrate=quality.audio_kbps
+            )
             results.append(f"MP3 saved at: {mp3_path}")
         elif want_wav:
             wav_path = self.downloader.download_audio_wav(output_dir, filename)
             results.append(f"WAV saved at: {wav_path}")
 
         if want_mp4:
-            mp4_path = self.downloader.download_video_mp4(output_dir, filename)
+            mp4_path = self.downloader.download_video_mp4(
+                output_dir, filename, max_height=quality.max_height
+            )
             results.append(f"MP4 saved at: {mp4_path}")
 
         return results, mp3_path
@@ -92,10 +105,10 @@ class DownloadController:
 
         threading.Thread(target=work, daemon=True).start()
 
-    def download_async(self, output_dir, filename, formats, on_success, on_error):
+    def download_async(self, output_dir, filename, formats, on_success, on_error, quality=None):
         def work():
             try:
-                results, mp3_path = self.run_downloads(output_dir, filename, formats)
+                results, mp3_path = self.run_downloads(output_dir, filename, formats, quality)
                 on_success(results, mp3_path)
             except Exception as e:
                 on_error(e)
