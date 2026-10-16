@@ -1,8 +1,9 @@
 """Command-line interface.
 
-    ytmd <url>                       extract-only: print title + available formats
+    ytmd <url>                       extract-only: title, formats, qualities + estimated sizes
     ytmd <url> --mp3 --wav --mp4     download the selected formats
     ytmd <url> --mp3 -o DIR --name N  to a directory / filename
+    ytmd <url> --mp4 --video-quality 720 --mp3 --audio-quality 320   choose the quality
     ytmd --update-engine             update yt-dlp (the #1 fix for YouTube 403s)
 
 Downloads go through the same DownloadController the GUI uses.
@@ -15,6 +16,7 @@ import sys
 from datetime import datetime, timezone
 
 from ytmd.controller import DownloadController
+from ytmd.core.quality import MP3_BITRATES, QualitySelection, format_duration, human_size
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
 from ytmd.resilience import engine_state
 from ytmd.resilience.engine import update_engine
@@ -34,6 +36,21 @@ def _build_parser():
     )
     parser.add_argument(
         "--name", default=None, help="output filename without extension (default: video title)"
+    )
+    parser.add_argument(
+        "--video-quality",
+        type=int,
+        metavar="HEIGHT",
+        default=None,
+        help="cap the MP4 resolution, e.g. 1080 or 720 (default: best available)",
+    )
+    parser.add_argument(
+        "--audio-quality",
+        type=int,
+        metavar="KBPS",
+        choices=MP3_BITRATES,
+        default=None,
+        help=f"MP3 bitrate in kbps: {', '.join(map(str, MP3_BITRATES))} (default: 192)",
     )
     parser.add_argument("--proxy", default=None, help="proxy URL, e.g. socks5://127.0.0.1:1080")
     parser.add_argument(
@@ -112,15 +129,36 @@ def main(argv=None):
     print(f"Title: {title}")
 
     formats = [name for name, on in (("mp3", args.mp3), ("wav", args.wav), ("mp4", args.mp4)) if on]
+    options = controller.quality_options
     if not formats:
         print(f"Available formats: {controller.downloader.available_formats}")
+        if options is not None:
+            _print_quality_options(options)
         print("(no format selected — pass --mp3/--wav/--mp4 to download)")
         return 0
 
-    results, _ = controller.run_downloads(args.output_dir, args.name, formats)
+    quality = QualitySelection(max_height=args.video_quality, audio_kbps=args.audio_quality)
+    if options is not None:
+        print(f"Estimated size: ~{human_size(options.total(formats, quality))}")
+    results, _ = controller.run_downloads(args.output_dir, args.name, formats, quality)
     for line in results:
         print(line)
     return 0
+
+
+def _print_quality_options(options):
+    """The extract-only quality table: what --video-quality / --audio-quality can pick."""
+    if options.duration:
+        print(f"Duration: {format_duration(options.duration)}")
+    if options.video:
+        print("Video quality (MP4; --video-quality HEIGHT):")
+        for v in options.video:
+            print(f"  {v.label:<12} ~{human_size(v.size)}")
+    if options.audio:
+        print(f"Audio quality (MP3; --audio-quality KBPS), from {options.source_audio}:")
+        for a in options.audio:
+            print(f"  {a.label:<12} ~{human_size(a.size)}")
+        print(f"WAV (lossless):  ~{human_size(options.wav_size)}")
 
 
 if __name__ == "__main__":

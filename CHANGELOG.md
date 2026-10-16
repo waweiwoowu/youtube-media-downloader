@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Choose the video and audio quality, with estimated file sizes.** After the automatic fetch, the
+  GUI shows a **Video quality** picker (the resolutions this video actually has, e.g. `1080p60`,
+  `720p`, each with its estimated MP4 size) and an **Audio quality** picker (MP3 at 320 / 256 / 192 /
+  128 / 96 kbps, each with its estimated size). Each format checkbox shows its estimated size, and a
+  summary line shows the length, the source audio stream, and the estimated total for everything
+  ticked. Picks carry over to the next video. The CLI gains `--video-quality HEIGHT` and
+  `--audio-quality KBPS`; extract-only (`ytmd <url>`) now lists every quality with its size, and a
+  download prints its estimated size first. Choices come from the info the fetch already returns (no
+  extra network call); estimates landed within ~1.5% of the real files in testing. Defaults are
+  unchanged (best video, 192 kbps MP3). Library: new pure `core/quality.py`
+  (`build_quality_options`, `QualitySelection`, `quality_overlay`), `YouTubeMediaDownloader.quality_options`,
+  optional `bitrate=` / `max_height=` on `download_audio_mp3` / `download_video_mp4`, and an optional
+  `quality=` on `DownloadController.run_downloads` / `download_async`. The resolution cap is applied as
+  a yt-dlp `format_sort`, so `clients.yaml` and the 403 ladder are unaffected.
 - **The GUI offers to update the download engine right when a 403 blocks you.** When a fetch or
   download is stopped by an HTTP 403 that the resilience ladder can't recover from, the GUI now pops a
   prompt to update `yt-dlp` (the #1 fix) instead of just showing an error — no hunting for

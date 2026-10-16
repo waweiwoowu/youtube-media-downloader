@@ -12,6 +12,7 @@ from ytmd.core.formats import (
     WAV_PROFILE,
     get_available_formats,
 )
+from ytmd.core.quality import QualitySelection, build_quality_options, quality_overlay
 from ytmd.core.sanitize import sanitize_title
 from ytmd.core.url import process_playlist_url
 from ytmd.errors import (
@@ -46,7 +47,8 @@ class YouTubeMediaDownloader:
     Public API (kept stable for the GUI/CLI through the refactor):
     ``YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)``,
     ``.safe_title``, ``.available_formats``, ``.download_audio_mp3/wav(out, name)``,
-    ``.download_video_mp4(out, name)``, ``.convert_mp3_to_wav(path)``.
+    ``.download_video_mp4(out, name)``, ``.convert_mp3_to_wav(path)``. Additive since:
+    ``.quality_options`` and the optional ``bitrate=`` / ``max_height=`` download arguments.
 
     Extraction is lazy (``probe()`` runs on first use). 403 recovery is driven by
     ``resilience/clients.yaml`` via a pure, ordered policy — no instance-state
@@ -76,6 +78,7 @@ class YouTubeMediaDownloader:
         self._info = None
         self._safe_title = None
         self._available_formats = None
+        self._quality_options = None
 
     # --- lazy extraction -------------------------------------------------
 
@@ -86,8 +89,10 @@ class YouTubeMediaDownloader:
         self._info = self._run_probe()
         self._safe_title = sanitize_title(self._info.get("title", "output"))
         self._available_formats = get_available_formats(self._info)
+        self._quality_options = build_quality_options(self._info)
         self.logger.debug(f"Video title: {self._safe_title}")
         self.logger.debug(f"Available formats: {self._available_formats}")
+        self.logger.debug(f"Quality options: {self._quality_options}")
         self._log_available_audio_formats()
 
     @property
@@ -104,6 +109,12 @@ class YouTubeMediaDownloader:
     def available_formats(self):
         self.probe()
         return self._available_formats
+
+    @property
+    def quality_options(self):
+        """Selectable video/audio qualities with estimated sizes (a ``QualityOptions``)."""
+        self.probe()
+        return self._quality_options
 
     def _run_probe(self):
         base = self._base_params()
@@ -262,9 +273,10 @@ class YouTubeMediaDownloader:
 
     # --- download core ---------------------------------------------------
 
-    def _download(self, profile, output_dir, filename, params=None):
+    def _download(self, profile, output_dir, filename, params=None, quality=None):
         """One download attempt with the given AttemptParams (collapses the three
-        former ``_download_*_internal`` methods). Raises ForbiddenError on 403."""
+        former ``_download_*_internal`` methods). ``quality`` (a QualitySelection) is
+        the user's choice and holds across every attempt. Raises ForbiddenError on 403."""
         params = params or self._base_params()
         filename = filename or self.safe_title
         output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
@@ -286,6 +298,7 @@ class YouTubeMediaDownloader:
             opts["merge_output_format"] = profile.merge_output_format
         if profile.postprocessor_args is not None:
             opts["postprocessor_args"] = list(profile.postprocessor_args)
+        opts.update(quality_overlay(profile, quality))
 
         try:
             with self._create_ydl(opts) as ydl:
@@ -296,7 +309,7 @@ class YouTubeMediaDownloader:
             raise
         return os.path.join(output_dir, f"{filename}.{profile.ext}")
 
-    def _download_format(self, profile, output_dir, filename):
+    def _download_format(self, profile, output_dir, filename, quality=None):
         """Public-facing download: availability check, rate limit, output dir check,
         then the config-driven 403 recovery policy around the single download path."""
         if not self.available_formats.get(profile.key, False):
@@ -320,7 +333,7 @@ class YouTubeMediaDownloader:
         ladder = build_attempts(self._config, base, kind=kind)
 
         def attempt(params):
-            return self._download(profile, output_dir, filename, params)
+            return self._download(profile, output_dir, filename, params, quality)
 
         try:
             return run_with_resilience(base, ladder, attempt, logger=self.logger)
@@ -332,17 +345,21 @@ class YouTubeMediaDownloader:
         except Exception as e:
             raise Exception(friendly_message(e))
 
-    def download_audio_mp3(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None):
-        """Download audio in MP3 format."""
-        return self._download_format(MP3_PROFILE, output_dir, filename)
+    def download_audio_mp3(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, bitrate=None):
+        """Download audio in MP3 format at ``bitrate`` kbps (default 192)."""
+        return self._download_format(
+            MP3_PROFILE, output_dir, filename, QualitySelection(audio_kbps=bitrate)
+        )
 
     def download_audio_wav(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None):
         """Download audio in WAV format."""
         return self._download_format(WAV_PROFILE, output_dir, filename)
 
-    def download_video_mp4(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None):
-        """Download video in MP4 format."""
-        return self._download_format(MP4_PROFILE, output_dir, filename)
+    def download_video_mp4(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, max_height=None):
+        """Download video in MP4 format, at most ``max_height``p (e.g. 720; default: best)."""
+        return self._download_format(
+            MP4_PROFILE, output_dir, filename, QualitySelection(max_height=max_height)
+        )
 
     def convert_mp3_to_wav(self, mp3_path):
         """Convert MP3 to WAV format."""

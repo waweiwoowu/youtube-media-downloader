@@ -6,6 +6,7 @@ import pytest
 
 import ytmd.downloader as downloader_mod
 from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE
+from ytmd.core.quality import QualitySelection
 from ytmd.errors import ForbiddenError, PostProcessError
 
 
@@ -70,6 +71,43 @@ def test_download_builds_opts_from_profile_and_config(bare, monkeypatch):
     # path uses yt-dlp's own default client (config `defaults.player_clients: null`).
     assert "http_headers" not in captured
     assert "extractor_args" not in captured
+
+
+def test_download_applies_the_quality_selection(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+
+    bare._download(MP4_PROFILE, "outdir", "clip", quality=QualitySelection(max_height=720))
+    assert captured["format_sort"] == ["res:720"]
+    assert captured["format"] == bare._config.video_primary  # selector stays config-driven
+
+    captured.clear()
+    bare._download(MP3_PROFILE, "outdir", "song", quality=QualitySelection(audio_kbps=320))
+    assert captured["postprocessors"][0]["preferredquality"] == "320"
+    assert "format_sort" not in captured
+
+
+def test_download_without_quality_keeps_the_defaults(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(MP3_PROFILE, "outdir", "song")
+    assert "format_sort" not in captured
+    assert captured["postprocessors"][0]["preferredquality"] == "192"
+
+
+def test_public_downloads_pass_the_quality_through(bare, monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        bare, "_download_format", lambda profile, out, name, quality: seen.append(quality)
+    )
+    bare.download_video_mp4("out", "clip", max_height=480)
+    bare.download_audio_mp3("out", "song", bitrate=128)
+    bare.download_video_mp4("out", "clip")  # the original two-argument call still works
+    assert seen == [
+        QualitySelection(max_height=480),
+        QualitySelection(audio_kbps=128),
+        QualitySelection(),
+    ]
 
 
 def test_download_pins_ffmpeg_location_when_found(bare, monkeypatch):

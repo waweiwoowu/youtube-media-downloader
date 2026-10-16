@@ -5,6 +5,7 @@ Two front-ends drive the same engine: a **GUI** and a **CLI**. Both ultimately c
 [Library API](library.md).
 
 - [GUI](#gui)
+  - [Choosing quality](#choosing-quality)
   - [Keeping the download engine current](#keeping-the-download-engine-current)
 - [CLI](#cli)
 - [Output formats](#output-formats)
@@ -29,7 +30,9 @@ Workflow:
 3. **Choose the output folder** (Browse…), defaults to a `downloads` folder in the current directory
    (created at startup if it doesn't exist).
 4. **(Optional) Set a proxy** — see [Proxies](#proxies).
-5. **Tick one or more formats** (WAV / MP3 / MP4) and click **Download**. Progress shows in the bar.
+5. **Tick one or more formats** (WAV / MP3 / MP4) — each shows its estimated file size — **pick a
+   quality** if you want something other than the default (see [Choosing quality](#choosing-quality)),
+   and click **Download**. Progress shows in the bar.
 6. **Help → Update download engine** updates `yt-dlp` — the first thing to try when downloads start
    failing with 403 (see [Troubleshooting](troubleshooting.md)). The window closes, the engine updates,
    and the app reopens by itself and reports the result (e.g. `yt-dlp 2026.07.04 -> 2026.08.19`). If a
@@ -37,6 +40,27 @@ Workflow:
    right there**. An update is refused while a download is running.
 
 The window stays responsive during fetches and downloads (they run on background threads).
+
+### Choosing quality
+
+The quality pickers fill in at the same moment as the filename: the automatic fetch already returns
+every stream YouTube offers for that video, so there's no extra wait or network call.
+
+- **Video quality (MP4)** lists the resolutions this video actually has (e.g. `2160p`, `1080p60`,
+  `720p`), each with the estimated MP4 size. The top entry is the default — the best available. A
+  lower pick caps the resolution; it never blocks a download.
+- **Audio quality (MP3)** sets the MP3 bitrate: 320 / 256 / 192 (default) / 128 / 96 kbps, each with
+  its estimated size. The line underneath shows the source stream it's made from (e.g.
+  `AAC, 130 kbps, 44.1 kHz`) — a bitrate above the source makes a bigger file, not a better one.
+- **WAV** is lossless PCM, so it has no quality choice; its estimated size shows on its checkbox.
+
+Each picker is enabled only while its format is ticked. Each format checkbox shows that format's
+estimated size, and the line under the pickers adds up the **estimated total** for everything ticked.
+Your picks carry over to the next video (the closest resolution it offers is chosen).
+
+Estimates come from YouTube's reported stream sizes (or bitrate × length when a stream doesn't report
+one) and land within a few percent of the real file. Sizes use 1024-based units, as Windows Explorer
+shows them.
 
 ### Keeping the download engine current
 
@@ -58,8 +82,9 @@ The window stays responsive during fetches and downloads (they run on background
 ## CLI
 
 ```bash
-ytmd <url> [--mp3] [--wav] [--mp4] [-o DIR] [--name NAME] [--proxy URL]
-ytmd <url>                      # no format flags -> extract-only
+ytmd <url> [--mp3] [--wav] [--mp4] [--video-quality HEIGHT] [--audio-quality KBPS]
+           [-o DIR] [--name NAME] [--proxy URL]
+ytmd <url>                      # no format flags -> extract-only (lists qualities + sizes)
 ytmd --check-engine [--proxy URL]
 ytmd --update-engine [--channel stable|nightly] [--proxy URL]
 ```
@@ -67,9 +92,11 @@ ytmd --update-engine [--channel stable|nightly] [--proxy URL]
 | Flag | Meaning | Default |
 |------|---------|---------|
 | `url` (positional) | YouTube URL | — |
-| `--mp3` | download audio as MP3 (192 kbps) | off |
+| `--mp3` | download audio as MP3 | off |
 | `--wav` | download audio as WAV | off |
 | `--mp4` | download video as MP4 | off |
+| `--video-quality HEIGHT` | cap the MP4 resolution, e.g. `1080`, `720` (the largest available at or under it; the smallest if none fits) | best available |
+| `--audio-quality KBPS` | MP3 bitrate: `320`, `256`, `192`, `128`, `96` | `192` |
 | `-o`, `--output-dir DIR` | output directory | `./downloads` |
 | `--name NAME` | output filename without extension | the video title |
 | `--proxy URL` | proxy for yt-dlp; also used by `--check-engine` / `--update-engine` | none |
@@ -93,7 +120,7 @@ The download engine is up to date.
 ### Examples
 
 ```bash
-# Extract-only: print the title and which formats are available (no download)
+# Extract-only: print the title, available formats, and every quality with its estimated size
 ytmd "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 # Single MP3 into the default ./downloads
@@ -101,6 +128,9 @@ ytmd "https://youtu.be/dQw4w9WgXcQ" --mp3
 
 # MP4 + WAV into ./out, named "song"
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --wav -o ./out --name song
+
+# A 720p MP4 and a 320 kbps MP3
+ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --video-quality 720 --mp3 --audio-quality 320
 
 # Through a SOCKS proxy
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp3 --proxy socks5://127.0.0.1:1080
@@ -115,19 +145,37 @@ ytmd --update-engine
 ytmd --update-engine --channel nightly
 ```
 
-The CLI prints a `Downloading: NN.N%` line during the transfer and one `… saved at: <path>` line per
-produced file.
+Extract-only lists what `--video-quality` / `--audio-quality` can pick:
+
+```text
+Duration: 3:33
+Video quality (MP4; --video-quality HEIGHT):
+  2160p        ~234.1 MB
+  1080p        ~33.9 MB
+  720p         ~21.7 MB
+  …
+Audio quality (MP3; --audio-quality KBPS), from AAC, 130 kbps, 44.1 kHz:
+  320 kbps     ~8.1 MB
+  192 kbps     ~4.9 MB
+  …
+WAV (lossless):  ~35.8 MB
+```
+
+A download prints an `Estimated size: ~…` line first, then a `Downloading: NN.N%` line during the
+transfer and one `… saved at: <path>` line per produced file.
 
 ## Output formats
 
 | Format | What you get | Notes |
 |--------|--------------|-------|
-| **MP3** | audio, MP3 @ 192 kbps | prefers the `m4a` source stream, re-encodes to MP3 via ffmpeg |
-| **WAV** | audio, WAV | uncompressed PCM |
-| **MP4** | video + audio, MP4 | merges best video+audio; video copied, audio normalized to AAC 192 kbps |
+| **MP3** | audio, MP3 @ 192 kbps (or the chosen bitrate) | prefers the `m4a` source stream, re-encodes to MP3 via ffmpeg |
+| **WAV** | audio, WAV | uncompressed 16-bit PCM at the source's sample rate |
+| **MP4** | video + audio, MP4 | merges the best video (or the chosen resolution) + audio; video copied, audio normalized to AAC 192 kbps |
 
 **MP3 + WAV together is special:** the MP3 is downloaded once and then *converted* to WAV (rather than
-downloaded a second time). This is handled by the controller and applies to both the GUI and CLI.
+downloaded a second time). This is handled by the controller and applies to both the GUI and CLI. The
+WAV then inherits the MP3's encoding, so a low MP3 bitrate also lowers the WAV's fidelity; tick WAV on
+its own for a WAV straight from the source.
 
 A format is only offered/attempted if it's actually available for that video (e.g. an audio-only
 upload won't offer MP4).

@@ -1,6 +1,9 @@
 """Tests for the CLI argument handling + routing through the controller (4.2)."""
 
+import pytest
+
 import ytmd.cli as cli
+from ytmd.core.quality import QualitySelection, build_quality_options
 
 
 def test_update_engine_flag_success(monkeypatch, capsys):
@@ -62,20 +65,31 @@ def test_update_engine_uses_channel(monkeypatch):
     assert seen["channel"] == "nightly"
 
 
+_OPTIONS = build_quality_options({
+    "duration": 100,
+    "formats": [
+        {"vcodec": "none", "acodec": "mp4a.40.2", "ext": "m4a", "abr": 128, "asr": 44100},
+        {"vcodec": "avc1", "acodec": "none", "height": 720, "width": 1280, "filesize": 10_000_000},
+    ],
+})
+
+
 class _FakeController:
     last = None
 
     def __init__(self, progress_hook=None):
         self.progress_hook = progress_hook
         self.downloader = type("D", (), {"available_formats": {"mp3": True}})()
+        self.quality_options = _OPTIONS
         _FakeController.last = self
 
     def fetch_info(self, url, proxy=None):
         self.fetched = (url, proxy)
         return "My Title"
 
-    def run_downloads(self, output_dir, filename, formats):
+    def run_downloads(self, output_dir, filename, formats, quality=None):
         self.ran = (output_dir, filename, formats)
+        self.quality = quality
         return [f"{f} saved" for f in formats], None
 
 
@@ -97,4 +111,29 @@ def test_extract_only_when_no_format_selected(monkeypatch, capsys):
     monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
 
     assert cli.main(["https://youtu.be/x"]) == 0
-    assert "Available formats" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Available formats" in out
+    assert "720p" in out and "320 kbps" in out and "WAV (lossless)" in out
+    assert "AAC, 128 kbps, 44.1 kHz" in out
+
+
+def test_quality_flags_reach_the_downloads(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+
+    argv = ["https://youtu.be/x", "--mp4", "--video-quality", "720", "--audio-quality", "320"]
+    assert cli.main(argv) == 0
+    assert _FakeController.last.quality == QualitySelection(max_height=720, audio_kbps=320)
+    assert "Estimated size: ~" in capsys.readouterr().out
+
+
+def test_quality_defaults_when_no_flags(monkeypatch):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    assert cli.main(["https://youtu.be/x", "--mp3"]) == 0
+    assert _FakeController.last.quality == QualitySelection()
+
+
+def test_audio_quality_rejects_an_unoffered_bitrate():
+    with pytest.raises(SystemExit):
+        cli.main(["https://youtu.be/x", "--mp3", "--audio-quality", "100"])
