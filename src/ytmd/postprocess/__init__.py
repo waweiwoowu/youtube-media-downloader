@@ -1,1 +1,1 @@
-"""Post-processing: ffmpeg discovery and audio conversion (pydub)."""
+"""Post-processing: ffmpeg discovery and audio conversion."""

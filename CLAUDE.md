@@ -18,7 +18,7 @@ changes.
 ## What this is
 
 A single-developer **Tkinter desktop app + CLI** that downloads/converts YouTube media (MP4/MP3/WAV)
-via `yt-dlp` + `ffmpeg` + `pydub`. It is an installable `ytmd` package under `src/`:
+via `yt-dlp` + `ffmpeg`. It is an installable `ytmd` package under `src/`:
 
 - `core/` — pure domain logic (URL normalization, title sanitization, format policy, quality
   choices + size estimates).
@@ -95,6 +95,8 @@ Mechanism: `resilience/policy.py` (`run_with_resilience`) runs the base attempt 
   `%LOCALAPPDATA%\ytmd\engine_state.json`), including the update channel — not in `clients.yaml`.
   `tests/conftest.py` isolates tests from the real file; don't bypass it.
 - **ffmpeg discovery is centralized** in `postprocess/ffmpeg.py` (`configure_ffmpeg`); don't duplicate it.
+  Only `ffmpeg` is required, never `ffprobe` (not shipped by `fetch_ffmpeg.py` or the `.exe`) — the
+  MP3 → WAV conversion calls ffmpeg directly for that reason.
 - **Deps live in `pyproject.toml`** (+ `requirements.lock`); don't reintroduce a UTF-16 `requirements.txt`.
 - **`ffmpeg.exe` is not committed** — fetch it or use PATH.
 

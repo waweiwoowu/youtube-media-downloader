@@ -12,9 +12,9 @@
 
 ## Prerequisites
 
-- **Python 3.10+** (the `yt-dlp-ejs` JS runtime requires it). On Python 3.13+ the install also pulls
-  `audioop-lts` automatically (the stdlib `audioop` module that `pydub` needs was removed in 3.13).
-- **`ffmpeg`** on your `PATH` (yt-dlp and pydub both shell out to it). See [ffmpeg](#ffmpeg).
+- **Python 3.10+** (the `yt-dlp-ejs` JS runtime requires it).
+- **`ffmpeg`** on your `PATH` (downloads and the MP3 → WAV conversion shell out to it; `ffprobe` is
+  not needed). See [ffmpeg](#ffmpeg).
 - A **JavaScript runtime** is recommended. yt-dlp needs one to solve YouTube's `n`-signature for many
   formats; the install pulls `yt-dlp-ejs`, and the app also auto-detects Node/Deno/Bun on `PATH`.
   Installing [Node.js](https://nodejs.org/) avoids a class of extraction failures.

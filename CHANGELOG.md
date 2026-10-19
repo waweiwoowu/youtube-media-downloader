@@ -52,6 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
 
 ### Changed
+- **MP3 is now the GUI's default format** (it was WAV). MP3 is ticked when the app starts, so the
+  audio-quality picker is ready as soon as a video is fetched; the other formats are a click away.
 - **The GUI's default Output Folder is now `./downloads`** (matching the CLI's `-o` default) instead
   of the current directory. The folder is created at startup if it doesn't exist.
 - **A ladder-exhausted 403 is now raised as a typed `ForbiddenError`** (carrying the friendly
@@ -64,11 +66,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no-arg callers (CLI/GUI) are unaffected.
 
 ### Removed
+- **The `pydub` dependency (and `audioop-lts`, which only pydub needed on Python 3.13+).** The MP3 →
+  WAV conversion now calls ffmpeg directly (see *Fixed*), so nothing uses them; `configure_ffmpeg()`
+  no longer sets `pydub.AudioSegment.converter`.
 - **The inert `engine.update_channel` key in `clients.yaml`** (and `ResilienceConfig.update_channel`).
   It never had an effect, and the update channel is a per-user choice kept in the out-of-repo engine
   state — set it with *Help → Update channel* or `ytmd --update-engine --channel nightly`.
 
 ### Fixed
+- **Downloading MP3 + WAV together no longer fails at the WAV step.** That combination downloads the
+  MP3 once and converts it, and the conversion went through pydub, which first runs `ffprobe` —
+  a binary that `scripts/fetch_ffmpeg.py` and the standalone `.exe` don't ship. With only
+  `ffmpeg.exe` (the standard setup) it failed with `[WinError 2] The system cannot find the file
+  specified`. The conversion now calls ffmpeg directly (16-bit PCM WAV, same as before) and needs no
+  `ffprobe`. It also no longer opens a console window from the GUI. And it changes only the file's
+  extension: a name such as `my.mp3.remix` used to be mangled because every `.mp3` in the path was
+  replaced.
 - **The launcher no longer holds `yt-dlp` loaded while it updates it.** Importing any `ytmd` module
   imported the downloader — and with it `yt-dlp` and its native dependencies — and `update_engine()`
   read the "before" version in-process, so the launcher kept open the very files pip was replacing.

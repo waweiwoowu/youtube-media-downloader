@@ -85,8 +85,8 @@ class YouTubeDownloaderApp:
 
         # --- Format Toggles ---
         tk.Label(root, text="Format(s):").grid(row=2, column=0, sticky="e")
-        self.var_wav = tk.BooleanVar(value=True)
-        self.var_mp3 = tk.BooleanVar()
+        self.var_wav = tk.BooleanVar()
+        self.var_mp3 = tk.BooleanVar(value=True)  # MP3 is ticked by default
         self.var_mp4 = tk.BooleanVar()
         format_frame = tk.Frame(root)
         format_frame.grid(row=2, column=1, sticky="w", padx=5, pady=5)
