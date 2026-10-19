@@ -1,7 +1,7 @@
 """ytmd — YouTube Media Downloader.
 
 A small desktop app (Tkinter GUI + reusable core) that downloads and converts
-YouTube media to MP4 / MP3 / WAV via yt-dlp + ffmpeg + pydub.
+YouTube media to MP4 / MP3 / WAV via yt-dlp + ffmpeg.
 
 The public API is intentionally stable across the ongoing refactor (see
 ``.tasks/analysis/20260603_refactor-and-restructure/``):

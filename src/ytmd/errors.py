@@ -24,7 +24,7 @@ class FormatUnavailableError(YtmdError):
 
 
 class PostProcessError(YtmdError):
-    """ffmpeg / pydub post-processing failed."""
+    """ffmpeg post-processing failed."""
 
 
 # Substring -> user-friendly message. Order matters (first match wins), matching

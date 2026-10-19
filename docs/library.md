@@ -23,7 +23,7 @@ together and [`AGENTS.md`](../AGENTS.md) for the contract maintainers must prese
 from ytmd import YouTubeMediaDownloader
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
 
-configure_ffmpeg()  # locate ffmpeg + point pydub at it (do this once at startup)
+configure_ffmpeg()  # locate ffmpeg + put it on PATH (do this once at startup)
 
 d = YouTubeMediaDownloader("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
 print(d.safe_title)            # triggers extraction (network) on first access
@@ -169,7 +169,7 @@ except YtmdError as e:
   callers can branch on the type (the GUI does, to offer an engine update).
 - `ExtractionError` — non-403 extraction failure (private/unavailable/region-locked).
 - `FormatUnavailableError` — the requested format isn't available for that video.
-- `PostProcessError` — ffmpeg/pydub conversion failed.
+- `PostProcessError` — ffmpeg conversion failed.
 
 `ytmd.errors.friendly_message(e)` and `is_forbidden(e)` are available if you want the same
 classification the app uses. `FormatUnavailableError` is raised typed before any attempt; a
@@ -177,11 +177,12 @@ non-403 failure that exhausts the ladder surfaces as a generic `Exception` with 
 
 ## ffmpeg setup
 
-Call `configure_ffmpeg()` once before downloading/converting so yt-dlp and pydub can find ffmpeg:
+Call `configure_ffmpeg()` once before downloading/converting so ffmpeg is found (only `ffmpeg` is
+needed, not `ffprobe`):
 
 ```python
 from ytmd.postprocess.ffmpeg import configure_ffmpeg, locate_ffmpeg
-configure_ffmpeg()          # PATH + pydub wiring
+configure_ffmpeg()          # prepends ffmpeg's folder to PATH
 print(locate_ffmpeg())      # the resolved ffmpeg path
 ```
 

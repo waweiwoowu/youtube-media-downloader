@@ -72,7 +72,7 @@ src/ytmd/
 │   └── engine_state.py  # per-user update state (channel, throttle), stored outside the repo
 ├── postprocess/
 │   ├── ffmpeg.py        # locate_ffmpeg + configure_ffmpeg (one discovery site)
-│   └── convert.py       # mp3 -> wav (pydub)
+│   └── convert.py       # mp3 -> wav (a direct ffmpeg call)
 └── gui/
     ├── app.py           # Tk view (widgets + UI state only)
     └── __main__.py      # `python -m ytmd.gui`
@@ -174,7 +174,7 @@ YtmdError
 ├── ExtractionError        # non-403 extraction failure (private, unavailable, …)
 ├── ForbiddenError         # HTTP 403 / bot-gate — drives the ladder (status = 403)
 ├── FormatUnavailableError # requested output format not available for this video
-└── PostProcessError       # ffmpeg / pydub failure
+└── PostProcessError       # ffmpeg failure
 ```
 
 `is_forbidden(e)` classifies yt-dlp errors at the boundary; `friendly_message(e)` maps known failures
@@ -182,11 +182,12 @@ YtmdError
 
 ## ffmpeg & post-processing
 
-`postprocess/ffmpeg.py` is the **single** place that finds ffmpeg (`locate_ffmpeg`) and wires it up for
-both yt-dlp and pydub (`configure_ffmpeg` prepends its directory to `PATH` and sets
-`AudioSegment.converter`). The CLI and GUI entry points call `configure_ffmpeg()` once at startup.
-`postprocess/convert.py` does the MP3→WAV conversion via pydub. Don't re-implement ffmpeg discovery
-elsewhere.
+`postprocess/ffmpeg.py` is the **single** place that finds ffmpeg (`find_ffmpeg` / `locate_ffmpeg`);
+`configure_ffmpeg` prepends its directory to `PATH`, and the CLI and GUI entry points call it once at
+startup. yt-dlp gets the path explicitly (`ffmpeg_location`). `postprocess/convert.py` does the
+MP3→WAV conversion by running that ffmpeg directly (16-bit PCM, the source's rate and channels). Only
+`ffmpeg` is needed — not `ffprobe`, which `scripts/fetch_ffmpeg.py` and the frozen build don't ship
+(pydub, which this replaced, required it). Don't re-implement ffmpeg discovery elsewhere.
 
 ## Engine updates & the launcher
 

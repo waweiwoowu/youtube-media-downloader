@@ -31,10 +31,10 @@ Full guides live in [`docs/`](docs/index.md):
 
 ## Requirements
 
-- Python **3.10+** (3.13+ also installs `audioop-lts` automatically)
+- Python **3.10+**
 - [`ffmpeg`](https://ffmpeg.org/) on your PATH (or fetched via `scripts/fetch_ffmpeg.py` on Windows)
 
-`yt-dlp`, `pydub`, and the rest are installed for you (see Installation).
+`yt-dlp` and the rest are installed for you (see Installation).
 
 ## Installation
 

@@ -4,8 +4,6 @@
 #
 #    pip-compile --output-file=requirements.lock --strip-extras pyproject.toml
 #
-audioop-lts==0.2.2 ; python_version >= "3.13"
-    # via ytmd (pyproject.toml)
 brotli==1.2.0
     # via yt-dlp
 certifi==2026.5.20
@@ -20,8 +18,6 @@ mutagen==1.47.0
     # via yt-dlp
 pycryptodomex==3.23.0
     # via yt-dlp
-pydub==0.25.1
-    # via ytmd (pyproject.toml)
 pyyaml==6.0.3
     # via ytmd (pyproject.toml)
 requests==2.34.2

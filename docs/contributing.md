@@ -51,7 +51,7 @@ mypy src                # type-check
 
 Both must pass. Config is in [`pyproject.toml`](../pyproject.toml): ruff selects `E/F/W` (with `E501`
 off for the long header/UA strings); mypy runs against the host interpreter with
-`ignore_missing_imports` (yt-dlp/pydub ship no stubs).
+`ignore_missing_imports` (yt-dlp ships no stubs).
 
 ## Pre-commit
 

@@ -1,6 +1,6 @@
 """Locate the ffmpeg binary.
 
-yt-dlp and pydub both shell out to ffmpeg. ``ffmpeg.exe`` is not committed to the
+yt-dlp and the MP3 -> WAV conversion both shell out to ffmpeg. ``ffmpeg.exe`` is not committed to the
 repo (see .gitignore); this resolves it for both the developer checkout and the
 PyInstaller bundle.
 """
@@ -59,7 +59,7 @@ def locate_ffmpeg() -> str:
 
 
 def configure_ffmpeg():
-    """Locate ffmpeg, prepend its directory to PATH, and point pydub at it.
+    """Locate ffmpeg and prepend its directory to PATH.
 
     Call once at process startup (the CLI/GUI entry points do). Centralizes the
     bootstrap that used to live at the top of the GUI module so both front-ends
@@ -72,10 +72,4 @@ def configure_ffmpeg():
     directory = os.path.dirname(path)
     if directory and directory not in os.environ.get("PATH", "").split(os.pathsep):
         os.environ["PATH"] = directory + os.pathsep + os.environ.get("PATH", "")
-    try:
-        from pydub import AudioSegment
-
-        AudioSegment.converter = path
-    except Exception:
-        pass  # pydub not importable — conversion will error later if used
     return path

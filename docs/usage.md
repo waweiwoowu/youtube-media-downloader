@@ -30,9 +30,9 @@ Workflow:
 3. **Choose the output folder** (Browse…), defaults to a `downloads` folder in the current directory
    (created at startup if it doesn't exist).
 4. **(Optional) Set a proxy** — see [Proxies](#proxies).
-5. **Tick one or more formats** (WAV / MP3 / MP4) — each shows its estimated file size — **pick a
-   quality** if you want something other than the default (see [Choosing quality](#choosing-quality)),
-   and click **Download**. Progress shows in the bar.
+5. **Tick one or more formats** (WAV / MP3 / MP4; **MP3** is ticked by default) — each shows its
+   estimated file size — **pick a quality** if you want something other than the default (see
+   [Choosing quality](#choosing-quality)), and click **Download**. Progress shows in the bar.
 6. **Help → Update download engine** updates `yt-dlp` — the first thing to try when downloads start
    failing with 403 (see [Troubleshooting](troubleshooting.md)). The window closes, the engine updates,
    and the app reopens by itself and reports the result (e.g. `yt-dlp 2026.07.04 -> 2026.08.19`). If a
