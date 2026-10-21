@@ -5,8 +5,17 @@ one kept after the redundant entry was removed in Phase 0.
 """
 
 import pytest
+from yt_dlp.networking.exceptions import TransportError
+from yt_dlp.utils import DownloadError
 
-from ytmd.errors import friendly_message, is_forbidden
+from ytmd.errors import friendly_message, is_forbidden, is_network_error, network_message
+
+# What yt-dlp raised in a real offline run (Windows, DNS down).
+_DNS_FAILURE = (
+    "ERROR: [youtube] rsNhWkC4neE: Unable to download API page: HTTPSConnection("
+    "host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' "
+    "([Errno 11001] getaddrinfo failed)"
+)
 
 
 @pytest.mark.parametrize(
@@ -54,3 +63,37 @@ def test_unknown_error_returned_verbatim():
 )
 def test_is_forbidden_detects_403(err, forbidden):
     assert is_forbidden(Exception(err)) is forbidden
+
+
+@pytest.mark.parametrize(
+    "err",
+    [
+        _DNS_FAILURE,
+        "[Errno -3] Temporary failure in name resolution",
+        "[Errno 111] Connection refused",
+        "Read timed out. (read timeout=20.0)",
+    ],
+)
+def test_is_network_error_detects_unreachable_messages(err):
+    assert is_network_error(Exception(err)) is True
+
+
+@pytest.mark.parametrize("err", ["HTTP Error 403: Forbidden", "Private video", "disk full"])
+def test_is_network_error_ignores_non_network_failures(err):
+    assert is_network_error(Exception(err)) is False
+
+
+def test_is_network_error_follows_yt_dlp_cause_chain():
+    # Windows localizes the OS message (here zh-TW for WinError 10061), so no English
+    # marker survives — the ConnectionRefusedError at the root of the chain still counts.
+    root = ConnectionRefusedError(10061, "無法連線，因為目標電腦拒絕連線。")
+    transport = TransportError(cause=root)
+    error = DownloadError("ERROR: [youtube] abc: 無法連線", (TransportError, transport, None))
+    assert is_network_error(error) is True
+
+
+def test_network_message_names_the_host_that_failed_to_resolve():
+    message = network_message(Exception(_DNS_FAILURE))
+    assert "DNS lookup for www.youtube.com failed" in message
+    assert "Check your internet connection" in message
+    assert "connection failed" in network_message(Exception("Connection refused"))

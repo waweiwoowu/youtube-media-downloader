@@ -19,9 +19,13 @@ from ytmd.errors import (
     ExtractionError,
     ForbiddenError,
     FormatUnavailableError,
+    NetworkError,
     PostProcessError,
+    YtmdError,
     friendly_message,
     is_forbidden,
+    is_network_error,
+    network_message,
 )
 from ytmd.postprocess.convert import mp3_to_wav
 from ytmd.postprocess.ffmpeg import find_ffmpeg
@@ -144,6 +148,9 @@ class YouTubeMediaDownloader:
                 return result
         except Exception as e:
             self.logger.error(f"Video info extraction failed: {str(e)}")
+            # Network first: its checks are specific; is_forbidden matches "403" anywhere.
+            if is_network_error(e):
+                raise NetworkError(network_message(e)) from e
             if is_forbidden(e):
                 raise ForbiddenError(str(e)) from e
             raise ExtractionError(friendly_message(e)) from e
@@ -304,6 +311,8 @@ class YouTubeMediaDownloader:
             with self._create_ydl(opts) as ydl:
                 ydl.download([self.url])
         except Exception as e:
+            if is_network_error(e):
+                raise NetworkError(network_message(e)) from e
             if is_forbidden(e):
                 raise ForbiddenError(str(e)) from e
             raise
@@ -342,8 +351,10 @@ class YouTubeMediaDownloader:
             # ForbiddenError so the GUI/CLI can recognise it and offer to update
             # the download engine — the #1 fix for a YouTube 403.
             raise ForbiddenError(self._exhausted_403_message(e)) from e
+        except YtmdError:
+            raise  # already typed with a user-facing message (e.g. NetworkError)
         except Exception as e:
-            raise Exception(friendly_message(e))
+            raise Exception(friendly_message(e)) from e
 
     def download_audio_mp3(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, bitrate=None):
         """Download audio in MP3 format at ``bitrate`` kbps (default 192)."""
