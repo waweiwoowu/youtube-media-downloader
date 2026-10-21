@@ -12,7 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from ytmd.controller import DownloadController
 from ytmd.core.formats import MP3_DEFAULT_KBPS
 from ytmd.core.quality import QualitySelection, format_duration, human_size
-from ytmd.errors import ForbiddenError
+from ytmd.errors import ForbiddenError, NetworkError
 from ytmd.launcher import EXIT_UPDATE_REQUESTED
 from ytmd.postprocess.ffmpeg import configure_ffmpeg
 from ytmd.resilience import engine_state
@@ -214,7 +214,8 @@ class YouTubeDownloaderApp:
         if isinstance(error, ForbiddenError):
             self._offer_engine_update(error)
             return
-        messagebox.showerror("Error", str(error))
+        title = "Network Error" if isinstance(error, NetworkError) else "Error"
+        messagebox.showerror(title, str(error))
 
     def set_ui_state(self, enabled: bool):
         state = "normal" if enabled else "disabled"
@@ -355,10 +356,16 @@ class YouTubeDownloaderApp:
 
     def _on_download_error(self, error):
         self._finalize_progress()
+        self.progress_label.config(text="Download failed.")
+        # The fetched video is still valid: re-enable the form so Download can simply be
+        # clicked again (e.g. once the network is back). Re-entering the same URL would
+        # not help — _fetch_video_info skips a URL it has already fetched.
+        self.set_ui_state(True)
         if isinstance(error, ForbiddenError):
             self._offer_engine_update(error)
             return
-        messagebox.showerror("Download Error", str(error))
+        title = "Network Error" if isinstance(error, NetworkError) else "Download Error"
+        messagebox.showerror(title, str(error))
 
     def _finalize_progress(self):
         self._download_active = False

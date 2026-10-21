@@ -7,7 +7,13 @@ import pytest
 import ytmd.downloader as downloader_mod
 from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE
 from ytmd.core.quality import QualitySelection
-from ytmd.errors import ForbiddenError, PostProcessError
+from ytmd.errors import ForbiddenError, NetworkError, PostProcessError
+
+_DNS_FAILURE = (
+    "ERROR: [youtube] abc: Unable to download API page: HTTPSConnection("
+    "host='www.youtube.com', port=443): Failed to resolve 'www.youtube.com' "
+    "([Errno 11001] getaddrinfo failed)"
+)
 
 
 class _FakeYDL:
@@ -40,6 +46,12 @@ def test_download_raises_forbidden_on_403(bare, monkeypatch):
         bare, "_create_ydl", lambda opts=None: _FakeYDL(Exception("HTTP Error 403: Forbidden"))
     )
     with pytest.raises(ForbiddenError):
+        bare._download(MP3_PROFILE, "outdir", "name")
+
+
+def test_download_raises_network_error_when_youtube_is_unreachable(bare, monkeypatch):
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: _FakeYDL(Exception(_DNS_FAILURE)))
+    with pytest.raises(NetworkError, match="DNS lookup for www.youtube.com failed"):
         bare._download(MP3_PROFILE, "outdir", "name")
 
 
@@ -152,3 +164,24 @@ def test_download_format_raises_forbidden_when_ladder_exhausted(bare, monkeypatc
     )
     with pytest.raises(ForbiddenError, match="update the download engine"):
         bare._download_format(MP3_PROFILE, "outdir", "name")
+
+
+def test_download_format_keeps_network_error_typed_without_walking_the_ladder(bare, monkeypatch):
+    # Offline is not a 403: fail fast (one attempt, no ladder) and stay a NetworkError —
+    # not a bare Exception — so the GUI can report it as a network problem.
+    bare._info = {}
+    bare._available_formats = {"mp3": True, "wav": True, "mp4": True}
+    bare.last_download_time = 0
+    bare.min_download_interval = 0
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: "/opt/ffmpeg")
+    monkeypatch.setattr(bare, "_ensure_output_dir", lambda output_dir: True)
+    attempts = []
+
+    def offline(opts=None):
+        attempts.append(opts)
+        return _FakeYDL(Exception(_DNS_FAILURE))
+
+    monkeypatch.setattr(bare, "_create_ydl", offline)
+    with pytest.raises(NetworkError, match="Check your internet connection"):
+        bare._download_format(MP3_PROFILE, "outdir", "name")
+    assert len(attempts) == 1

@@ -4,6 +4,7 @@ Most problems with any YouTube downloader come down to YouTube changing somethin
 playbook.
 
 - [HTTP 403 / Forbidden](#http-403--forbidden) ← the big one
+- ["Couldn't reach YouTube" / `getaddrinfo failed`](#couldnt-reach-youtube--getaddrinfo-failed)
 - [An engine update didn't take effect](#an-engine-update-didnt-take-effect)
 - [The update notice keeps coming back](#the-update-notice-keeps-coming-back)
 - [Reading the logs](#reading-the-logs)
@@ -42,6 +43,20 @@ The whole point of the design is that steps 2–4 are **config edits**, not code
 you to update the engine — and in the GUI a **403 pops up a prompt to update the download engine on
 the spot**. Answer *Yes*: started via `run_gui.bat` or `ytmd-gui`, the app restarts itself on the new
 engine, so just retry (started as `python -m ytmd.gui`, restart it yourself first).
+
+## "Couldn't reach YouTube" / `getaddrinfo failed`
+
+This is **not** a YouTube or app problem: your computer couldn't reach YouTube at all. In the log it
+looks like `Failed to resolve 'www.youtube.com' ([Errno 11001] getaddrinfo failed)` (a failed DNS
+lookup; `11002` is the "try again" variant), `Connection refused`, or `timed out`, usually after
+yt-dlp's `Retrying (1/3)...` lines. The GUI shows it as a **Network Error**.
+
+- Check the connection (Wi-Fi dropped? captive portal?), and any VPN, proxy, firewall or DNS filter.
+  A DNS lookup that fails for only some hosts (e.g. `manifest.googlevideo.com`) is an early sign of
+  the same problem.
+- Then just try again: after a failed download the form stays filled in, so click **Download**
+  again; after a failed fetch, edit the URL field to fetch again.
+- It is never retried through the 403 ladder, and updating the engine won't help.
 
 ## An engine update didn't take effect
 

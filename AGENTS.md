@@ -95,8 +95,10 @@ has loaded it holds files pip must replace.
   `.info` / `.safe_title` / `.available_formats` (all properties) or the first download.
 - **One download path.** The three formats are a `FormatProfile` table (`core/formats.py`); a single
   `_download(profile, ..., params)` handles all of them. Don't reintroduce per-format methods.
-- **Typed errors** (`errors.py`): code raises `ForbiddenError` (403), `ExtractionError`,
-  `FormatUnavailableError`, `PostProcessError` — branch on types, never on `"403" in str(e)`.
+- **Typed errors** (`errors.py`): code raises `ForbiddenError` (403), `NetworkError` (YouTube
+  unreachable: DNS / connection / timeout — classified before the 403 check, never walks the ladder),
+  `ExtractionError`, `FormatUnavailableError`, `PostProcessError` — branch on types, never on
+  `"403" in str(e)`.
 - **No 403 retry logic by hand** — it goes through the resilience policy (§5).
 - **Logging:** the library only does `logging.getLogger(__name__)`. Entry points (`cli.main`,
   `gui.app.main`) call `logging.basicConfig` and honor `YTMD_LOG_LEVEL`.

@@ -2,8 +2,9 @@
 
 import pytest
 
+import ytmd.downloader as downloader_mod
 from ytmd import YouTubeMediaDownloader
-from ytmd.errors import ForbiddenError
+from ytmd.errors import ForbiddenError, NetworkError
 
 
 def test_construction_does_not_extract(monkeypatch):
@@ -49,3 +50,31 @@ def test_probe_raises_forbidden_when_extraction_ladder_exhausted(monkeypatch):
     d = YouTubeMediaDownloader("https://www.youtube.com/watch?v=abc")
     with pytest.raises(ForbiddenError, match="update the download engine"):
         d.probe()
+
+
+def test_probe_raises_network_error_without_walking_the_ladder(monkeypatch):
+    # DNS down during extraction: a typed NetworkError after one attempt — not an
+    # ExtractionError with yt-dlp's raw text, and no 403 ladder walk.
+    attempts = []
+
+    class OfflineYDL:
+        def __init__(self, opts):
+            attempts.append(opts)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc_info):
+            return False
+
+        def extract_info(self, url, download=False):
+            raise Exception(
+                "HTTPSConnection(host='www.youtube.com', port=443): Failed to resolve "
+                "'www.youtube.com' ([Errno 11001] getaddrinfo failed)"
+            )
+
+    monkeypatch.setattr(downloader_mod.yt_dlp, "YoutubeDL", OfflineYDL)
+    d = YouTubeMediaDownloader("https://www.youtube.com/watch?v=abc")
+    with pytest.raises(NetworkError, match="DNS lookup for www.youtube.com failed"):
+        d.probe()
+    assert len(attempts) == 1

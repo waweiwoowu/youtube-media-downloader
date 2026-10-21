@@ -155,7 +155,8 @@ Branch on the typed hierarchy in `ytmd.errors` rather than on strings:
 
 ```python
 from ytmd.errors import (
-    YtmdError, ExtractionError, ForbiddenError, FormatUnavailableError, PostProcessError,
+    YtmdError, ExtractionError, ForbiddenError, FormatUnavailableError, NetworkError,
+    PostProcessError,
 )
 
 try:
@@ -169,11 +170,15 @@ except YtmdError as e:
   callers can branch on the type (the GUI does, to offer an engine update).
 - `ExtractionError` — non-403 extraction failure (private/unavailable/region-locked).
 - `FormatUnavailableError` — the requested format isn't available for that video.
+- `NetworkError` — YouTube couldn't be reached at all (DNS lookup failed, connection refused/reset,
+  timeout). Raised from extraction and downloads alike, after one attempt (no ladder walk); retry once
+  the network is back.
 - `PostProcessError` — ffmpeg conversion failed.
 
-`ytmd.errors.friendly_message(e)` and `is_forbidden(e)` are available if you want the same
-classification the app uses. `FormatUnavailableError` is raised typed before any attempt; a
-non-403 failure that exhausts the ladder surfaces as a generic `Exception` with a friendly message.
+`ytmd.errors.friendly_message(e)`, `is_forbidden(e)` and `is_network_error(e)` are available if you
+want the same classification the app uses. `FormatUnavailableError` is raised typed before any
+attempt; typed errors keep their type through a download, and any other non-403 failure surfaces as a
+generic `Exception` with a friendly message.
 
 ## ffmpeg setup
 

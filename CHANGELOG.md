@@ -74,6 +74,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state — set it with *Help → Update channel* or `ytmd --update-engine --channel nightly`.
 
 ### Fixed
+- **A lost network connection is now reported as a network problem, and the download can be retried.**
+  When YouTube couldn't be reached (DNS lookup failed — `Failed to resolve 'www.youtube.com' ([Errno
+  11001] getaddrinfo failed)` — or the connection was refused, reset or timed out), the GUI showed
+  yt-dlp's raw error text as a generic "Download Error", and the download path even flattened it into
+  a bare `Exception`. Such failures are now a typed `NetworkError` (new in `ytmd.errors`, with
+  `is_network_error()` / `network_message()`), raised by both extraction and downloads after a single
+  attempt (never walked through the 403 ladder). The GUI shows it as a "Network Error": "Couldn't
+  reach YouTube — the DNS lookup for www.youtube.com failed. Check your internet connection…".
+  Detection follows the exception's cause chain, so it also works when Windows localizes the OS
+  message. Typed errors now keep their type through `_download_format`. And after **any** failed
+  download the GUI re-enables the form so **Download** can simply be clicked again. Before, it stayed
+  disabled, and re-entering the same URL was ignored as already fetched, so retrying meant fetching
+  a different video first or restarting the app.
 - **Downloading MP3 + WAV together no longer fails at the WAV step.** That combination downloads the
   MP3 once and converts it, and the conversion went through pydub, which first runs `ffprobe` —
   a binary that `scripts/fetch_ffmpeg.py` and the standalone `.exe` don't ship. With only
