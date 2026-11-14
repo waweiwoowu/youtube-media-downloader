@@ -54,7 +54,9 @@
 
 ## Out of scope (noted only)
 
-- **Double extraction.** Every download extracts the video again (probe + download), so the log shows
-  "Extracting URL" twice per item. This costs time and requests, not quality.
-- **MP4 audio.** The MP4 path re-encodes its audio (Opus 251 → AAC 192k). That is documented behavior
-  and was not analyzed here.
+- **Repeated extraction.** Every download extracts the video again: the probe, then one extraction
+  per selected format. The log shows "Extracting URL" twice for one format, and three times for MP3 +
+  MP4 (`07 §6`). This costs time and requests, not quality.
+- **MP4 audio.** The MP4 path re-encodes its audio (Opus 251 → AAC 192k). That is documented behavior.
+  It was not analyzed here, but the 2026-11-14 owner run confirms it happens in the Merger step
+  (`07 §6`).

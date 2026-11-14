@@ -121,11 +121,12 @@ WebM source. Title and artist tags are still not written; that remains optional 
 
 ## 5. Still to do: owner actions
 
-1. **GUI check.** Run `run_gui.bat` and fetch any track. The summary line should read
-   `Source audio: Opus, …, 48 kHz`, and the MP3/WAV size estimates should match the files you get.
-2. **Soak test.** Use the app normally for about 20 audio downloads. In the console, count
-   `403 recovery: trying ladder step` lines. The 2026-11-11 log had 1 in 15 (on 140). A clearly higher
-   rate on 251 would be the one reason to fall back to R1-alt.
+1. **GUI check.** *Download path done (§6).* Still to confirm by eye: the GUI summary line should read
+   `Source audio: Opus, …, 48 kHz`, and the MP3/WAV size estimates should match the files you get. The
+   label is shown in the window only, not in the console.
+2. **Soak test.** *1 of about 20 done, with 0 403s (§6).* Use the app normally for about 20 audio
+   downloads. In the console, count `403 recovery: trying ladder step` lines. The 2026-11-11 log had 1
+   in 15 (on 140). A clearly higher rate on 251 would be the one reason to fall back to R1-alt.
 3. **Merge.** Push `fix/audio-source-selection` and open a PR into `main`.
 4. **Existing library.** There is no need to re-download MP3s made from 140. The difference is above
    16 kHz and inaudible for you (`02 §4`, `03 §5`).
@@ -136,3 +137,39 @@ To switch to R1-alt instead, change the `primary:` line in `clients.yaml` and th
 to `bestaudio[ext=m4a][acodec=mp4a.40.2]/bestaudio/best`, and restore the m4a pool in `_source_audio`
 using the filter from `05 §4`. The drift guard and the scenario table in `test_audio_selection.py` show
 which expectations change (all streams → 140).
+
+## 6. Owner live check in the GUI (2026-11-14) **[log][measured]**
+
+The owner ran `run_gui.bat` (yt-dlp 2026.10.26) and downloaded one track, IVE "SNAKESKIN" MV
+(`szV_1oOjIzw`, 205 s), as **MP3 and MP4** in the same job. The console log was supplied, and the two
+output files were inspected with `ffmpeg -i`.
+
+| What | Seen | Verdict |
+|---|---|---|
+| Probe: audio streams offered | `233, 234, 139, 249, 250, 140, 251`, the usual set with 140 present | Normal path ✅ |
+| MP3: stream downloaded | `Downloading 1 format(s): 251` → `….webm` (3.20 MiB) | R1 working in the GUI ✅ |
+| MP3: post-processing | No `[FixupM4a]`; `[ExtractAudio] … .mp3`; `Deleting original file … .webm` | As designed ✅ |
+| MP3 file | `mp3, 48000 Hz, stereo, fltp, 192 kb/s`, start 0.023021 (encoder delay recorded); tags: `encoder` only; 4,930,605 B | CBR 192, 48 kHz, gapless info intact ✅ |
+| MP4: streams downloaded | `400+251` (AV1 2560×1440 + Opus) | Unchanged by R1: the video selector is `bestvideo+bestaudio/best` ✅ |
+| MP4: `[VideoConvertor] Not converting … already is in target format mp4` | The file is `av1` video + **`aac (LC)` 48000 Hz, 196 kb/s** | **Expected, not a problem** (see below) ✅ |
+| 403s | No `403 recovery` lines | ✅ (soak 1/≈20) |
+
+**Why the VideoConvertor line is harmless.** `MP4_PROFILE.postprocessor_args`
+(`-c:v copy -c:a aac -b:a 192k`) is passed to yt-dlp as a plain list (`downloader.py:307`).
+yt-dlp's `cli_configuration_args` (`utils/_utils.py:3611`) applies a list-form `postprocessor_args`
+to **every** ffmpeg postprocessor, the **Merger** included. So the Opus → AAC 192k re-encode already
+happens during the merge, and the VideoConvertor then finds a finished `.mp4` and skips it. The file
+confirms it: the audio is AAC-LC, the video is copied as AV1 1440p, and the size is 79.9 MB. This
+matches `docs/usage.md` ("video copied, audio normalized to AAC 192 kbps"). R1 doesn't touch this
+path: the MP4 already used 251 for its audio before the fix.
+
+**Other notes from the log (no action):**
+
+- **The double space in the file name is in the YouTube title itself.**
+  `yt-dlp --print title` gives `IVE 아이브 'SNAKESKIN'  MV`. It is not a sanitizer bug.
+- **`Extracting URL` appears three times for this job**: the probe, then one extraction per selected
+  format (MP3, MP4). This is the known extra-extraction cost (`04`, out of scope). It costs time and
+  requests, not quality.
+- **`Sleeping 5.00 / 6.00 seconds as required by the site`** is yt-dlp's own pacing before a YouTube
+  media download, not the app's.
+
