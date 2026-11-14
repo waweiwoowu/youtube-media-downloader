@@ -83,6 +83,10 @@ The fix is a one-line selector change in `clients.yaml`, plus keeping the GUI's 
 - The GUI/CLI source label follows the real selector, enforced by a test that runs yt-dlp's own
   selector.
 - A live run downloads 251 and produces a CBR 192 kbps, 48 kHz MP3.
-- The owner's GUI check and a ~20-download soak test (2026-11-14) found no problems: the label
-  matches, the estimates are exact, and every inspected MP3 came from 251. See `07 §6–§7`.
-  **Ready to merge.**
+- The owner's GUI check and soak test (2026-11-14) found no problems:
+  - the label matches, and the estimates are exact;
+  - all 20 MP3s came from 251;
+  - there was 1 403 in 20 audio downloads, the same rate as before on 140. The first ladder step
+    recovered it on the same itag 251.
+
+  See `07 §6–§7`. **Ready to merge.**

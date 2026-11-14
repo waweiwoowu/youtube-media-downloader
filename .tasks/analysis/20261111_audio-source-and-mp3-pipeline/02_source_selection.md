@@ -143,6 +143,8 @@ The current evidence shows no meaningful difference between the two streams:
   download succeeded (§6 there).
 - **Mechanism.** Current YouTube 403s come from the session or client (PO tokens, SABR), which affect
   every itag of a session alike, not one codec **[assumption, consistent with the above]**.
+  *Later confirmed (2026-11-14, `07 §7`): a 403 on 251 was recovered by a client swap that
+  downloaded the same itag 251.*
 
 If 251 ever does 403, the ladder's last step (`format_fallback`) still tries `bestaudio[ext=m4a]`
 first (`clients.yaml:24`). Switching the primary selector therefore keeps an AAC safety net.

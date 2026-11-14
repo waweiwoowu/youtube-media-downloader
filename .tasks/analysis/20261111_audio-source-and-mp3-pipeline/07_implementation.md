@@ -123,10 +123,8 @@ WebM source. Title and artist tags are still not written; that remains optional 
 
 1. **GUI check.** ✅ **Done** (§7): the label reads `Source audio: Opus, 131 kbps, 48 kHz`, and the
    estimates match the files.
-2. **Soak test.** ✅ **Done by owner report** (§7): about 20 audio downloads. All 5 files still on disk
-   are 48 kHz CBR 192, so none fell back to AAC 140. The 403 count for the whole batch was not
-   captured: the app logs to the console only, and that log wasn't kept. If a console window from the
-   batch is still open, search it for `403 recovery: trying ladder step`.
+2. **Soak test.** ✅ **Done** (§7): 20 MP3 and 6 MP4 downloads from the full console log. There was
+   1 403 (on 251), recovered by the first ladder step. AAC 140 was never needed.
 3. **Merge.** Push `fix/audio-source-selection` and open a PR into `main`.
 4. **Existing library.** There is no need to re-download MP3s made from 140. The difference is above
    16 kHz and inaudible for you (`02 §4`, `03 §5`).
@@ -186,27 +184,54 @@ fetched, MP3 192 kbps and MP4 1440p ticked:
 | WAV `~37.5 MB` (not ticked) | 205 s × 48000 × 2 ch × 2 B + 44 = 37.54 MiB, at the **48 kHz** source rate | ✅ follows the new source (it would read ~34.5 MB at 44.1 kHz) |
 | `Estimated total ~80.7 MB` | 4.7 + 76.0 | ✅ |
 
-**Soak test.** The owner reports about 20 audio downloads on 2026-11-14 with the fix. Five of them
-could be inspected: SNAKESKIN (§6) and the four still in `downloads/`.
+**Soak test** **[log]**. The owner's full GUI console log for 15:42–16:53 was supplied: 24 probes and
+26 download jobs (20 MP3, 6 MP4), all on yt-dlp 2026.10.26.
 
-| File | Format | Header |
-|---|---|---|
-| `01. BLACKHOLE.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
-| `IVE 아이브 'NOT YOUR GIRL' Special Clip.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
-| `02. BANG BANG.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
-| `IVE 아이브 'BLACKHOLE' MV.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
-| *(for contrast)* `Queen of Hearts.mp3`, 2026-11-11, before the fix | 44100 Hz, stereo, 192 kb/s | `Info` (CBR), made from AAC 140 |
+| # | Video | MP3 | Stream | 403? |
+|---|---|---|---|---|
+| 1 | `szV_1oOjIzw` | IVE 'SNAKESKIN' MV | 251 | — |
+| 2 | `e91HyUPLaMM` | ELEVEN | 251 | — |
+| 3 | `4pjWi5POJvI` | Take It | 251 | — |
+| 4 | `l-jZOXa7gQY` | LOVE DIVE | 251 | **Yes, on the base attempt.** `client_tv` downloaded **251** in ~3.6 s |
+| 5 | `pXbugSyo0tI` | 02. ROYAL | 251 | — |
+| 6 | `CVxTT38_J4c` | 01. After LIKE | 251 | — |
+| 7 | `K_ONXvktaIY` | 02. My Satisfaction | 251 | — |
+| 8 | `8ZcfwNisYso` | 01. Blue Blood | 251 | — |
+| 9 | `Bdzv7JBvkis` | 02. I AM | 251 | — |
+| 10 | `r572qh2__-U` | 03. Kitsch | 251 | — |
+| 11 | `1L1F7mqOzvU` | 04. Lips | 251 | — |
+| 12 | `PfWBbPV2Sos` | 05. Heroine | 251 | — |
+| 13 | `ZlJNkflJjA4` | 06. Mine | 251 | — |
+| 14 | `27Tvv1JE3QU` | 07. 섬찟 (Hypnosis) | 251 | — |
+| 15 | `wdwpSu5816A` | 08. NOT YOUR GIRL | 251 | — |
+| 16 | `qq8R7dTuMfQ` | 01. BLACKHOLE | 251 | — |
+| 17 | `Jt7lcS77pto` | IVE 'NOT YOUR GIRL' Special Clip | 251 | — |
+| 18 | `gYTDhHGK6TQ` | 02. BANG BANG | 251 | — |
+| 19 | `1Lmy7qwmSMc` | IVE 'BLACKHOLE' MV | 251 | — |
+| 20 | `aEozUW0fVww` | 09. 궁금해 (Next Page) | 251 | — |
 
-**The sample rate shows which stream an MP3 came from.** A 48 kHz MP3 was made from Opus 251. A
-44.1 kHz MP3 was made from AAC 140, which with R1 only happens through the `bestaudio[ext=m4a]` 403
-fallback.
+The **MP4s** were `szV_1oOjIzw` (`400+251`), plus `F0B7HDiY-10`, `6ZUIwj3FgUY`, `pG6iaOMV46I`,
+`Jt7lcS77pto` and `1Lmy7qwmSMc` (`401+251`). All 6 had no 403, and each logged the expected
+`[VideoConvertor] Not converting` line (§6).
 
-- **What this proves:** all 5 inspected files were made from 251, so none fell back to AAC.
-- **What it can't show:** a 403 recovered by a client swap still downloads 251, so the sample rate
-  can't count those. The batch's console log, which would, was not kept. The owner reported no
-  failures.
+**Results:**
 
-**Conclusion.** No evidence that 251 is less reliable than 140, which matches `02 §6`. R1 stands, and
-R1-alt is not needed. Everything the plan asked to verify (`05 §7`) is done, apart from the exact 403
-count noted above.
+- **Source stream.** 20 of 20 MP3s were made from 251. None used `[FixupM4a]`, and every `.webm`
+  source was deleted. The 4 MP3s still in `downloads/` are 48 kHz, CBR 192 (`Info` header).
+- **403 rate.** 1 in 20 audio downloads (5%), and 0 in 6 MP4s, which also fetch 251. The 2026-11-11
+  log, before the fix, had 1 in 15 (6.7%), on 140. That is the same rate within noise. The ladder
+  never got past its first step, and the AAC `format_fallback` was never used.
+- **Is a 403 tied to the codec?** No. The download that 403'd on 251 got **the same itag 251** a
+  moment later on another player client. So the 403 belonged to the session or client, not the
+  stream, which is what `02 §6` assumed. That assumption is now backed by a direct observation.
+- **One detail, not acted on.** The failing base attempt was the only *download* extraction served
+  YouTube player `8cd7dd12`; every other download got `fad7e4e9`. (`8cd7dd12` also showed up on two
+  probes that weren't followed by a download.) A single case can't show cause and effect. It fits the
+  usual pattern of YouTube A/B-testing a player version, which the ladder and engine updates handle.
+- **I1's trigger never occurred.** All 24 probes listed the full set
+  (`233, 234, 139, 249, 250, 140, 251`), with 140 always present. That is expected: I1 is a rare,
+  latent case, and its guard is the regression test.
+
+**Conclusion.** R1 holds up in real use: every MP3 came from 251, and the 403 rate on 251 matches the
+earlier rate on 140. R1-alt is not needed. Every check in `05 §7` is done. **Ready to merge.**
 
