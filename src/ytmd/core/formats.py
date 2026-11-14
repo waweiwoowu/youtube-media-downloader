@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Format selectors. Prefer m4a over opus (251) for audio — 251 often 403s on the
-# media request. A single combined progressive stream (e.g. 18) often works when
-# DASH audio (140/251) 403s. NOTE: at download time the live selectors come from
+# Format selectors. Audio takes yt-dlp's best-ranked audio-only stream (YouTube's
+# quality tier, then codec: Opus 251 over AAC 140 today); an ext=m4a filter here would
+# fall to 139 (HE-AAC ~49 kbps) when 140 is missing. m4a (140) is the first fallback
+# if that stream 403s, then a single combined progressive stream (e.g. 18), which often
+# works when DASH audio 403s. NOTE: at download time the live selectors come from
 # resilience/clients.yaml (config.primary_selector / fallbacks), which is
 # authoritative; these constants are now only defaults on the FormatProfile table.
-AUDIO_FORMAT_PREFER_M4A = "bestaudio[ext=m4a]/bestaudio/best"
+AUDIO_FORMAT_DEFAULT = "bestaudio/best"
 AUDIO_FORMAT_M4A_ONLY = "bestaudio[ext=m4a]"
 AUDIO_FALLBACK_COMBINED = "best[height<=720]/best"
 VIDEO_FORMAT_DEFAULT = "bestvideo+bestaudio/best"
@@ -40,7 +42,7 @@ class FormatProfile:
 
 MP3_PROFILE = FormatProfile(
     key="mp3",
-    selector=AUDIO_FORMAT_PREFER_M4A,
+    selector=AUDIO_FORMAT_DEFAULT,
     postprocessors=[
         {
             "key": "FFmpegExtractAudio",
@@ -54,7 +56,7 @@ MP3_PROFILE = FormatProfile(
 
 WAV_PROFILE = FormatProfile(
     key="wav",
-    selector=AUDIO_FORMAT_PREFER_M4A,
+    selector=AUDIO_FORMAT_DEFAULT,
     postprocessors=[
         {"key": "FFmpegExtractAudio", "preferredcodec": "wav", "preferredquality": "192"}
     ],

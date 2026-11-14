@@ -116,7 +116,7 @@ for v in options.video:                     # best first
     print(v.label, human_size(v.size))      # "1080p 33.9 MB" (size of the finished MP4)
 for a in options.audio:                     # MP3 bitrates, best first
     print(a.label, human_size(a.size))      # "320 kbps 8.1 MB"
-print(options.source_audio, human_size(options.wav_size))   # "AAC, 130 kbps, 44.1 kHz" "35.8 MB"
+print(options.source_audio, human_size(options.wav_size))   # "Opus, 131 kbps, 48 kHz" "39.0 MB"
 
 pick = QualitySelection(max_height=720, audio_kbps=320)
 print(human_size(options.total(["mp4", "mp3"], pick)))      # estimated bytes for the whole job

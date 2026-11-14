@@ -102,15 +102,24 @@ def test_audio_options_are_mp3_bitrates_sized_by_duration():
     assert sizes[128] == 128_000 // 8 * DURATION
 
 
-def test_source_audio_mirrors_the_m4a_preference():
-    # 251 (opus) is listed last, but the audio selector prefers m4a -> 140.
+def test_source_audio_is_the_best_ranked_audio_stream():
+    # The audio selector is 'bestaudio/best': the last audio-only stream -> 251 (opus), not 140.
+    # tests/unit/test_audio_selection.py checks this against yt-dlp's own selector.
     options = build_quality_options(_info(FORMATS))
-    assert options.source_audio == "AAC, 130 kbps, 44.1 kHz"
+    assert options.source_audio == "Opus, 129 kbps, 48 kHz"
+
+
+def test_source_audio_skips_he_aac_when_140_is_missing():
+    formats = [
+        _audio("139", "m4a", 48.8, asr=22050, acodec="mp4a.40.5"),  # sorted worst -> best
+        _audio("251", "webm", 130.5, asr=48000, acodec="opus"),
+    ]
+    assert build_quality_options(_info(formats)).source_audio == "Opus, 130 kbps, 48 kHz"
 
 
 def test_wav_size_is_16_bit_pcm_at_the_source_rate():
     options = build_quality_options(_info(FORMATS))
-    assert options.wav_size == DURATION * 44100 * 2 * 2 + 44
+    assert options.wav_size == DURATION * 48000 * 2 * 2 + 44
 
 
 def test_audio_only_upload_offers_no_video():

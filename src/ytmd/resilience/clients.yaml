@@ -18,10 +18,14 @@ engine:
 
 formats:
   audio:
-    # Prefer m4a (140) over opus (251) — 251 often 403s on the media request.
-    primary: "bestaudio[ext=m4a]/bestaudio/best"
+    # Let yt-dlp rank the audio-only streams: YouTube's quality tier first, then codec
+    # (opus > aac). On YouTube today that is Opus 251 (~130 kbps, full 20 kHz band) over
+    # AAC 140 (~130 kbps, cut at 16 kHz). Don't filter on ext=m4a here: when 140 is
+    # missing, [ext=m4a] picks 139 (HE-AAC ~49 kbps) over a ~130 kbps Opus stream.
+    # core/quality.py::_source_audio mirrors this line (tests/unit/test_audio_selection.py).
+    primary: "bestaudio/best"
     fallbacks:
-      - "bestaudio[ext=m4a]"
+      - "bestaudio[ext=m4a]"       # AAC (140) if the best-ranked stream 403s
       - "best[height<=720]/best"   # single progressive stream (e.g. 18) when DASH audio 403s
   video:
     primary: "bestvideo+bestaudio/best"

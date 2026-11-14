@@ -51,7 +51,7 @@ every stream YouTube offers for that video, so there's no extra wait or network 
   lower pick caps the resolution; it never blocks a download.
 - **Audio quality (MP3)** sets the MP3 bitrate: 320 / 256 / 192 (default) / 128 / 96 kbps, each with
   its estimated size. The line underneath shows the source stream it's made from (e.g.
-  `AAC, 130 kbps, 44.1 kHz`) — a bitrate above the source makes a bigger file, not a better one.
+  `Opus, 131 kbps, 48 kHz`) — a bitrate above the source makes a bigger file, not a better one.
 - **WAV** is lossless PCM, so it has no quality choice; its estimated size shows on its checkbox.
 
 Each picker is enabled only while its format is ticked. Each format checkbox shows that format's
@@ -154,11 +154,11 @@ Video quality (MP4; --video-quality HEIGHT):
   1080p        ~33.9 MB
   720p         ~21.7 MB
   …
-Audio quality (MP3; --audio-quality KBPS), from AAC, 130 kbps, 44.1 kHz:
+Audio quality (MP3; --audio-quality KBPS), from Opus, 131 kbps, 48 kHz:
   320 kbps     ~8.1 MB
   192 kbps     ~4.9 MB
   …
-WAV (lossless):  ~35.8 MB
+WAV (lossless):  ~39.0 MB
 ```
 
 A download prints an `Estimated size: ~…` line first, then a `Downloading: NN.N%` line during the
@@ -168,7 +168,7 @@ transfer and one `… saved at: <path>` line per produced file.
 
 | Format | What you get | Notes |
 |--------|--------------|-------|
-| **MP3** | audio, MP3 @ 192 kbps (or the chosen bitrate) | prefers the `m4a` source stream, re-encodes to MP3 via ffmpeg |
+| **MP3** | audio, MP3 @ 192 kbps (or the chosen bitrate) | made from the best-ranked audio-only stream (Opus on YouTube today; AAC `m4a` if that one 403s), re-encoded to MP3 via ffmpeg at the source's sample rate |
 | **WAV** | audio, WAV | uncompressed 16-bit PCM at the source's sample rate |
 | **MP4** | video + audio, MP4 | merges the best video (or the chosen resolution) + audio; video copied, audio normalized to AAC 192 kbps |
 

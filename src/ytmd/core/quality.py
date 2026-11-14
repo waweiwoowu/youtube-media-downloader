@@ -64,7 +64,7 @@ class QualityOptions:
     video: list = field(default_factory=list)  # list[VideoQuality], best first
     audio: list = field(default_factory=list)  # list[AudioQuality], best first
     wav_size: int | None = None
-    source_audio: str | None = None  # the stream MP3/WAV are made from, e.g. "AAC, 130 kbps"
+    source_audio: str | None = None  # the stream MP3/WAV are made from, e.g. "Opus, 131 kbps"
 
     def video_for(self, max_height=None):
         """The option a resolution cap resolves to (yt-dlp's ``res:N`` rule); ``None`` = best."""
@@ -203,10 +203,11 @@ def _mp4_size(f, duration):
 
 def _source_audio(formats):
     """The stream MP3/WAV are made from — mirrors the default audio selector,
-    ``bestaudio[ext=m4a]/bestaudio/best`` (``formats.audio.primary`` in clients.yaml)."""
+    ``bestaudio/best`` (``formats.audio.primary`` in clients.yaml): the best-ranked
+    audio-only stream, i.e. the last one, since ``formats`` is sorted worst -> best.
+    ``tests/unit/test_audio_selection.py`` checks this against yt-dlp's own selector."""
     audio_only = [f for f in formats if f.get("vcodec") == "none" and _has(f, "acodec")]
-    m4a = [f for f in audio_only if f.get("ext") == "m4a"]
-    pool = m4a or audio_only or [f for f in formats if _has(f, "acodec")]
+    pool = audio_only or [f for f in formats if _has(f, "acodec")]
     return pool[-1] if pool else None
 
 
