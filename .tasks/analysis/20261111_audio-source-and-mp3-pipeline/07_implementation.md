@@ -121,12 +121,12 @@ WebM source. Title and artist tags are still not written; that remains optional 
 
 ## 5. Still to do: owner actions
 
-1. **GUI check.** *Download path done (§6).* Still to confirm by eye: the GUI summary line should read
-   `Source audio: Opus, …, 48 kHz`, and the MP3/WAV size estimates should match the files you get. The
-   label is shown in the window only, not in the console.
-2. **Soak test.** *1 of about 20 done, with 0 403s (§6).* Use the app normally for about 20 audio
-   downloads. In the console, count `403 recovery: trying ladder step` lines. The 2026-11-11 log had 1
-   in 15 (on 140). A clearly higher rate on 251 would be the one reason to fall back to R1-alt.
+1. **GUI check.** ✅ **Done** (§7): the label reads `Source audio: Opus, 131 kbps, 48 kHz`, and the
+   estimates match the files.
+2. **Soak test.** ✅ **Done by owner report** (§7): about 20 audio downloads. All 5 files still on disk
+   are 48 kHz CBR 192, so none fell back to AAC 140. The 403 count for the whole batch was not
+   captured: the app logs to the console only, and that log wasn't kept. If a console window from the
+   batch is still open, search it for `403 recovery: trying ladder step`.
 3. **Merge.** Push `fix/audio-source-selection` and open a PR into `main`.
 4. **Existing library.** There is no need to re-download MP3s made from 140. The difference is above
    16 kHz and inaudible for you (`02 §4`, `03 §5`).
@@ -172,4 +172,41 @@ path: the MP4 already used 251 for its audio before the fix.
   requests, not quality.
 - **`Sleeping 5.00 / 6.00 seconds as required by the site`** is yt-dlp's own pacing before a YouTube
   media download, not the app's.
+
+## 7. GUI label check and soak test (2026-11-14) **[run][measured]**
+
+**GUI label.** The owner's screenshot of the main window, with IVE "SNAKESKIN" (`szV_1oOjIzw`, 3:25)
+fetched, MP3 192 kbps and MP4 1440p ticked:
+
+| GUI shows | Actual file (§6) | Verdict |
+|---|---|---|
+| `Source audio: Opus, 131 kbps, 48 kHz` | MP3 made from 251, 48000 Hz | ✅ The label names the stream downloaded |
+| MP3 `~4.7 MB` | 4,930,605 B = 4.70 MiB | ✅ exact |
+| MP4 `~76.0 MB` (1440p) | 79,922,996 B = 76.22 MiB | ✅ within 0.3% |
+| WAV `~37.5 MB` (not ticked) | 205 s × 48000 × 2 ch × 2 B + 44 = 37.54 MiB, at the **48 kHz** source rate | ✅ follows the new source (it would read ~34.5 MB at 44.1 kHz) |
+| `Estimated total ~80.7 MB` | 4.7 + 76.0 | ✅ |
+
+**Soak test.** The owner reports about 20 audio downloads on 2026-11-14 with the fix. Five of them
+could be inspected: SNAKESKIN (§6) and the four still in `downloads/`.
+
+| File | Format | Header |
+|---|---|---|
+| `01. BLACKHOLE.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
+| `IVE 아이브 'NOT YOUR GIRL' Special Clip.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
+| `02. BANG BANG.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
+| `IVE 아이브 'BLACKHOLE' MV.mp3` | 48000 Hz, stereo, 192 kb/s | `Info` (CBR) |
+| *(for contrast)* `Queen of Hearts.mp3`, 2026-11-11, before the fix | 44100 Hz, stereo, 192 kb/s | `Info` (CBR), made from AAC 140 |
+
+**The sample rate shows which stream an MP3 came from.** A 48 kHz MP3 was made from Opus 251. A
+44.1 kHz MP3 was made from AAC 140, which with R1 only happens through the `bestaudio[ext=m4a]` 403
+fallback.
+
+- **What this proves:** all 5 inspected files were made from 251, so none fell back to AAC.
+- **What it can't show:** a 403 recovered by a client swap still downloads 251, so the sample rate
+  can't count those. The batch's console log, which would, was not kept. The owner reported no
+  failures.
+
+**Conclusion.** No evidence that 251 is less reliable than 140, which matches `02 §6`. R1 stands, and
+R1-alt is not needed. Everything the plan asked to verify (`05 §7`) is done, apart from the exact 403
+count noted above.
 
