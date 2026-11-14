@@ -2,11 +2,13 @@
 
 **Date:** 2026-11-11
 **Author:** engineering analysis pass (Claude)
-**Branch:** `main` (clean, `44de12a`). Fix, if approved: `fix/audio-source-selection`.
+**Branch:** analyzed on `main` (clean, `44de12a`). The analysis and the fix both live on
+`fix/audio-source-selection`.
 **Scope:** Check that the MP3 path, and the WAV paths that share it, download the right YouTube audio
 stream and convert it to MP3 192 kbps without needless quality loss. This is **not** a general audit
 or a redesign.
-**Status:** **Analysis only.** No source, config, docs, or dependency file was changed. Media used for
+**Status:** **R1 implemented and verified (2026-11-14), see `07`.** Files `01`–`06` are the 2026-11-11
+analysis, made before any code changed, and describe the code as it was then. Media used for
 measurement was written to a session scratch folder, never the repo.
 **Verified against:** yt-dlp **2026.10.26** (the engine in the supplied GUI log), ffmpeg **8.1.1**
 (gyan.dev essentials, the repo-root `ffmpeg.exe`), Windows 11, Node as the JS runtime.
@@ -59,6 +61,7 @@ The fix is a one-line selector change in `clients.yaml`, plus keeping the GUI's 
 | `04_findings.md` | **(D)** Correct / potential improvements / actual issues. |
 | `05_fix_plan.md` | **(E)** The smallest changes, why, an implementation and verification plan, rollback, and what *not* to change. |
 | `06_evidence.md` | How each claim was checked: scripts, commands, raw numbers, and what is still an assumption. |
+| `07_implementation.md` | **(F)** What R1 changed, the tests (written first), the live verification, the status of each finding, and the owner's remaining steps. |
 
 ## Evidence labels used throughout
 
@@ -69,8 +72,15 @@ The fix is a one-line selector change in `clients.yaml`, plus keeping the GUI's 
 - **[docs]**: official yt-dlp / FFmpeg documentation.
 - **[assumption]**: reasoned but not verified here. These are listed in `06 §7`.
 
-## Decision required before implementation
+## Decision and outcome
 
-`05` recommends **R1** (`bestaudio/best`). If you'd rather keep AAC as the main source, **R1-alt**
-(`bestaudio[ext=m4a][acodec=mp4a.40.2]/bestaudio/best`) fixes the same bug with the same set of changed
-files. Pick one.
+`05` recommended **R1** (`bestaudio/best`), with **R1-alt**
+(`bestaudio[ext=m4a][acodec=mp4a.40.2]/bestaudio/best`) as the AAC-first alternative.
+
+**The user chose R1 on 2026-11-14.** It is implemented with R2 and R3 on `fix/audio-source-selection`:
+
+- I1 is fixed and guarded by a regression test.
+- The GUI/CLI source label follows the real selector, enforced by a test that runs yt-dlp's own
+  selector.
+- A live run downloads 251 and produces a CBR 192 kbps, 48 kHz MP3.
+- What remains is a GUI check and a soak test, both left to the owner. See `07 §5`.

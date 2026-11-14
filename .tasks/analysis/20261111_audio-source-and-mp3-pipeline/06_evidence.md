@@ -1,5 +1,8 @@
 # Evidence & Method
 
+> This covers the 2026-11-11 analysis. The evidence for the R1 implementation (tests before and after,
+> and the live run on 2026-11-14) is in `07_implementation.md` §2–§3.
+
 ## 1. Environment and side effects
 
 | Item | Value |

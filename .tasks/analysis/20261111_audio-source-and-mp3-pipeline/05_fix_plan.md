@@ -1,13 +1,16 @@
 # E. Recommendations & Fix Plan
 
+> **Decision (2026-11-14): R1.** It is implemented with R2 and R3 on `fix/audio-source-selection`.
+> What was actually done, and how it was verified, is recorded in `07_implementation.md`.
+
 ## 1. Summary
 
 | ID | Change | Fixes | Status |
 |---|---|---|---|
-| **R1** | `clients.yaml` → `formats.audio.primary: "bestaudio/best"` | I1, P1 | **Recommended** |
-| R1-alt | `formats.audio.primary: "bestaudio[ext=m4a][acodec=mp4a.40.2]/bestaudio/best"` | I1 only | Alternative to R1 (pick one) |
-| **R2** | Make `core/quality.py::_source_audio` copy the new selector, and add a test that catches drift | P2 | Required with R1 or R1-alt |
-| **R3** | Update the out-of-date constants, comments, docs, and tests; add a CHANGELOG entry | P3 | Required with R1 or R1-alt |
+| **R1** | `clients.yaml` → `formats.audio.primary: "bestaudio/best"` | I1, P1 | **Chosen; implemented** (`07`) |
+| R1-alt | `formats.audio.primary: "bestaudio[ext=m4a][acodec=mp4a.40.2]/bestaudio/best"` | I1 only | Not chosen (kept as the fallback option) |
+| **R2** | Make `core/quality.py::_source_audio` copy the new selector, and add a test that catches drift | P2 | **Implemented** |
+| **R3** | Update the out-of-date constants, comments, docs, and tests; add a CHANGELOG entry | P3 | **Implemented** |
 | — | Bitrate, CBR, ffmpeg arguments, the MP3+WAV rule | — | **No change** |
 | O1–O3 | Keep-original output, tags, WAV no-op argument | P4, P5, P7 | Optional; not recommended now |
 
@@ -143,6 +146,11 @@ def test_source_audio_skips_he_aac_when_140_is_missing():
 | `docs/library.md:119` | Update the example output comment. |
 | `CHANGELOG.md` `[Unreleased]` | See below. |
 
+*As implemented:* the drift guard and the yt-dlp-driven scenario tests went into a new
+`tests/unit/test_audio_selection.py`, which keeps `test_quality.py` free of `yt_dlp`.
+`docs/troubleshooting.md` (the audio fallbacks) and `docs/architecture.md` (one sentence on the guard)
+were updated too. See `07 §1`.
+
 **CHANGELOG draft (R1):**
 
 ```markdown
@@ -162,7 +170,8 @@ With R1-alt, keep only the `Fixed` entry and add "AAC 140 stays the preferred so
 
 ## 6. Implementation order
 
-1. Create the branch `fix/audio-source-selection` from `main`.
+1. Create the branch `fix/audio-source-selection` from `main`. *(As done: the analysis branch was renamed
+   to this, so it carries the analysis commit and the fix.)*
 2. Write the tests first: the I1 regression test (fails today) and the drift guard (passes today).
 3. Apply R1 (or R1-alt): the YAML, the `config.py` default, and the `core/formats.py` constants.
 4. Apply R2 (`_source_audio`).
@@ -211,7 +220,7 @@ chosen.
   `FFmpegMetadata` (+ `EmbedThumbnail`) for title, artist, and cover art in a music library.
 - **O3 — drop `preferredquality` from WAV_PROFILE.** This removes the no-op `-b:a` for PCM. Cosmetic.
 
-## 10. Decision required
+## 10. Decision
 
-**R1** (best-ranked stream; recommended) **or R1-alt** (AAC first, HE-AAC excluded). The R2 and R3 work
-follows either way.
+**R1** (best-ranked stream) **or R1-alt** (AAC first, HE-AAC excluded); the R2 and R3 work follows
+either way. **The user chose R1 on 2026-11-14.**

@@ -1,5 +1,8 @@
 # D. Findings
 
+> **Snapshot from 2026-11-11, before the fix.** I1, P1, P2, P3 and P6 are resolved by R1 (2026-11-14),
+> and P5 is partly resolved. The per-item status is in `07 §4`.
+
 ## Correct and working as intended
 
 | ID | Finding | Evidence |
@@ -30,7 +33,7 @@
 
 ## Actual issues requiring attention
 
-### I1 — HE-AAC fallback trap (Medium, latent)
+### I1 — HE-AAC fallback trap (Medium, latent) — **fixed by R1, see `07`**
 
 **What happens.** If itag 140 is missing while 139 is present, `bestaudio[ext=m4a]` picks **139**
 (HE-AAC, about 49 kbps, with the treble synthesized by SBR). It does so even when **251** (Opus, about

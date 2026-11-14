@@ -1,5 +1,9 @@
 # A. Current Pipeline (traced)
 
+> **Snapshot from 2026-11-11, before the fix.** This file describes the code as analyzed then (source
+> itag 140 / AAC / 44.1 kHz). Since R1 (2026-11-14) the default source is 251 (WebM/Opus, 48 kHz),
+> FixupM4a no longer runs, and MP3s are 48 kHz. See `07_implementation.md`.
+
 ## 1. Flow: an MP3 download, end to end
 
 ```
