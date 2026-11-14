@@ -52,6 +52,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
 
 ### Changed
+- **MP3 and WAV are now made from the best-ranked audio stream**, not always the `m4a` one. yt-dlp's
+  own ranking (YouTube's quality tier, then codec) picks Opus 251 (~130 kbps, full 20 kHz band) over
+  AAC 140 (~130 kbps, cut at 16 kHz). `m4a` stays the first format fallback on a 403. An MP3 made from
+  an Opus source is 48 kHz (no resampling; same size at the same bitrate), and a WAV-only download is
+  48 kHz 16-bit (~9% larger). `clients.yaml` `formats.audio.primary` is now `bestaudio/best`, and the
+  GUI/CLI "source audio" line and the WAV size estimate follow it. The old reason for preferring
+  `m4a` ("251 often 403s") no longer held: a recent session's only 403 was on 140. Analysis:
+  `.tasks/analysis/20261111_audio-source-and-mp3-pipeline/`.
 - **MP3 is now the GUI's default format** (it was WAV). MP3 is ticked when the app starts, so the
   audio-quality picker is ready as soon as a video is fetched; the other formats are a click away.
 - **The GUI's default Output Folder is now `./downloads`** (matching the CLI's `-o` default) instead
@@ -74,6 +82,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   state — set it with *Help → Update channel* or `ytmd --update-engine --channel nightly`.
 
 ### Fixed
+- **Audio no longer drops silently to the ~49 kbps HE-AAC stream.** The old audio selector,
+  `bestaudio[ext=m4a]/bestaudio/best`, chose the best *m4a* stream, so when the ~130 kbps AAC stream
+  (140) was missing from a session it picked 139 (HE-AAC, ~49 kbps, 22.05 kHz core) even while a
+  ~130 kbps Opus stream (251) was available. The 192 kbps MP3 then faithfully encoded a 49 kbps
+  source. The best-ranked selector (see *Changed*) never prefers 139 over a higher tier, and a new
+  test (`tests/unit/test_audio_selection.py`) runs the packaged selectors through yt-dlp's own
+  format-selection code to guard both the pick and the GUI/CLI "source audio" label.
 - **A lost network connection is now reported as a network problem, and the download can be retried.**
   When YouTube couldn't be reached (DNS lookup failed — `Failed to resolve 'www.youtube.com' ([Errno
   11001] getaddrinfo failed)` — or the connection was refused, reset or timed out), the GUI showed

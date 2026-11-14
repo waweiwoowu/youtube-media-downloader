@@ -163,7 +163,9 @@ filtering, so `clients.yaml`'s selectors and the ladder's fallbacks still apply 
 the `FFmpegExtractAudio` `preferredquality` for a bitrate. The choices themselves —
 `build_quality_options(info)` — are computed during `probe()` from the info dict already fetched,
 mirroring yt-dlp's pick (formats arrive sorted worst → best), so the GUI can show them with size
-estimates as soon as the title appears.
+estimates as soon as the title appears. The source-audio pick restates `clients.yaml`'s audio
+`primary` selector in Python; `tests/unit/test_audio_selection.py` runs the real selector through
+yt-dlp's own format-selection code and fails if the two disagree.
 
 ## Typed errors
 

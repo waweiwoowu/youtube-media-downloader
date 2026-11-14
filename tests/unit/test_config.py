@@ -5,9 +5,12 @@ from ytmd.resilience.config import load_config
 
 def test_packaged_config_has_expected_shape():
     c = load_config()
-    assert c.audio_primary == "bestaudio[ext=m4a]/bestaudio/best"
+    # Audio: yt-dlp's best-ranked stream first (not [ext=m4a]: that falls to the ~49 kbps
+    # HE-AAC 139 when 140 is missing); AAC m4a stays the first fallback on a 403.
+    assert c.audio_primary == "bestaudio/best"
     assert c.video_primary == "bestvideo+bestaudio/best"
     assert c.audio_fallbacks and c.video_fallbacks
+    assert c.audio_fallbacks[0] == "bestaudio[ext=m4a]"
     assert c.ua_enabled is False                 # 3.4: yt-dlp's own headers by default
     # Happy path uses yt-dlp's own default client set (most robust — tracks upstream
     # fixes). Forcing a single client here (e.g. `tv`) can break extraction outright.

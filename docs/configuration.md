@@ -28,9 +28,9 @@ engine:
 
 formats:
   audio:
-    primary: "bestaudio[ext=m4a]/bestaudio/best"
+    primary: "bestaudio/best"
     fallbacks:
-      - "bestaudio[ext=m4a]"
+      - "bestaudio[ext=m4a]"       # AAC (140) if the best-ranked stream 403s
       - "best[height<=720]/best"   # single progressive stream when DASH audio 403s
   video:
     primary: "bestvideo+bestaudio/best"
@@ -83,8 +83,16 @@ stored in the [engine update state](#engine-update-state).
 
 `primary` is the yt-dlp `format` selector tried first for each kind (`audio`/`video`). `fallbacks` is
 an ordered list tried later, but only when the `format_fallback` [ladder step](#ladder) is reached on a
-403. The defaults prefer `m4a` (format 140) over `opus` (251) because 251 tends to 403 on the media
-request, and fall back to a single combined progressive stream (e.g. 18) when DASH audio fails.
+403. The audio default lets yt-dlp rank the audio-only streams (YouTube's quality tier first, then
+codec), which today picks Opus (format 251, ~130 kbps, full 20 kHz band) over AAC (140, ~130 kbps, cut
+at 16 kHz). Its fallbacks are `m4a` (140) and then a single combined progressive stream (e.g. 18) when
+DASH audio fails.
+
+> Don't add `[ext=m4a]` to the audio `primary`: when 140 is missing from a session it selects 139, a
+> ~49 kbps HE-AAC stream, even while a ~130 kbps Opus stream is available. If you change the audio
+> `primary`, also change `_source_audio` in [`core/quality.py`](../src/ytmd/core/quality.py), which
+> names the source stream in the GUI/CLI and sizes the WAV; `tests/unit/test_audio_selection.py`
+> fails until the two agree.
 
 > These selectors are the authoritative ones used at download time (read via the config). The constants
 > in [`core/formats.py`](../src/ytmd/core/formats.py) are only profile defaults — edit them **here**.

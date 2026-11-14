@@ -59,7 +59,7 @@ def _parse(data) -> ResilienceConfig:
         )
 
     return ResilienceConfig(
-        audio_primary=audio.get("primary", "bestaudio[ext=m4a]/bestaudio/best"),
+        audio_primary=audio.get("primary", "bestaudio/best"),
         audio_fallbacks=list(audio.get("fallbacks", [])),
         video_primary=video.get("primary", "bestvideo+bestaudio/best"),
         video_fallbacks=list(video.get("fallbacks", [])),

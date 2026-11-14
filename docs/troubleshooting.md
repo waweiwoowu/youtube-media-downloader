@@ -33,8 +33,9 @@ This is the recurring failure. Work through it in order — earlier steps fix th
 3. **Try other player clients.** Edit [`clients.yaml`](../src/ytmd/resilience/clients.yaml) and add/reorder
    `player_clients` steps (`android`, `ios`, `tv`, `web_embedded`, `web_safari`, `web`, `mweb`). Run
    with `YTMD_LOG_LEVEL=DEBUG` to see **which step succeeds**, then move it toward the top.
-4. **Fall back on formats.** The `format_fallback` ladder step walks `formats.*.fallbacks` — e.g. a
-   single progressive stream (18) when DASH audio (140/251) 403s. Add selectors there if needed.
+4. **Fall back on formats.** The `format_fallback` ladder step walks `formats.*.fallbacks` — for
+   audio, AAC `m4a` (140) and then a single progressive stream (18) when DASH audio (140/251) 403s.
+   Add selectors there if needed.
 5. **Try a proxy / different network.** Datacenter IPs and flagged addresses get challenged more.
    `--proxy` (CLI) or the GUI proxy field.
 
