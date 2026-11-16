@@ -1,39 +1,186 @@
 name: CI
 
+# This repository is private, so every Actions minute is billed, and every job is rounded up to a
+# whole minute. So CI is ONE job. Its first step (.github/scripts/ci_plan.py) decides, from the
+# changed files, which of ruff / mypy / pytest it must run, and fails open to "run everything".
+# What runs when, and how to force a full run: docs/contributing.md#continuous-integration.
+
 on:
+  pull_request:
+    # Docs-only changes start no run at all. A workflow-level filter is safe here ONLY because no
+    # check can be required: on this plan (private repo, GitHub Free) branch protection answers 403.
+    # If checks ever become required, REMOVE both `paths` lists (the planner already skips docs):
+    # a required check whose workflow never starts stays "Expected" forever.
+    # Negate only paths no check reads (the planner's `none` rules). Later patterns win: the last
+    # lines re-include the package readme (the build reads it) and anything ruff or pytest reads.
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!.tasks/**'
+      - '!**/*.md'
+      - '!**/*.bat'
+      - '!**/*.ico'
+      - '!.claude/**'
+      - '!.pre-commit-config.yaml'
+      - '!.github/dependabot.yml'
+      - 'README.md'
+      - 'src/**'
+      - 'tests/**'
+      - '**/*.py'
+      - '**/*.pyi'
+      - '**/*.ipynb'
   push:
     branches: [main]
-  pull_request:
+    # Release tags run the full Python range. GitHub doesn't apply path filters to tag pushes.
+    tags: ['v*']
+    paths:  # keep identical to the pull_request list above
+      - '**'
+      - '!docs/**'
+      - '!.tasks/**'
+      - '!**/*.md'
+      - '!**/*.bat'
+      - '!**/*.ico'
+      - '!.claude/**'
+      - '!.pre-commit-config.yaml'
+      - '!.github/dependabot.yml'
+      - 'README.md'
+      - 'src/**'
+      - 'tests/**'
+      - '**/*.py'
+      - '**/*.pyi'
+      - '**/*.ipynb'
+  workflow_dispatch:  # a manual run always runs everything, on the full Python range
+
+# Cancel a PR run that a newer push to the same PR superseded. Never cancel a push or tag run: each
+# push run checks only what its own push changed, so a cancelled one would leave changes unchecked.
+# Every non-PR run gets its own group (its run id). That is stricter than grouping by SHA, which
+# would let a v* tag run and the main push run of the same commit cancel each other.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Oldest and newest supported Python: every PR and main push run tests both, in this one job.
+  # The last one listed is the default `python`, which also runs ruff and mypy.
+  PYTHONS_CHECK: |
+    3.10
+    3.14
+  # Manual runs and v* tags test the whole supported range.
+  PYTHONS_FULL: |
+    3.10
+    3.11
+    3.12
+    3.13
+    3.14
 
 jobs:
-  lint:
+  check:
     runs-on: ubuntu-latest
+    # ~1 min normally, ~2 on the full range. Without a timeout a hung job bills up to 6 hours.
+    timeout-minutes: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 6 || 4 }}
+    permissions:
+      contents: read
+      actions: read  # the planner lists artifacts to find the verified-tree marker
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
         with:
-          python-version: "3.12"
-      - run: python -m pip install --upgrade pip
-      - run: pip install -e ".[dev]"
-      - name: Ruff
-        run: ruff check .
-      - name: Mypy
-        run: mypy src
+          # Enough to diff a PR's test merge against its base (HEAD^1). A push run's planner
+          # fetches the push's `before` commit itself.
+          fetch-depth: 2
 
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Plan
+        id: plan
+        # Fail open: if the planner itself dies, its outputs are empty, and every gate below
+        # (`!= 'false'` / `!= 'none'`) then runs its step.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/ci_plan.py
+
+      - uses: actions/setup-python@v7
+        if: steps.plan.outputs.install != 'false'
         with:
-          python-version: ${{ matrix.python-version }}
-      - run: python -m pip install --upgrade pip
-      - run: pip install -e ".[dev]"
-      # Network tests (the `network` marker) are excluded — they hit YouTube,
-      # which is flaky and blocks CI IPs. They run locally with `pytest -m network`.
+          python-version: ${{ steps.plan.outputs.pythons || env.PYTHONS_FULL }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        if: steps.plan.outputs.install != 'false'
+        env:
+          PYTHONS: ${{ steps.plan.outputs.pythons || env.PYTHONS_FULL }}
+          TESTS: ${{ steps.plan.outputs.tests }}
+        run: |
+          versions=()
+          while read -r v; do
+            if [ -n "$v" ]; then versions+=("$v"); fi
+          done <<< "$PYTHONS"
+          # ruff and mypy run on the newest (last) Python only; pytest needs every version.
+          if [ "$TESTS" = false ]; then versions=("${versions[-1]}"); fi
+          for v in "${versions[@]}"; do
+            echo "::group::pip install on Python $v"
+            "python$v" -m pip install --disable-pip-version-check -e ".[dev]" < /dev/null
+            echo "::endgroup::"
+          done
+
+      - name: Ruff
+        if: steps.plan.outputs.lint != 'none'
+        env:
+          LINT: ${{ steps.plan.outputs.lint }}
+          LINT_FILES: ${{ steps.plan.outputs.lint_files }}
+        run: |
+          if [ "$LINT" = changed ] && [ -n "$LINT_FILES" ]; then
+            mapfile -t files <<< "$LINT_FILES"
+            # Only the changed files, still through ruff's own excludes and .gitignore.
+            python -m ruff check --force-exclude -- "${files[@]}"
+          else
+            python -m ruff check .
+          fi
+
+      - name: Mypy
+        if: steps.plan.outputs.types != 'false'
+        run: python -m mypy src
+
       - name: Pytest
-        run: pytest -m "not network"
+        if: steps.plan.outputs.tests != 'false'
+        env:
+          PYTHONS: ${{ steps.plan.outputs.pythons || env.PYTHONS_FULL }}
+        # Network tests (the `network` marker) are excluded: they hit YouTube, which is flaky and
+        # blocks CI IPs. They run locally with `pytest -m network`.
+        run: |
+          versions=()
+          while read -r v; do
+            if [ -n "$v" ]; then versions+=("$v"); fi
+          done <<< "$PYTHONS"
+          status=0
+          for v in "${versions[@]}"; do
+            echo "::group::pytest on Python $v"
+            "python$v" -m pytest -m "not network" < /dev/null || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+      # Skip the post-merge re-check when the PR already checked the same files. A pull_request
+      # run checks out GitHub's test merge of the PR into main. If main doesn't move before the
+      # PR is merged, the merge (or squash) commit has exactly this file tree, so the push run on
+      # main would only repeat this result: its planner finds this artifact by tree hash and skips.
+      # If main did move (another PR merged in between), the tree differs and it checks normally.
+      # An artifact, not actions/cache: a PR's cache is scoped to its merge ref, which main can't
+      # see. These are the last steps, so they only run when every check above passed.
+      - name: Name the verified tree
+        id: tree
+        if: github.event_name == 'pull_request' && steps.plan.outputs.marker != 'false'
+        run: |
+          echo "hash=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/verified-tree.txt"
+
+      - name: Record the verified tree
+        if: github.event_name == 'pull_request' && steps.plan.outputs.marker != 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-tree-${{ steps.tree.outputs.hash }}
+          path: ${{ runner.temp }}/verified-tree.txt
+          retention-days: 14
+          compression-level: 0

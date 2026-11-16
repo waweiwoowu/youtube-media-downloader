@@ -199,7 +199,16 @@ self-update is a source/venv feature.
   `pytest -m network`). Keep the pure modules unit-tested without the network. Tests must never touch
   the real per-user engine state (`tests/conftest.py` isolates it).
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
-- **CI:** `.github/workflows/ci.yml` runs ruff + mypy once and pytest across Python 3.10–3.13. Keep it green.
+- **CI:** `.github/workflows/ci.yml` is one `check` job (the private repo bills each job rounded up to a
+  minute). Its first step, `.github/scripts/ci_plan.py`, picks ruff / mypy / pytest from the changed
+  files and fails open to "everything". Python 3.10 + 3.14 run on PRs and `main`; 3.10–3.14 run on
+  manual runs and `v*` tags. Docs-only changes start no run. Keep it green. Rules (details in
+  `docs/contributing.md#continuous-integration`):
+  - a test that reads a file outside `src/` and `tests/` must be registered in the planner's `TEST_INPUTS`;
+  - never add a path a check reads to the workflow's `paths` negations, and remove those filters if
+    checks ever become required (they're only safe because the Free plan has no branch protection);
+  - merge a PR only after its CI run passes, one at a time: the `main` push run then skips checks
+    for a tree the PR already verified (`verified-tree-<hash>` artifact).
 
 ---
 
