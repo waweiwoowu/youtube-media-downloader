@@ -65,12 +65,50 @@ Config: [`.pre-commit-config.yaml`](../.pre-commit-config.yaml). mypy runs from 
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on push to `main` and on PRs:
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on PRs, on pushes to `main`, on `v*`
+tags, and on demand. The repository is private, so every Actions minute is billed against the monthly
+quota, and **each job is rounded up to a whole minute**. That is why CI is a single `check` job. Its
+first step, [`.github/scripts/ci_plan.py`](../.github/scripts/ci_plan.py), decides from the changed
+files what the rest of the job runs. Keep it green. Network tests never run in CI.
 
-- a **lint** job: `ruff check .` + `mypy src` (Python 3.12);
-- a **test** job: `pytest -m "not network"` across Python **3.10–3.13**.
+**What runs when**
 
-Keep it green. Network tests never run in CI.
+| Change | What runs |
+| --- | --- |
+| `src/**` (code or package data such as `clients.yaml`) | ruff on the changed files, mypy, pytest |
+| `tests/**` | ruff on the changed files, pytest |
+| Other Python files (`scripts/*.py`, …) | ruff on the changed files |
+| `.gitignore`, `.gitattributes`, `.editorconfig`, a ruff config | ruff over every file |
+| `pyproject.toml`, `requirements.lock`, `README.md`, `LICENSE`, the CI workflow or its scripts, any file the planner doesn't recognise | everything |
+| Docs only (`docs/`, `.tasks/`, `*.md` except `README.md`), `.bat`, `.ico`, `.claude/`, `.pre-commit-config.yaml`, `.github/dependabot.yml` | no run at all |
+
+- **Python versions.** PRs and `main` test the oldest and newest supported Python (3.10 and 3.14,
+  `PYTHONS_CHECK` in `ci.yml`) in the same job; ruff and mypy run on the newest. Manual runs and `v*`
+  tags test the whole range, 3.10–3.14 (`PYTHONS_FULL`).
+- **Force a full run:** *Actions → CI → Run workflow* (or `gh workflow run ci.yml --ref <branch>`).
+  It runs every check on the full Python range, whatever changed.
+- **Preview the plan locally** (a dry run, no API calls):
+  `python .github/scripts/ci_plan.py --base origin/main --head HEAD`, or classify paths with
+  `--files src/ytmd/cli.py docs/usage.md`. Each run also writes its plan to the job summary.
+- **The planner fails open.** If it can't diff, meets a file no rule covers, or crashes, the job runs
+  everything. A new kind of file costs a minute until it gets a rule; it is never skipped silently.
+- **A new test that reads a file outside `src/` and `tests/`** (a fixture at the root, a doc it
+  parses, a script) must be registered in `TEST_INPUTS` in `ci_plan.py`. Otherwise a change to that
+  file alone won't run pytest. If it's a doc, also re-include it in `ci.yml`'s `paths` lists, which
+  skip docs-only changes before the planner ever runs.
+- **Wait for the PR's CI run to pass before merging, and merge PRs one at a time.** A passing PR run
+  uploads a small `verified-tree-<hash>` artifact for the exact file tree it tested (GitHub's test
+  merge of the PR into `main`). If `main` hasn't moved when you merge, the merge commit has the same
+  tree, and the push run on `main` finds the artifact and skips its checks. If you merge before the
+  PR run finishes, or another PR lands in between, the push run repeats the checks. That is what
+  catches two changes that were never tested together.
+- **Batch CI changes.** Any change to the workflow or the planner runs everything, so put related CI
+  changes in one PR.
+- **The docs-only filter assumes no check is required.** On this plan (private repository, GitHub
+  Free) branch protection isn't available. If checks ever become required, remove the `paths` lists
+  from `ci.yml`, as the comment there explains.
+- A superseded PR run is cancelled when you push again; runs on `main` and tags are never cancelled.
+  [Dependabot](../.github/dependabot.yml) bumps the GitHub Actions weekly, in one grouped PR.
 
 ## Project layout
 

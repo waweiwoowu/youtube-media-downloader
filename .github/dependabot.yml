@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions in .github/workflows/ current. Weekly and grouped, so it opens at most
+# one PR a week (each PR runs CI once, plus once on merge). pip dependencies are deliberately not
+# managed here: yt-dlp updates itself through the engine updater (`ytmd --update-engine`), and
+# pyproject.toml only declares lower bounds; requirements.lock is regenerated with pip-compile.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope

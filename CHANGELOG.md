@@ -52,6 +52,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
 
 ### Changed
+- **CI now runs one job and spends far fewer billed minutes.** The private repository pays for each
+  job rounded up to a whole minute. The old lint job plus a 3.10–3.13 test matrix billed 5 minutes
+  per PR push and 5 more per merge, docs included. Now a single `check` job starts with a planner
+  (`.github/scripts/ci_plan.py`, standard library only, with a local dry-run mode). The planner picks
+  ruff (changed files or all), mypy and pytest from the changed files, and fails open to "run
+  everything". Python 3.10 and 3.14 are tested in that one job on PRs and `main`; manual runs and
+  `v*` tag pushes test 3.10–3.14. Docs-only changes start no run. A passing PR run uploads a
+  `verified-tree-<hash>` artifact, so the `main` push run skips checks for a tree the PR already
+  verified. Superseded PR runs are cancelled; `main` and tag runs never are. The job has a timeout,
+  least-privilege permissions and a pip cache. Expected cost: about 1 billed minute per PR push and
+  1 per merge, 0 for docs-only changes. Dependabot now bumps the GitHub Actions weekly, in one
+  grouped PR. See `docs/contributing.md#continuous-integration`.
 - **MP3 and WAV are now made from the best-ranked audio stream**, not always the `m4a` one. yt-dlp's
   own ranking (YouTube's quality tier, then codec) picks Opus 251 (~130 kbps, full 20 kHz band) over
   AAC 140 (~130 kbps, cut at 16 kHz). `m4a` stays the first format fallback on a 403. An MP3 made from
