@@ -17,7 +17,8 @@ therefore **not pushed**; the owner pushes it and opens the PR (see "Hand-over")
 | A3 | `2daa11d` | `docs(contributing): point session git rules to AGENTS.md §12` | `docs/contributing.md` |
 | A4 | `f6e8daf` | `docs(analysis): add the design index with a status column` | `.tasks/analysis/README.md`, `AGENTS.md`, `CLAUDE.md` |
 | A5 | `a25bc2b` | `docs(analysis): record Phase A` | this file, `.tasks/analysis/README.md` |
-| A5′ | (follows A5) | `docs(analysis): fill in the Phase A record's changed paths` | this file: A5 was committed with a placeholder in "Changed paths" |
+| A5′ | `fcc0e74` | `docs(analysis): fill in the Phase A record's changed paths` | this file: A5 was committed with a placeholder in "Changed paths" |
+| A5″ | (follows A5′) | `docs(analysis): keep the Phase A record free of unresolved anchors` | this file: it quoted four known false-positive anchors in matchable form |
 
 What each one did:
 - **A1.** §12 is the `06` §6 draft, word for word, as D3–D5 accepted it. The old §12 bullets that
@@ -69,10 +70,14 @@ committed).
 | Same-file anchors checked / unresolved | 77 / 3 | 77 / 3 |
 
 - The one new anchor, `docs/contributing.md` → `../AGENTS.md#12--working-agreements`, resolves.
-- **No new unresolved anchor.** The 19 + 3 are the same entries before and after. They are GitHub
-  line anchors (`README.md#L14`, `CHANGELOG.md#L8`), the trailing period of
-  `docs/contributing.md#continuous-integration.` in `ci.yml`, and placeholders quoted in this folder
-  (`file.md#fragment`, `#frag`, `#…`).
+- **No new unresolved anchor.** The 19 + 3 are the same entries before and after. They are:
+  - GitHub line anchors (`#L14`, `#L8`) on links to the root README and changelog, in older design
+    folders;
+  - the trailing period that the script's pattern takes into the `continuous-integration` fragment
+    of a comment in `ci.yml`;
+  - placeholders quoted in this folder (a `fragment` example, `#frag`, `#…`).
+
+  This record names them without the `<file>.md#<fragment>` form, so it adds none of its own.
 - The +2 `§N` citations: the old §12 cited §4, §5 and §11, and the new one cites §10 and §11 (−1).
   `CLAUDE.md` cites §12 twice and `docs/contributing.md` once (+3).
 - The four relative links in `.tasks/analysis/README.md` point at tracked `00_overview.md` files.
