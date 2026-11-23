@@ -18,6 +18,62 @@
     ],
     "additionalDirectories": [
       "c:\\Users\\admin\\.claude\\projects\\c--Users-admin-repo-youtube-media-downloader\\memory"
+    ],
+    "deny": [
+      "Bash(git push * main)",
+      "Bash(git push * *:main)",
+      "Bash(git push * HEAD:main)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f *)",
+      "Bash(git push * --tags*)",
+      "Bash(git push --tags*)",
+      "Bash(git push * --delete *)",
+      "Bash(git push * :*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gh repo edit *)",
+      "Bash(gh repo delete *)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push * *:main)",
+      "PowerShell(git push * HEAD:main)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push * --tags*)",
+      "PowerShell(git push --tags*)",
+      "PowerShell(git push * --delete *)",
+      "PowerShell(git push * :*)",
+      "PowerShell(git push * --no-verify*)",
+      "PowerShell(git commit --no-verify*)",
+      "PowerShell(git commit * --no-verify*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh release *)",
+      "PowerShell(gh repo edit *)",
+      "PowerShell(gh repo delete *)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git-guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
     ]
   }
 }
