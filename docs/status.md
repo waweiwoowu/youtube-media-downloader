@@ -63,4 +63,5 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md),
   Phase C. Progress is in the [design index](../.tasks/analysis/README.md).
 - **The owner's call:** cut `v0.3.0` from `[Unreleased]`, and decide what becomes of
-  `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)).
+  `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)). The steps:
+  [Releasing](releasing.md).
