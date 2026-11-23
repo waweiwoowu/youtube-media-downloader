@@ -11,6 +11,7 @@ how-to.
 - [Continuous integration](#continuous-integration)
 - [Project layout](#project-layout)
 - [Conventions](#conventions)
+- [Agent git guard](#agent-git-guard)
 - [Building the standalone .exe](#building-the-standalone-exe)
 
 ## Dev setup
@@ -133,6 +134,52 @@ front-ends (`gui/`, `cli.py`) → `controller.py` → `downloader.py` → `core/
   ([Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org)).
 - **Don't commit** generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the
   venv, `ffmpeg.exe`).
+
+## Agent git guard
+
+Agent sessions work under a standing git grant
+([`AGENTS.md` §12](../AGENTS.md#12--working-agreements)). Two parts of the committed
+[`.claude/settings.json`](../.claude/settings.json) stop the actions the grant keeps for the owner:
+
+- **Deny rules** (`permissions.deny`, in both the Bash and PowerShell forms) for pushing `main`,
+  force-pushes, tags, remote branch deletes, `--no-verify`, `gh pr merge`, `gh release`,
+  `gh repo edit|delete`, and reading `.env` files. They apply in any clone with no trust step, but
+  only to the spelling they name: `git -C . push origin main` gets past them.
+- **The guard**, [`.claude/hooks/git-guard.mjs`](../.claude/hooks/git-guard.mjs), a `PreToolUse`
+  hook on the Bash and PowerShell tools. It reads the command text: chains, nested shells, quoted
+  programs, Git Bash `/c/...` paths, and an earlier `cd` or `git switch` in the same command. It
+  blocks, with a message back to the session:
+  - committing, merging, cherry-picking or rebasing on `main`; pushing to `main`; `git pull` on
+    `main` without `--ff-only`;
+  - creating, moving, deleting or pushing tags; force-pushes; `--no-verify`; deleting remote
+    branches;
+  - `gh pr merge`; every `gh release` verb but `list` and `view`; `gh repo edit|delete|rename|archive`;
+    `gh secret|variable set|delete`; `gh workflow enable|disable`; `gh api` with a method other than
+    `GET`, or with fields and no explicit `-X GET`.
+
+**Neither is a security boundary.** The guard reads text and never runs a shell. It can't see git
+aliases, scripts that run git, or the rewriting of a topic branch that's already pushed; the grant
+covers those in words, and the reviewer has the last word. It errs toward blocking, so a command
+whose branch it can't tell (`cd "$VAR"`, a missing directory) is blocked, and so is
+`gh api graphql -f ...`. If it blocks something it shouldn't, say so; don't rephrase the command
+around it.
+
+Run its tests after changing it (Node 22+; `node --test` doesn't take a bare directory):
+
+```bash
+node --test ".claude/hooks/*.test.mjs"
+```
+
+The hook runs `node` with `onFailure: "block"`, so **if `node` is missing, every shell command in
+a session is blocked.** That is on purpose: a guard that fails open in silence is worse. To get going
+again, install Node 22+, or delete the `hooks` block from `.claude/settings.json` in an editor (the
+shell is blocked) and tell the owner. In a session, `/hooks` lists the guard and `/permissions` lists
+the deny rules.
+
+Personal allow rules (one-off commands, paths on your machine) go in an untracked
+`.claude/settings.local.json`, never in the committed file. Let Claude Code create it (it adds the
+file to your global git excludes), or exclude it yourself. Don't add it to `.gitignore`, which would
+trigger a full CI lint run.
 
 ## Building the standalone .exe
 

@@ -50,6 +50,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   updates are refused while a download is in progress; a cycle cap prevents an update/relaunch loop.
   Running `python -m ytmd.gui` directly (no launcher) still works, falling back to the in-process
   update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
+- **A git guard for agent sessions** (dev tooling; no runtime change). `.claude/hooks/git-guard.mjs`
+  is a Claude Code `PreToolUse` hook for the Bash and PowerShell tools. It blocks the git and `gh`
+  actions that `AGENTS.md` §12 keeps for the owner: committing to, merging into or pushing `main`;
+  tags; force-pushes; `--no-verify`; deleting remote branches; merging PRs; GitHub releases; and
+  repository or Actions settings. It reads command text (quotes, chains, nested shells, Git Bash
+  `/c/...` paths, PowerShell location changes, a `git switch` earlier in the same command) and fails
+  closed on input it can't read. It is a speed
+  bump, not a security boundary. Tests: `node --test ".claude/hooks/*.test.mjs"` (Node 22+).
 
 ### Changed
 - **CI now runs one job and spends far fewer billed minutes.** The private repository pays for each

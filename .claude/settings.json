@@ -1,23 +1,68 @@
 {
   "permissions": {
     "allow": [
-      "Read(//c/Users/admin/cic/projects/AI/cic-nexus/**)",
-      "Bash(grep -nE '^#{1,3} ' AGENTS.md)",
-      "Bash(grep -nE '^#{1,4} ' CLAUDE.md)",
-      "Bash(py --version)",
-      "Bash(ls -d .venv)",
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m pytest -q 2>&1)",
-      "Bash(cd \"c:/Users/admin/.claude/projects/c--Users-admin-repo-youtube-media-downloader/memory\")",
-      "Bash(ls -la)",
-      "Bash(cat MEMORY.md)",
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m pip install -e \".[dev]\" 2>&1)",
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m pip install -r requirements.lock --quiet 2>&1)",
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -c \"import yt_dlp, ytmd; print\\('yt-dlp', yt_dlp.version.__version__\\); print\\('ytmd', ytmd.__version__\\)\")",
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -c \"from ytmd.postprocess.ffmpeg import locate_ffmpeg; print\\(locate_ffmpeg\\(\\)\\)\")",
       "PowerShell(& .\\\\.venv\\\\Scripts\\\\python.exe -m ruff check . 2>&1)"
     ],
-    "additionalDirectories": [
-      "c:\\Users\\admin\\.claude\\projects\\c--Users-admin-repo-youtube-media-downloader\\memory"
+    "deny": [
+      "Bash(git push * main)",
+      "Bash(git push * *:main)",
+      "Bash(git push * HEAD:main)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f *)",
+      "Bash(git push * --tags*)",
+      "Bash(git push --tags*)",
+      "Bash(git push * --delete *)",
+      "Bash(git push * :*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gh repo edit *)",
+      "Bash(gh repo delete *)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push * *:main)",
+      "PowerShell(git push * HEAD:main)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push * --tags*)",
+      "PowerShell(git push --tags*)",
+      "PowerShell(git push * --delete *)",
+      "PowerShell(git push * :*)",
+      "PowerShell(git push * --no-verify*)",
+      "PowerShell(git commit --no-verify*)",
+      "PowerShell(git commit * --no-verify*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh release *)",
+      "PowerShell(gh repo edit *)",
+      "PowerShell(gh repo delete *)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/git-guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
     ]
   }
 }

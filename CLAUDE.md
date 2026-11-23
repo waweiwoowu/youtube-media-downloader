@@ -122,3 +122,5 @@ itself) don't need an entry. `CHANGELOG.md` follows Keep a Changelog + SemVer; s
 - Start from the remote (AGENTS.md §12, step 2). Never trust a cached git snapshot, including the
   git status shown at session start.
 - Every turn ends with the live state and "what you do next" as numbered steps.
+- A guard (`.claude/hooks/git-guard.mjs`) blocks the owner's git actions. A block is a reason to
+  stop and ask, never to rephrase the command.
