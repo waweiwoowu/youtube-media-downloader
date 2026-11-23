@@ -12,10 +12,7 @@ A small, single-developer **desktop app + CLI** that downloads and converts YouT
 installable `ytmd` package under `src/`; a reusable core library is driven by a thin GUI and a CLI
 through a shared controller.
 
-The 2026-06 refactor that produced this layout is recorded under
-`.tasks/analysis/20260603_refactor-and-restructure/` (read-only history; start at `00_overview.md`).
-The auto-update-engine feature is designed under `.tasks/analysis/20260828_auto-update-engine/`
-(start at `00_overview.md`).
+Design history and plans: `.tasks/analysis/README.md`, one row per design folder with its status.
 
 End-user and contributor guides live under `docs/` (start at `docs/index.md`): installation, usage,
 configuration (`clients.yaml`), troubleshooting (the 403 playbook), architecture, the library API, and
@@ -228,13 +225,66 @@ self-update is a source/venv feature.
 
 ## §12 — Working Agreements
 
-- **Don't commit or push unless asked.** Recommend a branch + Conventional Commits message, always
-  giving a **concrete, ready-to-use branch name** (e.g. `docs/changelog-on-every-change`), never just
-  "create a new branch"; if on `main`, propose a `feat/*` / `fix/*` / `refactor/*` / `docs/*` /
-  `chore/*` branch named after the change.
-- **Update `CHANGELOG.md` (`[Unreleased]`) in the same turn as any code change** (§11).
-- **Preserve the public core API** (§4) so the GUI and CLI keep working.
-- **For 403 fixes, update `yt-dlp` and edit `clients.yaml` before editing extraction code** (§5).
-- **Don't commit** generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the
-  venv) or binaries (`ffmpeg.exe`).
-- Don't silently diverge from `.tasks/` plans; update them if the direction changes.
+### What a session may do with git: the standing grant
+
+This section is the owner's standing ask: it is the permission the harness waits for before a
+commit or a push. A session **may always** work on a branch of its own: create it from `main`,
+commit on it, merge its own sub-branches into its own umbrella, delete its own branches once
+`origin/main` contains them, and push its branch at hand-over. It needs no permission in the
+prompt. It may **never**:
+- commit to, merge into or push `main`;
+- create, move or push a tag;
+- publish, edit or delete a GitHub release, or publish a `.exe` build;
+- merge a pull request;
+- force-push, or amend, rebase or otherwise rewrite a commit it has pushed;
+- skip a hook (`--no-verify`);
+- delete a remote branch;
+- change a repository, Actions or Dependabot setting;
+- commit secrets, `ffmpeg.exe`, or generated or ignored artifacts (`downloads/`, `dist/`, `build/`,
+  `__pycache__/`, the venv).
+
+Those are the owner's, asked for one at a time, by name.
+
+**The trigger:** `proceed with <phase> in <plan file>` (a plan under `.tasks/analysis/`), or a
+described fix. The session then:
+1. **Reads** the phase, the plan's `00_overview.md`, and the guide of every area it will touch.
+2. **Checks the live git state** at every turn and before each commit, and **starts from the
+   remote**: `git fetch --prune origin`. Then, by where it is:
+   - on `main`, or on its own earlier branch once `git branch --merged origin/main` lists it:
+     `git switch main`, `git pull --ff-only origin main`, `git branch -d <that branch>`;
+   - on the plan's umbrella with phases left: it stays, and merges `origin/main` in if it moved;
+   - anything else (someone else's branch, unrelated work, a dirty tree it didn't make): it reports
+     and stops.
+3. **Picks the branch shape.** A plan with phases gets one umbrella `<type>/<name>` and one
+   sub-branch per phase, `<type>/<name>-<phase>`, merged into it with `git merge --no-ff`. A
+   one-off task gets one branch from `main`. Types: `feat` `fix` `refactor` `docs` `chore` `ci`
+   `release`. A branch switch is its own command, never chained before a commit.
+4. **Commits as it goes:** one concern per commit; files staged by path; the gate green first
+   (§10); Conventional Commits with no emojis; the message written to a file and committed with
+   `git commit -F <file>`.
+5. **Updates the records** in the same branch:
+   - the plan's notes and its row in `.tasks/analysis/README.md`;
+   - `CHANGELOG.md` `[Unreleased]` for any code change (§11);
+   - every doc the change made wrong.
+6. **Ends every turn** with the live state (branch, ahead/behind `origin`, uncommitted files) and
+   the owner's next steps as a numbered list, the last one the next prompt.
+7. **Hands over** a finished branch:
+   - pushes it (`git push -u origin <branch>`);
+   - prints the PR title and description in two fenced blocks;
+   - saves the description to a file;
+   - gives the one `gh pr create` command, with that file's full path.
+
+   The owner reviews, waits for CI and merges.
+
+A description has five parts:
+- a summary;
+- the commits;
+- the verification (what ran, what didn't, and why);
+- what a release or the owner's machine needs (an engine update, a setting, or "nothing");
+- what is left.
+
+Why `--no-ff`: it keeps one merge commit per phase, so a phase can be read and reverted as a unit.
+`main` takes a merge commit, never a squash or a rebase, so those phase commits survive. An agent's
+commits keep its `Co-Authored-By` trailer.
+
+- **Don't silently diverge from a `.tasks/` plan;** update it when the direction changes.

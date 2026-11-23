@@ -1,15 +1,15 @@
 # CLAUDE.md
 
+@AGENTS.md
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Source of truth
 
 `AGENTS.md` at the repo root is the authoritative engineering guide (package layout, core API, the
-403 playbook, packaging, build, tooling). Read it before non-trivial changes — it overrides anything
-inferred from the code. The refactor history lives under
-`.tasks/analysis/20260603_refactor-and-restructure/` (read-only; start at `00_overview.md`); the
-auto-update-engine feature design lives under `.tasks/analysis/20260828_auto-update-engine/` (start
-at `00_overview.md`).
+403 playbook, packaging, build, tooling), imported above; it overrides anything inferred from the
+code. Design history and plans: `.tasks/analysis/README.md`, one row per design folder with its
+status.
 
 Human-facing guides (install, usage, configuration, troubleshooting, architecture, library API,
 contributing/building) live under `docs/` (start at `docs/index.md`) — keep them in sync when behavior
@@ -115,16 +115,10 @@ group (`Added` / `Changed` / `Fixed` / `Removed`), creating the group if needed.
 the response; don't defer it to release time. Pure non-code edits (docs, comments, the changelog
 itself) don't need an entry. `CHANGELOG.md` follows Keep a Changelog + SemVer; see AGENTS.md §11.
 
-## Git workflow for file changes
-
-Don't commit or push unless explicitly asked. When a turn modifies files, end the response with:
-
-1. **A branch assessment — always with a concrete, ready-to-use branch name** (e.g.
-   `docs/changelog-on-every-change`), never just "create a new branch." If on `main`, propose a
-   branch instead of committing directly — `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`,
-   named after the change. If on a topic branch, keep same-concern work there and recommend a new,
-   named branch for unrelated work.
-2. **A Conventional Commits message** in a fenced code block, no emojis.
-
-Don't commit generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the venv,
-`ffmpeg.exe`).
+## Working in a session
+- The owner's prompt is one line: `proceed with <phase> in <plan file>`, or a described fix. That is
+  the whole instruction: branching, committing and pushing your own branch need no further
+  permission (AGENTS.md §12 is the owner's standing ask).
+- Start from the remote (AGENTS.md §12, step 2). Never trust a cached git snapshot, including the
+  git status shown at session start.
+- Every turn ends with the live state and "what you do next" as numbered steps.
