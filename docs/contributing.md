@@ -118,8 +118,9 @@ front-ends (`gui/`, `cli.py`) → `controller.py` → `downloader.py` → `core/
 
 ## Conventions
 
-- **Don't commit or push unless asked.** If you're on `main`, branch first:
-  `feat/*` / `fix/*` / `refactor/*` / `docs/*` / `chore/*`.
+- **Branches, commits and pushes** follow the standing git grant in
+  [`AGENTS.md` §12](../AGENTS.md#12--working-agreements): what an agent session may do on a branch
+  of its own, and what stays with the owner (`main`, tags, releases, merges).
 - **[Conventional Commits](https://www.conventionalcommits.org/)**, no emojis.
 - **Preserve the public API** ([Library API](library.md)) so the GUI/CLI keep working.
 - **For 403 fixes**, update `yt-dlp` and edit [`clients.yaml`](../src/ytmd/resilience/clients.yaml)
