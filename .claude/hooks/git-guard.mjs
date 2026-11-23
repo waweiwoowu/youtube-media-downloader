@@ -252,6 +252,10 @@ export function tokenize(text, shell = 'bash') {
     if (c === '&' && next === '>') { i++; continue; } // bash `&>file`: the `>` below handles it
     if (c === '&') { sep(); i += next === '&' ? 2 : 1; continue; } // `&&`, background, or the PowerShell call operator
     if (c === '|') { sep(); i += next === '|' ? 2 : 1; continue; }
+    if (c === '{' && word && word.value.endsWith('@')) { // git's `@{-1}`, `HEAD@{1}`, `@{u}`
+      const m = /^\{[^{}\s;|&()$]*\}/.exec(text.slice(i, i + 64));
+      if (m) { word.value += m[0]; i += m[0].length; continue; }
+    }
     if (c === ';' || c === '(' || c === ')' || c === '{' || c === '}') { sep(); i++; continue; }
     if (c === '>' || c === '<') {
       if (word && !word.quoted && /^(\d+|\*)$/.test(word.value)) word = null; // a file-descriptor prefix
@@ -316,7 +320,9 @@ export function judge(command, opts = {}) {
   const findings = [];
   // Every directory the command may run git in. A branch check fails if *any* of them is `main`
   // or unknown: the guard doesn't model subshell scope, so it errs toward blocking.
-  const state = { dirs: [o.cwd ? resolveDir(null, o.cwd, o) : null] };
+  // `switched` holds, per directory, every branch an earlier `git switch` / `git checkout` in this
+  // command moves to: the whole command is judged before any of it runs.
+  const state = { dirs: [o.cwd ? resolveDir(null, o.cwd, o) : null], switched: new Map() };
   analyze(command, o.shell, o, state, findings, 0);
   return findings;
 }
@@ -413,17 +419,54 @@ function changeDir(args, o, state) {
   state.dirs.push(resolveDir(base, target, o));
 }
 
-/** 'main' if any directory is on `main`; 'unknown' if any can't be told; else null. */
-function branchState(dirs, o) {
+/**
+ * 'main' if any directory is, or may by then be, on `main`; 'unknown' if any can't be told; else
+ * null. A directory's candidates are its branch now plus every branch the command switched it to
+ * earlier: a chained switch can fail, so the guard keeps them all.
+ */
+function branchState(dirs, o, state) {
   let unknown = false;
   for (const d of new Set(dirs)) {
     if (d === null) { unknown = true; continue; }
     let b;
     try { b = o.branch(d); } catch { b = undefined; }
-    if (b === PROTECTED_BRANCH) return 'main';
-    if (b === undefined) unknown = true;
+    const candidates = [b, ...(state.switched.get(d) ?? [])];
+    if (candidates.includes(PROTECTED_BRANCH)) return 'main';
+    if (candidates.includes(undefined)) unknown = true;
   }
   return unknown ? 'unknown' : null;
+}
+
+/** The branch a `git switch` / `git checkout` moves to: a name, '' (detached), undefined (unknown), or null (none). */
+function switchTarget(cmd, rest) {
+  const tracking = rest.includes('-t') || rest.includes('--track');
+  const name = (t) => {
+    if (t === undefined) return undefined;
+    const short = t.replace(/^refs\/heads\//, '');
+    return tracking && short.includes('/') ? short.slice(short.indexOf('/') + 1) : short;
+  };
+  for (let k = 0; k < rest.length; k++) {
+    const a = rest[k];
+    if (a === '--') return null; // checkout -- <paths>
+    if (['-c', '-C', '-b', '-B', '--create', '--force-create', '--orphan'].includes(a)) return name(rest[k + 1]);
+    if (/^--(create|force-create|orphan)=/.test(a)) return name(a.slice(a.indexOf('=') + 1));
+    if (a === '--detach' || (cmd === 'switch' && a === '-d')) return '';
+    if (a === '-') return undefined;
+    if (a.startsWith('-')) continue;
+    if (cmd === 'checkout' && rest.slice(k + 1).includes('--')) return null; // checkout <tree-ish> -- <paths>
+    return a.startsWith('@{-') ? undefined : name(a);
+  }
+  return null;
+}
+
+function recordSwitch(cmd, rest, dirs, state) {
+  const target = switchTarget(cmd, rest);
+  if (target === null) return;
+  for (const d of dirs) {
+    if (d === null) continue;
+    if (!state.switched.has(d)) state.switched.set(d, new Set());
+    state.switched.get(d).add(target);
+  }
 }
 
 /** True if a short-option cluster holds `letter` before any letter that takes a value. */
@@ -460,7 +503,7 @@ function judgeGit(args, text, o, state, findings) {
   if (cmd === undefined) return;
 
   const onMain = (what) => {
-    const s = branchState(dirs, o);
+    const s = branchState(dirs, o, state);
     if (s === 'main') block(`${what} on \`main\``);
     else if (s === 'unknown') {
       block(`${what}, and the guard can't tell on which branch (a variable or a missing directory); run it from the repo with a literal path`);
@@ -489,7 +532,7 @@ function judgeGit(args, text, o, state, findings) {
       onMain('pulls without `--ff-only`, which can make a merge commit,');
       break;
     case 'push':
-      judgePush(rest, dirs, o, block);
+      judgePush(rest, dirs, o, state, block);
       break;
     case 'tag':
       judgeTag(rest, block);
@@ -505,13 +548,14 @@ function judgeGit(args, text, o, state, findings) {
     case 'checkout':
     case 'switch':
       if (rest.some((a, idx) => /^(-B|-C|--force-create)$/.test(a) && rest[idx + 1] === PROTECTED_BRANCH)) block('resets `main`');
+      recordSwitch(cmd, rest, dirs, state);
       break;
     default:
       break;
   }
 }
 
-function judgePush(rest, dirs, o, block) {
+function judgePush(rest, dirs, o, state, block) {
   const pos = [];
   for (let k = 0; k < rest.length; k++) {
     const a = rest[k];
@@ -538,7 +582,7 @@ function judgePush(rest, dirs, o, block) {
   }
 
   const current = (what) => {
-    const s = branchState(dirs, o);
+    const s = branchState(dirs, o, state);
     if (s === 'main') block(`${what}, which is \`main\``);
     else if (s === 'unknown') block(`${what}, which the guard can't identify`);
   };

@@ -55,7 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   actions that `AGENTS.md` §12 keeps for the owner: committing to, merging into or pushing `main`;
   tags; force-pushes; `--no-verify`; deleting remote branches; merging PRs; GitHub releases; and
   repository or Actions settings. It reads command text (quotes, chains, nested shells, Git Bash
-  `/c/...` paths, PowerShell location changes) and fails closed on input it can't read. It is a speed
+  `/c/...` paths, PowerShell location changes, a `git switch` earlier in the same command) and fails
+  closed on input it can't read. It is a speed
   bump, not a security boundary. Tests: `node --test ".claude/hooks/*.test.mjs"` (Node 22+).
 
 ### Changed

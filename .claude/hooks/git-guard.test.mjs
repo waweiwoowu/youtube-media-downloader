@@ -289,6 +289,31 @@ describe('directories the guard cannot know', () => {
   expectAllowed(['cd "$REPO" && git push -u origin feat/x'], { cwd: 'C:\\feat' });
 });
 
+describe('a switch earlier in the same command', () => {
+  // The whole command is judged before any of it runs, so the branch at hook time isn't enough.
+  expectBlocked([
+    'git switch main; git commit -m x',
+    'git checkout main && git merge feat/x',
+    'git switch main && git push',
+    'git switch main && git push origin HEAD',
+    'git switch -; git commit -m x',
+    'git checkout @{-1} && git commit -m x',
+    'git switch --track origin/main && git commit -m x',
+    'git -C ../try switch main; git -C ../try commit --allow-empty -m "guard try"',
+  ], { cwd: 'C:\\feat' });
+  // The Phase B live try that got through before this rule existed:
+  expectBlocked([
+    'git -C ..\\try switch main; if ($?) { git -C ..\\try commit --allow-empty -m "guard try ps" }',
+  ], { cwd: 'C:\\feat', shell: 'powershell' });
+  expectAllowed([
+    'git commit -m x; git switch main',
+    'git switch feat/y && git commit -m x',
+    'git checkout main -- file.txt && git commit -m x',
+    'git checkout -- file.txt && git commit -m x',
+    'git switch main && git pull --ff-only origin main',
+  ], { cwd: 'C:\\feat' });
+});
+
 describe('the scratch clone of the Phase B live tries', () => {
   expectBlocked(['git -C ../try commit --allow-empty -m "guard try"'], {
     cwd: 'C:\\feat', layout: { ...LAYOUT, 'C:\\try': 'main' },
