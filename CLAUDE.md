@@ -8,10 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `AGENTS.md` at the repo root is the authoritative engineering guide (package layout, core API, the
 403 playbook, packaging, build, tooling), imported above; it overrides anything inferred from the
-code. The refactor history lives under
-`.tasks/analysis/20260603_refactor-and-restructure/` (read-only; start at `00_overview.md`); the
-auto-update-engine feature design lives under `.tasks/analysis/20260828_auto-update-engine/` (start
-at `00_overview.md`).
+code. Design history and plans: `.tasks/analysis/README.md`, one row per design folder with its
+status.
 
 Human-facing guides (install, usage, configuration, troubleshooting, architecture, library API,
 contributing/building) live under `docs/` (start at `docs/index.md`) — keep them in sync when behavior

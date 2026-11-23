@@ -12,10 +12,7 @@ A small, single-developer **desktop app + CLI** that downloads and converts YouT
 installable `ytmd` package under `src/`; a reusable core library is driven by a thin GUI and a CLI
 through a shared controller.
 
-The 2026-06 refactor that produced this layout is recorded under
-`.tasks/analysis/20260603_refactor-and-restructure/` (read-only history; start at `00_overview.md`).
-The auto-update-engine feature is designed under `.tasks/analysis/20260828_auto-update-engine/`
-(start at `00_overview.md`).
+Design history and plans: `.tasks/analysis/README.md`, one row per design folder with its status.
 
 End-user and contributor guides live under `docs/` (start at `docs/index.md`): installation, usage,
 configuration (`clients.yaml`), troubleshooting (the 403 playbook), architecture, the library API, and
