@@ -44,6 +44,14 @@ So at the level of names the guides are true. The drift is in statements of **st
 | S11 | "This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository." (`CLAUDE.md` L3) | `/init` boilerplate with no content | noise | Dropped in C2 |
 | S12 | "they're only safe because the Free plan has no branch protection" (`AGENTS.md` §10) | True today (the API answers 403) | platform status in a guide | C1 moves the fact to `docs/status.md`; the rule stays |
 
+Added from the owner's `/doctor prompt-audit` (`records/03_prompt_audit.md`, F5, F7 and F8):
+
+| # | Statement (where) | Fact | Kind | Fixed by |
+|---|---|---|---|---|
+| S13 | "— this is mandatory." (`CLAUDE.md:112`); "— this is mandatory, not optional." (`AGENTS.md:219`) | The rule is already a bold heading and is stated three times; the emphasis was in the first draft (`ee529b9`), not added after a failure | pressure language | C2 (`CLAUDE.md`), C5: keep the rule, drop the intensifier |
+| S14 | "Additive since: `.quality_options` …" (`AGENTS.md:89`) | Phrased relative to an older API the reader never saw | relative wording | C5: "Also public: …" |
+| S15 | "don't reintroduce a UTF-16 `requirements.txt`" (`CLAUDE.md:100`) against "Do **not** reintroduce a hand-edited or UTF-16 `requirements.txt`" (`AGENTS.md:179`) | No `requirements.txt` exists; the UTF-16 part is history, and the two guides ban different things | history wording; contradiction X8 | C2, C5: "don't add a hand-edited `requirements.txt`" |
+
 Outside this plan's scope: `install.bat` L54–58 tells the user to download ffmpeg by hand and
 doesn't mention `scripts/fetch_ffmpeg.py`. That is runtime text, which this plan doesn't change.
 It is listed for a later fix.
@@ -84,6 +92,7 @@ It is listed for a later fix.
 | X5 | The guides ↔ practice | Branch types (S8) | D5 |
 | X6 | The guides ↔ the `.bat` files | "One-line" (S7) | D16 |
 | X7 | The harness ↔ the grant | Claude Code's built-in instructions say "Commit or push only when the user asks. If on the default branch, branch first." | The grant says in words that it is the owner's standing ask (`06` §6) |
+| X8 | `CLAUDE.md:100` ↔ `AGENTS.md:179` | Which `requirements.txt` is banned: "UTF-16" against "hand-edited or UTF-16" (S15; found by the owner's prompt audit) | C2, C5 |
 
 No other rule contradicts another. The two guides agree everywhere else, because one copies the
 other.

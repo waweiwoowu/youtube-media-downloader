@@ -5,13 +5,16 @@ Taken on 2026-11-24 at `e18de06` (`main`, clean, level with `origin/main`). The 
 `PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe <script>`. Scripts that list files use
 `git ls-files -z`, so this record's own folder (untracked when measured) is not counted.
 
-## 0. Owner-run measurements (to fill in)
+## 0. Owner-run measurements
 
-| Command | Result |
+The owner ran these on 2026-11-24 in fresh sessions at `e18de06`. The full outputs and their mapping
+to the plan are in `03_prompt_audit.md`.
+
+| Command | Result before Phase C |
 |---|---|
-| `/context all`, **Memory files** rows (tokens) | _before Phase C:_ |
-| `/doctor prompt-audit` findings | _before Phase C:_ |
-| `/status`, instruction-length warnings | _before Phase C:_ |
+| `/context all`, **Memory files** | `CLAUDE.md` 3.2k + `AGENTS.md` 5.7k = **8.9k tokens**, out of 41.1k loaded at launch (21.7%). The guides run at 2.41 chars per token |
+| `/doctor prompt-audit` | 8 findings (F1–F8) with 11 proposed edits in the two root guides, plus 5 flags. F1–F4 agree with S6, S5, S7 and S1; F5, F7 and F8 are new (S13–S15). Not applied |
+| `/status`, instruction-length warnings | not reported |
 
 ## 1. Environment
 

@@ -27,7 +27,7 @@ Claude Code **2.1.317** as installed here. Every version floor the docs name is 
 | On-demand size cap | Subdirectory `CLAUDE.md` (and its imports) and path-scoped rules: 40,000 characters on a 200K window, 150,000 on a 1M window (later models). "Claude receives only the start of it." Applied since v2.1.309. | — (the plan's cap of 30,000 leaves margin on a 200K window) |
 | Auto memory | First 200 lines or 25 KB of `MEMORY.md` in `~/.claude/projects/<project>/memory/`; "`<project>` path is derived from the git repository" | The current slug's folder is **empty**. The old slug (the repo's previous path) holds two stale files (`05` §5) |
 | HTML comments | "Block-level HTML comments … in CLAUDE.md files are stripped before the content is injected" | Unused. Free maintainer notes, e.g. "§ numbers are cited elsewhere" |
-| Measuring | `/context all` lists **Memory files**; `/doctor prompt-audit` (v2.1.283+) finds stale or conflicting instructions; a startup warning fires over the recommended length | Not run (an agent can't run slash commands): owner step 1 in `00` |
+| Measuring | `/context all` lists **Memory files**; `/doctor prompt-audit` (v2.1.283+) finds stale or conflicting instructions; a startup warning fires over the recommended length | The owner ran both on 2026-11-24 (`records/03_prompt_audit.md`). `AGENTS.md` shows under Memory files as "Project" |
 
 **Consequence.** On this machine both guides load and cost the full 21,470 characters. Anywhere
 else (a cloud session, another machine, a reset user config), only `CLAUDE.md` loads. The canonical
@@ -86,15 +86,20 @@ Baselines for the later extraction audits, by `git show HEAD:<file> | grep -c '^
 | `AGENTS.md` | 13,801 | yes, but loaded by a user setting |
 | Auto memory (current slug) | 0 | no (machine-local) |
 | User `CLAUDE.md`, rules | 0 | no |
-| Harness: system prompt, tool definitions, the skills listing (synced Anthropic skills and built-ins), MCP server instructions | not measured | no |
+| Harness: system prompt 3.9k, tools 21k, skills 5.9k, MCP tools and instructions 1.4k (tokens) | — | no |
 | **Repo total** | **21,470** | |
 
-**Tokens: not measured.** Record the `/context all` figures here when the owner runs it:
+**Tokens**, from the owner's `/context all` on 2026-11-24 (`records/03_prompt_audit.md`):
 
-| Memory file | Tokens (before) | Tokens (after Phase C) |
-|---|---|---|
-| `CLAUDE.md` | _owner to fill_ | |
-| `AGENTS.md` | _owner to fill_ | |
+| Memory file | Chars | Tokens (before) | Chars per token | Tokens (after Phase C) |
+|---|---|---|---|---|
+| `CLAUDE.md` | 7,669 | 3.2k | 2.40 | |
+| `AGENTS.md` | 13,801 | 5.7k | 2.42 | |
+| **Both** | **21,470** | **8.9k** | **2.41** | target ≤ 5,200 (D1) |
+
+The guides are 21.7% of the 41.1k tokens that load at launch; the rest belongs to the harness. At
+2.41 characters per token (dense Markdown: code spans, paths, punctuation), a token estimate made
+from a typical 3.5–4 characters per token would undercount by about a third.
 
 ---
 

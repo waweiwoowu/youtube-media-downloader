@@ -8,8 +8,10 @@ git practice they work under, and the GitHub platform around it. This plan has t
 is guides that are **shorter, truer, and loaded only where they are needed**. The second is a
 **written, bounded grant** that lets a session branch, commit and push its own work. Neither may
 lose a rule or change runtime code.
-**Status:** **Phase 1 (audit) complete. Analysis only:** no code, guide, setting, branch or platform
-setting was changed. Phases 2–4 wait for the owner's answers in `07_decisions.md`.
+**Status:** **Phase 1 (audit) complete. Decisions accepted on 2026-11-24** ("accept the
+recommendations"), with D1 corrected to the measured token ratio (`07`). The owner's `/context all`
+and `/doctor prompt-audit` are recorded in `records/03_prompt_audit.md`. **Next: Phase A**, on the
+owner's prompt. Until then no code, guide, setting, branch or platform setting has been changed.
 **Verified against:** Claude Code 2.1.317 (docs at code.claude.com read on 2026-11-24), git 2.51.2,
 gh 2.103.3, Node 24.22.2, Python 3.14.2, and the GitHub API on 2026-11-24.
 
@@ -30,6 +32,7 @@ gh 2.103.3, Node 24.22.2, Python 3.14.2, and the GitHub API on 2026-11-24.
 | `08_implementation_plan.md` | Phases 3–4: one pull request or umbrella sub-branch per phase, checks, exit criteria |
 | `records/01_measurements.md` | Raw outputs of every measurement, with the commands |
 | `records/02_scripts.md` | The measurement scripts, word for word, to measure again in Phase 4 |
+| `records/03_prompt_audit.md` | The owner's `/context all` and `/doctor prompt-audit` output, mapped to the plan; the audit's unapplied patch |
 
 ---
 
@@ -37,8 +40,9 @@ gh 2.103.3, Node 24.22.2, Python 3.14.2, and the GitHub API on 2026-11-24.
 
 1. **A third of the launch set is a copy, and the canonical guide loads only on this machine.**
    The repo's always-loaded text is 21,470 characters: `CLAUDE.md` 7,669 and `AGENTS.md` 13,801.
-   Every content unit of `CLAUDE.md` restates `AGENTS.md`, which is 7,338 characters or 34% of the
-   set (`03` §1). `AGENTS.md` loads at all only because this machine's `~/.claude/settings.json`
+   `/context all` counts them as **8.9k tokens** (3.2k + 5.7k), 21.7% of the 41.1k that load at
+   launch. Every content unit of `CLAUDE.md` restates `AGENTS.md`, which is 7,338 characters or 34%
+   of the set (`03` §1). `AGENTS.md` loads at all only because this machine's `~/.claude/settings.json`
    sets `instructionFiles: claude-md-and-agents-md`. That key is ignored in project files, and
    cloud sessions don't read user settings. By default, a repo with a `CLAUDE.md` gets only
    `CLAUDE.md`. Its "Read it [AGENTS.md] before non-trivial changes" is the words-only pointer the
@@ -92,6 +96,13 @@ gh 2.103.3, Node 24.22.2, Python 3.14.2, and the GitHub API on 2026-11-24.
      logic).
    - The memory of the old repo path is stale and is reachable only through a committed
      `additionalDirectories` entry (`02`, `05` §5).
+   - Found by the owner's `/doctor prompt-audit`:
+     - pressure language ("this is mandatory, not optional") on a rule already bold and stated three
+       times;
+     - "Additive since:" phrased relative to an older API;
+     - the `requirements.txt` rule worded differently in the two guides.
+
+     These are `02` S13–S15, handled in C5 (`records/03_prompt_audit.md`).
 
 Constraints found:
 - `AGENTS.md` §3, §4, §5 and §11 are cited from other files, and §4, §5 and §11 also from inside the
@@ -114,16 +125,16 @@ short page (`docs/status.md`). Design-folder status goes to one index with a sta
 (`.tasks/analysis/README.md`). Procedures go to the `docs/` pages that already hold most of them.
 A guard hook and deny rules stop the owner's git actions; neither is a security boundary, and the
 reviewer has the last word. A local check confirms that every cited `§N` and every anchor resolves,
-and that no area guide exceeds the size cap. Expected result: about 21,500 characters at launch
-drop to 12,500 or fewer, with the grant added (`06`).
+and that no area guide exceeds the size cap. Expected result: about 21,500 characters (8.9k tokens)
+at launch drop to 12,500 or fewer (≤ 5,200 tokens), with the grant added (`06`).
 
 ---
 
-## Decisions the owner must take (details and options in `07`)
+## Decisions (all accepted on 2026-11-24; details and options in `07`)
 
-| # | Decision | Recommendation | Needed before |
+| # | Decision | Accepted option | Needed before |
 |---|---|---|---|
-| D1 | Token budget for the launch set | ≤ 3,500 tokens as `/context all` reports it (≈ 12,500 chars); measure "before" first | Phase C |
+| D1 | Token budget for the launch set | **Corrected:** ≤ 5,200 tokens as `/context all` reports it (= 12,500 chars at the measured 2.41 chars/token; before: 8.9k). The first figure, 3,500, came from an estimate | Phase C |
 | D2 | Canonical root file and how it loads | `AGENTS.md` canonical; `CLAUDE.md` starts with `@AGENTS.md` | Phase A |
 | D3 | Adopt the standing grant and its never-list | Adopt the draft in `06` §6 | Phase A |
 | D4 | Branch shape for phased plans | Umbrella + one sub-branch per phase, merged `--no-ff` | Phase A |
@@ -159,9 +170,9 @@ A large-doc split (step 7 in the brief) is **not needed**. The largest page in `
 
 ## Not verified in this phase
 
-- **Token counts.** `/context all` can't be run from inside a session. All sizes here are characters
-  (code points, from the stored LF blobs), not tokens.
-- **`/doctor prompt-audit` output.** The owner runs it (v2.1.283+, available on 2.1.317).
+- **Measured by the owner afterwards:** token counts (`/context all`) and `/doctor prompt-audit`, in
+  `records/03_prompt_audit.md`. Elsewhere in this folder, sizes are characters (code points, from
+  the stored LF blobs).
 - **Hook argument expansion.** The docs show `${CLAUDE_PROJECT_DIR}` in a hook's `command`, not in
   its `args`.
 - **Workspace trust for hooks.** Whether hooks in a committed `.claude/settings.json` wait for trust.
@@ -175,11 +186,14 @@ A large-doc split (step 7 in the brief) is **not needed**. The largest page in `
 
 ## The owner's next steps
 
-1. In a fresh session on `main`, run `/context all` and `/doctor prompt-audit`. Paste the
-   **Memory files** rows and the audit's findings into `records/01_measurements.md` §0, or give them
-   to the next session.
-2. Answer D2–D5 and D9, the Phase A decisions in `07`, or reply "accept the recommendations".
-3. Prompt the next session with `proceed with Phase A in
+1. ~~Run `/context all` and `/doctor prompt-audit`.~~ Done 2026-11-24 (`records/03_prompt_audit.md`).
+2. ~~Answer the decisions.~~ Done 2026-11-24: all recommendations accepted. Confirm or change the
+   corrected D1 budget (≤ 5,200 tokens).
+3. Get this folder onto `main` before Phase A. A Phase A session starts from `main` (grant step 2),
+   and the plan file has to be there. The folder is on `docs/agent-guides-audit` (`015cd7d`, not
+   pushed), with the decision updates as a second commit. Push, open the PR and merge it; it is
+   docs only and starts no CI run.
+4. Prompt the next session with `proceed with Phase A in
    .tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md`. Paste the grant
    text from `06` §6 under that prompt: until Phase A merges, the prompt is the only place the
    grant exists.

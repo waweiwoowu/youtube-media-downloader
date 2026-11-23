@@ -11,13 +11,14 @@ Rules for every phase:
   `.tasks/analysis/README.md` (from Phase A on).
 - **No runtime code changes in any phase.**
 
-The branch names follow D4 and D5 as recommended. Adjust them if the owner answers otherwise.
+All decisions were accepted as recommended on 2026-11-24 (`07`). D1 is corrected to ≤ 5,200 tokens.
+The branch names follow D4 and D5.
 
 | Phase | Branch | Lands as | Needs |
 |---|---|---|---|
-| A | `docs/agent-git-grant` | PR 1, alone, first | D2, D3, D4, D5, D9; the grant pasted under the prompt |
-| B | `chore/agent-git-guard` | PR 2 | A merged; D6, D11; the permission edit asked for **in words** |
-| C | umbrella `docs/agent-guides-restructure`, sub-branches `…-c1-status` … `…-c6-guide-check` | PR 3 (one umbrella, `--no-ff` phase merges) | A and B merged; D1, D7, D8, D10, D14, D15, D16 |
+| A | `docs/agent-git-grant` | PR 1, alone, first | the grant pasted under the prompt (decisions D2–D5, D9: accepted) |
+| B | `chore/agent-git-guard` | PR 2 | A merged; the permission edit asked for **in words** (D6, D11: accepted) |
+| C | umbrella `docs/agent-guides-restructure`, sub-branches `…-c1-status` … `…-c6-guide-check` | PR 3 (one umbrella, `--no-ff` phase merges) | A and B merged (D1, D7, D8, D10, D14–D16: accepted) |
 | D | on the umbrella, then on `main` after the merge | records only | C ready for hand-over |
 
 ---
@@ -108,7 +109,9 @@ Status goes first so that a release in the middle of the plan (D14) edits one pa
 - `docs(analysis): record the CLAUDE.md extraction audit`: `records/C2_claude_extraction.md`. It
   has one row per removed sentence or bullet (about 40):
   `| # | Old place | Kind | Key phrase | New home |`. Most new homes are "`AGENTS.md` §N (already
-  there)". The six details only `CLAUDE.md` held go where `03` §1 says.
+  there)". The six details only `CLAUDE.md` held go where `03` §1 says. The prompt audit's
+  `CLAUDE.md` hunks (F1, F3, F5, F6, F8) fall away with the removed text. The record notes each one
+  against its row (`records/03_prompt_audit.md`).
 - The record also holds:
   - bullet counts, 19 before against the new count;
   - script output showing each key phrase found at its new home;
@@ -159,6 +162,12 @@ A rewording pass on `AGENTS.md`, with no moves:
 - rules into the rule shape;
 - the D16 `.bat` wording;
 - "after `pre-commit install`" (`02` S5);
+- the prompt audit's `AGENTS.md` wordings (`records/03_prompt_audit.md`):
+  - drop "— this is mandatory, not optional" (F5, S13);
+  - "Also public:" for "Additive since:" (F7, S14);
+  - "Don't add a hand-edited `requirements.txt`" (F8, S15);
+  - F2's pre-commit sentence, as written there;
+  - F3 is covered by the D16 wording;
 - a one-line map of the area rules in the preamble.
 
 The record (`records/C5_tightening.md`) holds:
@@ -205,7 +214,7 @@ On the umbrella, before hand-over (`records/D_verification.md`):
 On `main`, after the owner merges:
 
 4. **The owner runs these and records the results:**
-   - `/context all`: the **Memory files** tokens after, against before (D1);
+   - `/context all`: the **Memory files** tokens after, against the 8.9k before (D1: ≤ 5,200);
    - `/doctor prompt-audit`: its findings;
    - `/status`: any length warning.
 5. **Dry reads.** A fresh session, given only the guides, answers the questions below. For the

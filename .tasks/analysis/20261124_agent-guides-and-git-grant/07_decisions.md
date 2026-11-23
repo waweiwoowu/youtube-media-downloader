@@ -1,7 +1,19 @@
 # 07 — Decisions for the owner
 
-Answer by number, e.g. "D2 A, D3 accept, D4 A …", or "accept all recommendations". Decisions are
-grouped by the phase that needs them, so Phase A can start before the rest are answered.
+**Answered 2026-11-24: "accept the recommendations".** Every decision below, D1–D16, takes its
+recommended option. One correction needs the owner's confirmation:
+
+- **D1, corrected.** Its recommendation joined two numbers, "≤ 3,500 tokens" and "about 12,500
+  characters". The owner's `/context all` (`records/03_prompt_audit.md`) measured 2.41 characters
+  per token, so those two numbers no longer agree:
+  - 3,500 tokens is about 8,400 characters, which can't hold the grant plus the cross-cutting rules
+    without cutting rules;
+  - 12,500 characters is about 5,200 tokens.
+
+  The plan keeps the character target that `06` §10 is built on. **The budget is ≤ 5,200 tokens.**
+  The record says so, and the owner can still name another number.
+
+Decisions are grouped by the phase that needs them.
 
 ---
 
@@ -81,10 +93,12 @@ grouped by the phase that needs them, so Phase A can start before the rest are a
 ## Needed before Phase C
 
 ### D1 — A token budget for the launch set
-- **Recommended: at most 3,500 tokens for `CLAUDE.md` plus `AGENTS.md` (including any imports), as
-  `/context all` reports them.** Expect that to be about 12,500 characters. First record the
-  "before" figure (`00`, owner step 1). If the target is missed, the record says so and the owner
-  decides; no rule is cut to make the number.
+- **Accepted, as corrected (see the top of this page): at most 5,200 tokens for `CLAUDE.md` plus
+  `AGENTS.md` (including any imports), as `/context all` reports them.** That is the 12,500-character
+  target at the measured 2.41 characters per token. "Before" is 8.9k tokens (3.2k + 5.7k), so the
+  target is a 42% cut. The first recommendation said 3,500 tokens; that figure came from an
+  estimated ~3.6 characters per token, which the measurement disproved. If the target is missed,
+  the record says so and the owner decides; no rule is cut to make the number.
 
 ### D7 — Where the per-area rules live
 - **B (recommended):** path-scoped `.claude/rules/<area>.md` for resilience, gui, tests and ci

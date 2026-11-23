@@ -135,7 +135,7 @@ comments cite these paths, so a folder never moves.
 | [`20260603_refactor-and-restructure`](20260603_refactor-and-restructure/00_overview.md) | the `src/ytmd` package, config-driven 403 recovery, tooling | built (PR #1); released in `v0.2.0`; reviewed in `06` |
 | [`20260828_auto-update-engine`](20260828_auto-update-engine/00_overview.md) | engine staleness check, launcher, update and relaunch | Phases 0–3 built (PR #6, 2026-09-16); Phase 4 deferred; tagged `v0.3.0-alpha.1`; not in a stable release |
 | [`20261111_audio-source-and-mp3-pipeline`](20261111_audio-source-and-mp3-pipeline/00_overview.md) | audio stream selection, MP3 conversion check | R1 built (PR #11, 2026-11-14); unreleased |
-| [`20261124_agent-guides-and-git-grant`](20261124_agent-guides-and-git-grant/00_overview.md) | agent guides, the standing git grant, the guard | Phase 1 audit done; waiting for the owner's decisions |
+| [`20261124_agent-guides-and-git-grant`](20261124_agent-guides-and-git-grant/00_overview.md) | agent guides, the standing git grant, the guard | Phase 1 audit done; decisions accepted 2026-11-24; Phase A next |
 ```
 
 ## 4. Area guides: rules that load only where they matter
@@ -378,7 +378,7 @@ Every artifact is classified, so nothing falls through to the planner's fail-ope
 |---|---|---|
 | `CLAUDE.md` | 130 lines, 7,669 chars | ≈ 30 lines, ≈ 1,900 chars (brief: under ~100 lines) |
 | `AGENTS.md` | 240 lines, 13,801 chars | ≤ 200 lines, ≤ 10,500 chars, with the grant (brief: under ~300) |
-| **Launch set (repo)** | **21,470 chars** | **≤ 12,500 chars** (−42%), tokens per D1 |
+| **Launch set (repo)** | **21,470 chars, 8.9k tokens** (`/context all`) | **≤ 12,500 chars, ≤ 5,200 tokens** (−42%; D1 as corrected) |
 | Area guides | — | each ≤ 30,000 chars (expected 900–3,000) |
 
 If a target is missed, the record says so and the owner decides. Rules are never cut to make a
