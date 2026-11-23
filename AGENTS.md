@@ -203,7 +203,8 @@ self-update is a source/venv feature.
   `docs/contributing.md#continuous-integration`):
   - a test that reads a file outside `src/` and `tests/` must be registered in the planner's `TEST_INPUTS`;
   - never add a path a check reads to the workflow's `paths` negations, and remove those filters if
-    checks ever become required (they're only safe because the Free plan has no branch protection);
+    checks ever become required (they're only safe while no check can be required:
+    `docs/status.md#hosts`);
   - merge a PR only after its CI run passes, one at a time: the `main` push run then skips checks
     for a tree the PR already verified (`verified-tree-<hash>` artifact).
 
@@ -219,7 +220,7 @@ self-update is a source/venv feature.
   `## [Unreleased]` heading in the correct group (`Added` / `Changed` / `Fixed` / `Removed`), creating
   the group if it doesn't exist yet. Do this in the **same turn** as the code change, before ending the
   response — don't defer it to release time. Pure non-code edits (docs, comments, the changelog itself)
-  don't need an entry. Current release: `0.2.1`.
+  don't need an entry. Current release: `docs/status.md#release`.
 
 ---
 
