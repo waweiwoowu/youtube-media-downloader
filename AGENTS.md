@@ -80,7 +80,7 @@ has loaded it holds files pip must replace.
 
 ## §4 — Core Library Conventions (`downloader.py`)
 
-- **Public API** (keep stable — the GUI/CLI depend on it):
+- **Public API** (keep stable, or provide thin wrappers — the GUI/CLI depend on it):
   `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)`, `.safe_title`,
   `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
   `.convert_mp3_to_wav(path)`. Additive since: `.quality_options`, and the optional
