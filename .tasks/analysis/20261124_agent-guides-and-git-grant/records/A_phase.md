@@ -16,7 +16,8 @@ therefore **not pushed**; the owner pushes it and opens the PR (see "Hand-over")
 | A2 | `f19db2f` | `docs(claude): import AGENTS.md and defer git rules to §12` | `CLAUDE.md` |
 | A3 | `2daa11d` | `docs(contributing): point session git rules to AGENTS.md §12` | `docs/contributing.md` |
 | A4 | `f6e8daf` | `docs(analysis): add the design index with a status column` | `.tasks/analysis/README.md`, `AGENTS.md`, `CLAUDE.md` |
-| A5 | (this commit) | `docs(analysis): record Phase A` | this file, `.tasks/analysis/README.md` |
+| A5 | `a25bc2b` | `docs(analysis): record Phase A` | this file, `.tasks/analysis/README.md` |
+| A5′ | (follows A5) | `docs(analysis): fill in the Phase A record's changed paths` | this file: A5 was committed with a placeholder in "Changed paths" |
 
 What each one did:
 - **A1.** §12 is the `06` §6 draft, word for word, as D3–D5 accepted it. The old §12 bullets that
@@ -131,13 +132,16 @@ in it allows an action on `main`, a tag, a release or a setting.
 
 ### Changed paths
 
-`git diff --name-status origin/main...HEAD` at this commit:
+`git diff --name-status origin/main...HEAD` after A5. These are the five paths the plan names, and
+no others:
 
 ```
-M	.tasks/analysis/20261124_agent-guides-and-git-grant/records/A_phase.md
+A	.tasks/analysis/20261124_agent-guides-and-git-grant/records/A_phase.md
+A	.tasks/analysis/README.md
+M	AGENTS.md
+M	CLAUDE.md
+M	docs/contributing.md
 ```
-
-(Filled in below by the check after the commit; see "Hand-over".)
 
 ## Not verified here
 
