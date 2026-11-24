@@ -62,7 +62,7 @@ src/ytmd/
 │   ├── sanitize.py      # filename sanitization (pure)
 │   ├── formats.py       # FormatProfile table + availability detection (pure)
 │   └── quality.py       # quality choices + size estimates from the probe; selection overlay (pure)
-├── resilience/          # the 403 story
+├── resilience/          # the 403 story + the engine updater
 │   ├── clients.yaml     # the editable knobs (formats, ladder, cookies, UA)
 │   ├── config.py        # load/parse clients.yaml -> typed config (cached)
 │   ├── strategies.py    # AttemptParams -> yt-dlp options overlay (pure)
@@ -74,8 +74,13 @@ src/ytmd/
 │   ├── ffmpeg.py        # locate_ffmpeg + configure_ffmpeg (one discovery site)
 │   └── convert.py       # mp3 -> wav (a direct ffmpeg call)
 └── gui/
+    ├── __init__.py      # re-exports main
     ├── app.py           # Tk view (widgets + UI state only)
     └── __main__.py      # `python -m ytmd.gui`
+tests/                   # pytest (unit/), conftest.py
+scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
+docs/                    # human-facing guides (start at docs/index.md)
+pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
 ```
 
 ## The download flow

@@ -28,47 +28,18 @@ in sync when behavior changes.
 - `ffmpeg` on PATH, or `python scripts/fetch_ffmpeg.py` (Windows) to place `ffmpeg.exe` at the repo root.
 
 ### Setup
-```bash
-python -m venv .venv
-.venv\Scripts\activate                # Windows  (source .venv/bin/activate elsewhere)
-pip install -e ".[dev]"               # app + dev tooling
-```
+Setup and commands: `docs/installation.md`, `docs/usage.md`, `docs/contributing.md#dev-setup`.
+
 Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI). These `.bat` files
 are **thin bridges** to the Python entry points — one-liners that spare you `.venv\Scripts\activate`
 plus the full command; keep them logic-free and put behavior in Python. A reference to "`run_gui.bat`"
 means the Python it launches (`ytmd.launcher`, which supervises the GUI), not the script itself.
 
-### Run
-```bash
-ytmd-gui              # GUI via the launcher (= python -m ytmd.launcher)
-ytmd <url> --mp3 --mp4 -o ./out       # CLI download
-ytmd <url>            # CLI extract-only (title + available formats)
-ytmd --check-engine   # engine version + whether an update is recommended
-ytmd --update-engine  # update yt-dlp (--channel nightly for pre-releases)
-```
-
 ---
 
 ## §3 — Project Structure
 
-```
-src/ytmd/
-├── __init__.py          # re-exports YouTubeMediaDownloader, __version__
-├── __main__.py          # python -m ytmd -> cli.main
-├── cli.py               # argparse CLI (download, --check-engine, --update-engine)
-├── controller.py        # DownloadController: orchestration shared by GUI + CLI
-├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
-├── errors.py            # typed exception hierarchy + friendly_message / is_forbidden
-├── launcher.py          # supervisor: runs the GUI, applies engine updates between runs
-├── core/                # url.py, sanitize.py, formats.py, quality.py (pure domain logic)
-├── resilience/          # the 403 story + the engine updater (clients.yaml, policy, engine, …)
-├── postprocess/         # ffmpeg.py (discovery + configure_ffmpeg), convert.py (mp3->wav)
-└── gui/                 # app.py (Tk view), __init__/__main__
-tests/                   # pytest (unit/), conftest.py
-scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
-docs/                    # human-facing guides (start at docs/index.md)
-pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
-```
+The package layout: `docs/architecture.md#package-layout`.
 
 Module boundaries: `core/` and `resilience/strategies.py`/`policy.py` are **pure** (no network, no
 global state); only `downloader.py` touches yt-dlp's network calls. Keep it that way. Nothing the
@@ -115,25 +86,11 @@ re-hard-code a ladder in Python.
 2. **Edit `src/ytmd/resilience/clients.yaml`** — the format selectors and the ordered recovery
    `ladder` (cookie sources, player clients, proxy, format fallbacks) are data. Add/reorder steps there.
 
-How it works (`resilience/`):
-- `config.py` loads `clients.yaml`; `strategies.py` turns an `AttemptParams` into a yt-dlp options
-  overlay (pure — no instance mutation); `policy.py`'s `run_with_resilience` runs the base attempt
-  and, on `ForbiddenError`, walks the ladder (fail-fast on a non-403 first attempt; tolerant of
-  per-step failures); `engine.py` checks and updates yt-dlp.
-- UA headers are **off by default** (yt-dlp uses its own per-client headers); re-enable via
-  `user_agents.enabled` in the YAML.
 - **A ladder-exhausted 403 is re-raised as a typed `ForbiddenError`** (carrying the friendly "update
   the engine" message), not a bare `Exception`, so front-ends can branch on it. The GUI catches it on
   both fetch and download and **offers to update the download engine**, through the restart flow below.
-- **Engine self-update (source/venv installs).** pip can't hot-reload an imported `yt_dlp`, so an update
-  needs a fresh process: `run_gui.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
-  child. Every GUI update action (menu, startup notice, 403 prompt) exits with `EXIT_UPDATE_REQUESTED`
-  (42) — refused while a download runs — and the launcher updates on the remembered channel, records the
-  outcome, and relaunches. A daily, fail-silent startup check (`controller.check_engine`) shows a notice
-  when PyPI has a newer release. Per-user state (channel, throttle, last update) lives **outside the
-  repo** in `resilience/engine_state.py`'s file — the channel is not a `clients.yaml` setting. Frozen
-  builds can't self-update (`engine.can_self_update()`). Design:
-  `.tasks/analysis/20260828_auto-update-engine/`.
+
+How it works, UA headers and engine self-update: `.claude/rules/resilience.md`.
 
 Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
@@ -145,12 +102,9 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
   `run_downloads` — including the "mp3 + wav downloads the mp3 once then converts" rule) and the
   GUI's threading (`*_async` helpers). The GUI and CLI both drive it; put orchestration there, not in
   a front-end.
-- **GUI view (`gui/app.py`) is view-only.** Widgets + UI state; all work goes through the controller;
-  callbacks marshal back onto the Tk thread via `root.after`. Never block the Tk main loop.
 - **CLI (`cli.py`)** is argparse-based and reuses the controller. `ytmd <url>` with no format flags
   is extract-only.
-- **The supervised GUI never runs pip.** With `YTMD_LAUNCHER=1` it requests updates by exiting 42 (see
-  §5); the in-process update is only the fallback for `python -m ytmd.gui` run directly.
+- **GUI view and the supervised GUI:** `.claude/rules/gui.md`.
 
 ---
 
@@ -179,10 +133,8 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
 
 ## §9 — Build (standalone `.exe`)
 
-```bash
-python scripts/fetch_ffmpeg.py     # ffmpeg.exe at repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
+Build steps: `docs/contributing.md#building-the-standalone-exe`.
+
 `build.bat` is a thin shim over `build_exe.py`. The build bundles `clients.yaml` (package data) and
 collects all `ytmd` submodules. The frozen build can't update its download engine
 (`engine.can_self_update()` is `False`; the GUI shows a "run from source" notice) — engine
@@ -192,9 +144,7 @@ self-update is a source/venv feature.
 
 ## §10 — Tooling & CI
 
-- **Tests:** `pytest` (network tests are marked `network` and excluded by default; run with
-  `pytest -m network`). Keep the pure modules unit-tested without the network. Tests must never touch
-  the real per-user engine state (`tests/conftest.py` isolates it).
+- **Tests:** `pytest` (offline by default); the test rules: `.claude/rules/tests.md`.
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
 - **CI:** `.github/workflows/ci.yml` is one `check` job (the private repo bills each job rounded up to a
   minute). Its first step, `.github/scripts/ci_plan.py`, picks ruff / mypy / pytest from the changed
@@ -202,9 +152,7 @@ self-update is a source/venv feature.
   manual runs and `v*` tags. Docs-only changes start no run. Keep it green. Rules (details in
   `docs/contributing.md#continuous-integration`):
   - a test that reads a file outside `src/` and `tests/` must be registered in the planner's `TEST_INPUTS`;
-  - never add a path a check reads to the workflow's `paths` negations, and remove those filters if
-    checks ever become required (they're only safe while no check can be required:
-    `docs/status.md#hosts`);
+  - the rules for editing the CI files: `.claude/rules/ci.md`;
   - merge a PR only after its CI run passes, one at a time: the `main` push run then skips checks
     for a tree the PR already verified (`verified-tree-<hash>` artifact).
 

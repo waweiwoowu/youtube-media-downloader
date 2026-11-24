@@ -119,21 +119,29 @@ front-ends (`gui/`, `cli.py`) → `controller.py` → `downloader.py` → `core/
 
 ## Conventions
 
-- **Branches, commits and pushes** follow the standing git grant in
-  [`AGENTS.md` §12](../AGENTS.md#12--working-agreements): what an agent session may do on a branch
-  of its own, and what stays with the owner (`main`, tags, releases, merges).
-- **[Conventional Commits](https://www.conventionalcommits.org/)**, no emojis.
-- **Preserve the public API** ([Library API](library.md)) so the GUI/CLI keep working.
-- **For 403 fixes**, update `yt-dlp` and edit [`clients.yaml`](../src/ytmd/resilience/clients.yaml)
-  before touching extraction code (see [Configuration](configuration.md) and
-  [Troubleshooting](troubleshooting.md)).
-- **Don't reintroduce** a hard-coded 403 ladder, per-format download methods, a UTF-16
-  `requirements.txt`, a committed `ffmpeg.exe`, or `logging.basicConfig` inside the library.
-- **Keep docs honest.** If you change behavior, update the relevant page here and the top-level docs.
-- **Update the changelog.** Add to `[Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md)
-  ([Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org)).
-- **Don't commit** generated/ignored artifacts (`downloads/`, `dist/`, `build/`, `__pycache__/`, the
-  venv, `ffmpeg.exe`).
+Each rule is written once, in [`AGENTS.md`](../AGENTS.md). Where to find the ones you'll meet most:
+
+- **Branches, commits and pushes**, and the commit message format
+  ([Conventional Commits](https://www.conventionalcommits.org/)): the standing git grant in
+  [`AGENTS.md` §12](../AGENTS.md#12--working-agreements). It says what an agent session may do on a
+  branch of its own, and what stays with the owner (`main`, tags, releases, merges).
+- **The public API** ([Library API](library.md)):
+  [§4](../AGENTS.md#4--core-library-conventions-downloaderpy).
+- **403 fixes**: [§5](../AGENTS.md#5--the-403--forbidden-problem-read-before-touching-downloads);
+  the knobs live in [`clients.yaml`](../src/ytmd/resilience/clients.yaml)
+  ([Configuration](configuration.md)), the playbook in [Troubleshooting](troubleshooting.md).
+- **What not to reintroduce**: a hard-coded 403 ladder
+  ([§5](../AGENTS.md#5--the-403--forbidden-problem-read-before-touching-downloads)); per-format
+  download methods or `logging.basicConfig` in the library
+  ([§4](../AGENTS.md#4--core-library-conventions-downloaderpy)); a committed `ffmpeg.exe`
+  ([§7](../AGENTS.md#7--ffmpeg)); a UTF-16 `requirements.txt`
+  ([§8](../AGENTS.md#8--dependencies--packaging)).
+- **Docs that match the behavior**: [§1](../AGENTS.md#1--repository-overview).
+- **The changelog** ([`CHANGELOG.md`](../CHANGELOG.md),
+  [Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org)):
+  [§11](../AGENTS.md#11--task-tracking--changelog).
+- **What never to commit** (generated or ignored artifacts, `ffmpeg.exe`, secrets): the never-list
+  in [§12](../AGENTS.md#12--working-agreements).
 
 ## Agent git guard
 
