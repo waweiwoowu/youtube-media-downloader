@@ -102,12 +102,9 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
   `run_downloads` — including the "mp3 + wav downloads the mp3 once then converts" rule) and the
   GUI's threading (`*_async` helpers). The GUI and CLI both drive it; put orchestration there, not in
   a front-end.
-- **GUI view (`gui/app.py`) is view-only.** Widgets + UI state; all work goes through the controller;
-  callbacks marshal back onto the Tk thread via `root.after`. Never block the Tk main loop.
 - **CLI (`cli.py`)** is argparse-based and reuses the controller. `ytmd <url>` with no format flags
   is extract-only.
-- **The supervised GUI never runs pip.** With `YTMD_LAUNCHER=1` it requests updates by exiting 42 (see
-  §5); the in-process update is only the fallback for `python -m ytmd.gui` run directly.
+- **GUI view and the supervised GUI:** `.claude/rules/gui.md`.
 
 ---
 
