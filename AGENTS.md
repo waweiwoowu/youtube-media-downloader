@@ -144,9 +144,7 @@ self-update is a source/venv feature.
 
 ## §10 — Tooling & CI
 
-- **Tests:** `pytest` (network tests are marked `network` and excluded by default; run with
-  `pytest -m network`). Keep the pure modules unit-tested without the network. Tests must never touch
-  the real per-user engine state (`tests/conftest.py` isolates it).
+- **Tests:** `pytest` (offline by default); the test rules: `.claude/rules/tests.md`.
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
 - **CI:** `.github/workflows/ci.yml` is one `check` job (the private repo bills each job rounded up to a
   minute). Its first step, `.github/scripts/ci_plan.py`, picks ruff / mypy / pytest from the changed
