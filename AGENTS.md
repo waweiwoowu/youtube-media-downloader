@@ -133,10 +133,8 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
 
 ## §9 — Build (standalone `.exe`)
 
-```bash
-python scripts/fetch_ffmpeg.py     # ffmpeg.exe at repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
+Build steps: `docs/contributing.md#building-the-standalone-exe`.
+
 `build.bat` is a thin shim over `build_exe.py`. The build bundles `clients.yaml` (package data) and
 collects all `ytmd` submodules. The frozen build can't update its download engine
 (`engine.can_self_update()` is `False`; the GUI shows a "run from source" notice) — engine
