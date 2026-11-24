@@ -39,24 +39,7 @@ means the Python it launches (`ytmd.launcher`, which supervises the GUI), not th
 
 ## §3 — Project Structure
 
-```
-src/ytmd/
-├── __init__.py          # re-exports YouTubeMediaDownloader, __version__
-├── __main__.py          # python -m ytmd -> cli.main
-├── cli.py               # argparse CLI (download, --check-engine, --update-engine)
-├── controller.py        # DownloadController: orchestration shared by GUI + CLI
-├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
-├── errors.py            # typed exception hierarchy + friendly_message / is_forbidden
-├── launcher.py          # supervisor: runs the GUI, applies engine updates between runs
-├── core/                # url.py, sanitize.py, formats.py, quality.py (pure domain logic)
-├── resilience/          # the 403 story + the engine updater (clients.yaml, policy, engine, …)
-├── postprocess/         # ffmpeg.py (discovery + configure_ffmpeg), convert.py (mp3->wav)
-└── gui/                 # app.py (Tk view), __init__/__main__
-tests/                   # pytest (unit/), conftest.py
-scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
-docs/                    # human-facing guides (start at docs/index.md)
-pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
-```
+The package layout: `docs/architecture.md#package-layout`.
 
 Module boundaries: `core/` and `resilience/strategies.py`/`policy.py` are **pure** (no network, no
 global state); only `downloader.py` touches yt-dlp's network calls. Keep it that way. Nothing the
