@@ -28,24 +28,12 @@ in sync when behavior changes.
 - `ffmpeg` on PATH, or `python scripts/fetch_ffmpeg.py` (Windows) to place `ffmpeg.exe` at the repo root.
 
 ### Setup
-```bash
-python -m venv .venv
-.venv\Scripts\activate                # Windows  (source .venv/bin/activate elsewhere)
-pip install -e ".[dev]"               # app + dev tooling
-```
+Setup and commands: `docs/installation.md`, `docs/usage.md`, `docs/contributing.md#dev-setup`.
+
 Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI). These `.bat` files
 are **thin bridges** to the Python entry points — one-liners that spare you `.venv\Scripts\activate`
 plus the full command; keep them logic-free and put behavior in Python. A reference to "`run_gui.bat`"
 means the Python it launches (`ytmd.launcher`, which supervises the GUI), not the script itself.
-
-### Run
-```bash
-ytmd-gui              # GUI via the launcher (= python -m ytmd.launcher)
-ytmd <url> --mp3 --mp4 -o ./out       # CLI download
-ytmd <url>            # CLI extract-only (title + available formats)
-ytmd --check-engine   # engine version + whether an update is recommended
-ytmd --update-engine  # update yt-dlp (--channel nightly for pre-releases)
-```
 
 ---
 
