@@ -152,9 +152,7 @@ self-update is a source/venv feature.
   manual runs and `v*` tags. Docs-only changes start no run. Keep it green. Rules (details in
   `docs/contributing.md#continuous-integration`):
   - a test that reads a file outside `src/` and `tests/` must be registered in the planner's `TEST_INPUTS`;
-  - never add a path a check reads to the workflow's `paths` negations, and remove those filters if
-    checks ever become required (they're only safe while no check can be required:
-    `docs/status.md#hosts`);
+  - the rules for editing the CI files: `.claude/rules/ci.md`;
   - merge a PR only after its CI run passes, one at a time: the `main` push run then skips checks
     for a tree the PR already verified (`verified-tree-<hash>` artifact).
 
