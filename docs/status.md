@@ -1,0 +1,68 @@
+# Status
+
+Last checked **2026-11-24**. Each fact names where it was read; re-read it before relying on it.
+This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
+design folder is in the [design index](../.tasks/analysis/README.md).
+
+## Release
+
+- **Latest:** `v0.2.1`, an annotated tag on `c38afba` (the merge of PR #5, 2026-06-13). Its GitHub
+  release is marked Latest. Read from `git for-each-ref refs/tags` and
+  `gh api repos/{owner}/{repo}/releases/latest`.
+- **Pre-release tag:** `v0.3.0-alpha.1`, a lightweight tag on `22b6fce` (the merge of PR #6,
+  2026-09-16). It has no GitHub release and no `CHANGELOG.md` section, and the version files at
+  that tag (`pyproject.toml`, `ytmd.__version__`) say `0.2.1`. Read from
+  `git show v0.3.0-alpha.1:pyproject.toml` and `git show v0.3.0-alpha.1:src/ytmd/__init__.py`.
+- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#15, all
+  merged since `v0.2.1`. `main` is at `bdc327f` (the merge of PR #15), and its version files say
+  `0.2.1`. Read from `git log --merges --first-parent v0.2.1..origin/main`.
+
+## Hosts
+
+- **CI:** GitHub Actions, one `check` job on `ubuntu-latest`. Python 3.10 and 3.14 on PRs and on
+  pushes to `main`; 3.10–3.14 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
+  no run. Read from [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`PYTHONS_CHECK`,
+  `PYTHONS_FULL`, the `paths` filters).
+- **GitHub:** a private repository on the Free plan. Branch protection and rulesets answer HTTP 403
+  ("Upgrade to GitHub Pro or make this repository public"), so no check can be required. Only merge
+  commits are allowed (squash and rebase merges are off), and head branches are deleted on merge.
+  Read from `gh api repos/{owner}/{repo}`, its `branches/main/protection` and `rulesets`, and
+  `gh api user` (`plan.name`).
+- **Standalone `.exe`:** built locally with `scripts/build_exe.py`. CI doesn't build it, and no
+  GitHub release carries one: every release's `assets` list is empty. It can't update its own
+  engine (`engine.can_self_update()`). Read from `gh api repos/{owner}/{repo}/releases`.
+- **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.317; Node 24.22.2;
+  gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook isn't installed: there is no
+  `.git/hooks/pre-commit`, and `pre-commit` isn't in the venv. Read from each tool's `--version` and
+  `git config core.autocrlf`.
+
+## Gates
+
+- **ruff, mypy and pytest (offline)** must pass ([`AGENTS.md` §10](../AGENTS.md#10--tooling--ci)).
+  CI runs the ones its planner picks from the changed files.
+- **The guard tests**, `node --test ".claude/hooks/*.test.mjs"`, run locally only: `.claude/`
+  changes start no CI run.
+- **The guide check**, `python scripts/check_guides.py`, runs locally only, after a Markdown change.
+- **Docs-only changes have no automatic gate.** CI doesn't start, and pre-commit isn't installed
+  on the development machine.
+
+## Switches
+
+- **Engine update channel:** per user, outside the repo: `%LOCALAPPDATA%\ytmd\engine_state.json`
+  on Windows, the XDG state directory elsewhere. It is not a `clients.yaml` setting. Read from
+  `src/ytmd/resilience/engine_state.py`.
+- **`clients.yaml`:** `user_agents.enabled: false`; `engine.min_version: "2026.8.19"`, which is
+  informational: the code loads it and nothing acts on it. Read from
+  `src/ytmd/resilience/clients.yaml` and `src/ytmd/resilience/config.py`.
+- **Claude Code:** `CLAUDE.md` imports `AGENTS.md`, so both load in every session. The development
+  machine's user settings also set `instructionFiles: claude-md-and-agents-md`, which the import
+  makes irrelevant for this repo.
+
+## Next
+
+- **The agent-guides plan:**
+  [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md),
+  Phase C. Progress is in the [design index](../.tasks/analysis/README.md).
+- **The owner's call:** cut `v0.3.0` from `[Unreleased]`, and decide what becomes of
+  `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)). The steps:
+  [Releasing](releasing.md).

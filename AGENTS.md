@@ -1,139 +1,92 @@
 # AGENTS.md — youtube-media-downloader Engineering Guide
 
 Authoritative engineering guide for this repository. Read it before making non-trivial
-changes — it overrides anything inferred from the code.
+changes — it overrides anything inferred from the code. Each area's rules load when you touch its
+files: `.claude/rules/resilience.md` (`resilience/`, `launcher.py`, `downloader.py`), `gui.md`,
+`tests.md`, `ci.md` (`.github/`).
 
 ---
 
 ## §1 — Repository Overview
 
-A small, single-developer **desktop app + CLI** that downloads and converts YouTube videos/audio to
-**MP4 / MP3 / WAV**, built on `yt-dlp` + `ffmpeg`, with a **Tkinter** GUI. The code is an
-installable `ytmd` package under `src/`; a reusable core library is driven by a thin GUI and a CLI
-through a shared controller.
+A single-developer **desktop app + CLI** that downloads YouTube videos/audio as **MP4 / MP3 / WAV**
+with `yt-dlp` + `ffmpeg` and a **Tkinter** GUI. The installable `ytmd` package (`src/`) is a core
+library that the GUI and CLI drive through a shared controller. Guides: `docs/index.md`. Status:
+`docs/status.md`. Design history: `.tasks/analysis/README.md`.
 
-Design history and plans: `.tasks/analysis/README.md`, one row per design folder with its status.
-
-End-user and contributor guides live under `docs/` (start at `docs/index.md`): installation, usage,
-configuration (`clients.yaml`), troubleshooting (the 403 playbook), architecture, the library API, and
-contributing/building. This file (`AGENTS.md`) remains authoritative for engineering rules; keep `docs/`
-in sync when behavior changes.
+- **Keep `docs/` in sync when behavior changes;** this file stays authoritative for the rules.
+  Check: the branch that changes behavior updates its `docs/` page. Why: people read `docs/`.
 
 ---
 
 ## §2 — Getting Started
 
-### Prerequisites
-- Python **3.10+**. The floor is 3.10 because `yt-dlp-ejs` requires it.
-- `ffmpeg` on PATH, or `python scripts/fetch_ffmpeg.py` (Windows) to place `ffmpeg.exe` at the repo root.
+Setup and commands: `docs/installation.md`, `docs/usage.md`, `docs/contributing.md#dev-setup`.
 
-### Setup
-```bash
-python -m venv .venv
-.venv\Scripts\activate                # Windows  (source .venv/bin/activate elsewhere)
-pip install -e ".[dev]"               # app + dev tooling
-```
-Windows convenience: `install.bat` (venv + install), `run_gui.bat` (launch GUI). These `.bat` files
-are **thin bridges** to the Python entry points — one-liners that spare you `.venv\Scripts\activate`
-plus the full command; keep them logic-free and put behavior in Python. A reference to "`run_gui.bat`"
-means the Python it launches (`ytmd.launcher`, which supervises the GUI), not the script itself.
-
-### Run
-```bash
-ytmd-gui              # GUI via the launcher (= python -m ytmd.launcher)
-ytmd <url> --mp3 --mp4 -o ./out       # CLI download
-ytmd <url>            # CLI extract-only (title + available formats)
-ytmd --check-engine   # engine version + whether an update is recommended
-ytmd --update-engine  # update yt-dlp (--channel nightly for pre-releases)
-```
+- **Python 3.10 is the floor.** Check: `requires-python`; CI tests 3.10. Why: `yt-dlp-ejs` needs it.
+- **The `.bat` files (`install.bat`, `run_gui.bat`, `build.bat`) only create or find the venv and
+  run one Python command;** all behavior lives in Python. Why: batch is Windows-only and untested. "`run_gui.bat`" means the Python it launches
+  (`ytmd.launcher`, which supervises the GUI).
 
 ---
 
 ## §3 — Project Structure
 
-```
-src/ytmd/
-├── __init__.py          # re-exports YouTubeMediaDownloader, __version__
-├── __main__.py          # python -m ytmd -> cli.main
-├── cli.py               # argparse CLI (download, --check-engine, --update-engine)
-├── controller.py        # DownloadController: orchestration shared by GUI + CLI
-├── downloader.py        # YouTubeMediaDownloader — the core orchestrator
-├── errors.py            # typed exception hierarchy + friendly_message / is_forbidden
-├── launcher.py          # supervisor: runs the GUI, applies engine updates between runs
-├── core/                # url.py, sanitize.py, formats.py, quality.py (pure domain logic)
-├── resilience/          # the 403 story + the engine updater (clients.yaml, policy, engine, …)
-├── postprocess/         # ffmpeg.py (discovery + configure_ffmpeg), convert.py (mp3->wav)
-└── gui/                 # app.py (Tk view), __init__/__main__
-tests/                   # pytest (unit/), conftest.py
-scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
-docs/                    # human-facing guides (start at docs/index.md)
-pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
-```
+The package layout: `docs/architecture.md#package-layout`.
 
-Module boundaries: `core/` and `resilience/strategies.py`/`policy.py` are **pure** (no network, no
-global state); only `downloader.py` touches yt-dlp's network calls. Keep it that way. Nothing the
-launcher or `ytmd --update-engine` imports may load `yt_dlp` (`ytmd/__init__.py` and `controller.py`
-import the downloader lazily for this reason; `tests/unit/test_launcher.py` guards it) — a process that
-has loaded it holds files pip must replace.
+- **`core/` and `resilience/strategies.py`/`policy.py` are pure** (no network, no global state);
+  only `downloader.py` touches yt-dlp's network calls. Check: none imports `yt_dlp` or the
+  downloader. Why: they stay testable offline.
+- **Nothing the launcher or `ytmd --update-engine` imports may load `yt_dlp`;** `ytmd/__init__.py`
+  and `controller.py` import the downloader lazily. Check: `tests/unit/test_launcher.py`. Why: a
+  process that has loaded it holds files pip must replace.
 
 ---
 
 ## §4 — Core Library Conventions (`downloader.py`)
 
-- **Public API** (keep stable — the GUI/CLI depend on it):
+- **Keep the public API stable, or provide thin wrappers** (the GUI/CLI depend on it):
   `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)`, `.safe_title`,
   `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
-  `.convert_mp3_to_wav(path)`. Additive since: `.quality_options`, and the optional
-  `download_audio_mp3(..., bitrate=)` / `download_video_mp4(..., max_height=)` arguments.
+  `.convert_mp3_to_wav(path)`. Also public: `.quality_options`, and the optional
+  `download_audio_mp3(..., bitrate=)` / `download_video_mp4(..., max_height=)` arguments. Check:
+  `tests/unit/test_api.py`.
 - **Quality is a user choice, not a 403 knob.** A `QualitySelection` (`core/quality.py`) rides
-  through `_download` unchanged across every ladder attempt. The MP4 cap is a yt-dlp
-  `format_sort` (`res:N`), never a rewritten selector, so `clients.yaml` stays authoritative.
-- **Construction does no network I/O.** Extraction is lazy: `probe()` runs once on first access to
-  `.info` / `.safe_title` / `.available_formats` (all properties) or the first download.
-- **One download path.** The three formats are a `FormatProfile` table (`core/formats.py`); a single
-  `_download(profile, ..., params)` handles all of them. Don't reintroduce per-format methods.
-- **Typed errors** (`errors.py`): code raises `ForbiddenError` (403), `NetworkError` (YouTube
-  unreachable: DNS / connection / timeout — classified before the 403 check, never walks the ladder),
-  `ExtractionError`, `FormatUnavailableError`, `PostProcessError` — branch on types, never on
-  `"403" in str(e)`.
-- **No 403 retry logic by hand** — it goes through the resilience policy (§5).
-- **Logging:** the library only does `logging.getLogger(__name__)`. Entry points (`cli.main`,
-  `gui.app.main`) call `logging.basicConfig` and honor `YTMD_LOG_LEVEL`.
-- Rate limiting (`MIN_DOWNLOAD_INTERVAL = 30s`) and Unicode-preserving filename sanitization are
-  intentional — keep them.
+  through `_download` unchanged across every ladder attempt; the MP4 cap is a yt-dlp `format_sort`
+  (`res:N`), never a rewritten selector. Why: `clients.yaml` stays authoritative.
+- **Construction does no network I/O;** `probe()` runs once, on first access to `.info` /
+  `.safe_title` / `.available_formats` (all properties) or the first download. Check:
+  `tests/unit/test_probe.py`.
+- **One download path:** a `FormatProfile` table (`core/formats.py`) and one
+  `_download(profile, ..., params)`; no per-format methods. Why: a fix reaches all three formats.
+- **Raise and branch on typed errors** (`errors.py`), never on `"403" in str(e)`: `ForbiddenError`
+  (403), `NetworkError` (YouTube unreachable: DNS / connection / timeout; classified before the 403
+  check, never walks the ladder), `ExtractionError`, `FormatUnavailableError`, `PostProcessError`.
+  Check: `tests/unit/test_errors.py`.
+- **No 403 retry logic by hand;** it goes through the resilience policy (§5). Check: only
+  `downloader.py` calls `run_with_resilience`.
+- **The library never calls `logging.basicConfig`;** it only does `logging.getLogger(__name__)`.
+  Check: only the entry points (`cli.main`, `gui.app.main`) call it, and they honor
+  `YTMD_LOG_LEVEL`. Why: a library that configures the root logger overrides its host's logging.
+- **Keep the rate limit (`MIN_DOWNLOAD_INTERVAL = 30s`) and Unicode-preserving filename
+  sanitization.** Why: YouTube rate-limits; non-Latin titles keep their names.
 
 ---
 
 ## §5 — The 403 / "Forbidden" Problem (read before touching downloads)
 
-403s recur whenever YouTube changes its site/player. The recovery is **config-driven** — do not
-re-hard-code a ladder in Python.
+403s recur whenever YouTube changes its site/player. How the recovery works:
+`.claude/rules/resilience.md`.
 
-1. **Update `yt-dlp` first.** *Help → Update download engine* in the GUI, `ytmd --update-engine`, or
-   `pip install -U "yt-dlp[default]"`; try the nightly channel if stable doesn't fix it yet. Most 403s
-   are yt-dlp lagging an upstream change and need no code edit.
-2. **Edit `src/ytmd/resilience/clients.yaml`** — the format selectors and the ordered recovery
-   `ladder` (cookie sources, player clients, proxy, format fallbacks) are data. Add/reorder steps there.
-
-How it works (`resilience/`):
-- `config.py` loads `clients.yaml`; `strategies.py` turns an `AttemptParams` into a yt-dlp options
-  overlay (pure — no instance mutation); `policy.py`'s `run_with_resilience` runs the base attempt
-  and, on `ForbiddenError`, walks the ladder (fail-fast on a non-403 first attempt; tolerant of
-  per-step failures); `engine.py` checks and updates yt-dlp.
-- UA headers are **off by default** (yt-dlp uses its own per-client headers); re-enable via
-  `user_agents.enabled` in the YAML.
+- **Fix a 403 in this order:** update `yt-dlp` (`ytmd --update-engine`; stable, then nightly), then
+  edit `src/ytmd/resilience/clients.yaml`, then code. Why: most 403s are yt-dlp lagging an upstream
+  change. The steps: `docs/troubleshooting.md#http-403--forbidden`.
+- **The recovery is config-driven: never re-hard-code a ladder in Python.** Check: player clients
+  and cookie sources appear only in `clients.yaml`. Why: a 403 fix stays a data edit.
 - **A ladder-exhausted 403 is re-raised as a typed `ForbiddenError`** (carrying the friendly "update
-  the engine" message), not a bare `Exception`, so front-ends can branch on it. The GUI catches it on
-  both fetch and download and **offers to update the download engine**, through the restart flow below.
-- **Engine self-update (source/venv installs).** pip can't hot-reload an imported `yt_dlp`, so an update
-  needs a fresh process: `run_gui.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
-  child. Every GUI update action (menu, startup notice, 403 prompt) exits with `EXIT_UPDATE_REQUESTED`
-  (42) — refused while a download runs — and the launcher updates on the remembered channel, records the
-  outcome, and relaunches. A daily, fail-silent startup check (`controller.check_engine`) shows a notice
-  when PyPI has a newer release. Per-user state (channel, throttle, last update) lives **outside the
-  repo** in `resilience/engine_state.py`'s file — the channel is not a `clients.yaml` setting. Frozen
-  builds can't self-update (`engine.can_self_update()`). Design:
-  `.tasks/analysis/20260828_auto-update-engine/`.
+  the engine" message), not a bare `Exception`; the GUI catches it on fetch and download and
+  **offers to update the download engine**. Check: `tests/unit/test_probe.py`,
+  `tests/unit/test_download.py`. Why: front-ends branch on it.
 
 Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md`.
 
@@ -141,85 +94,72 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
 
 ## §6 — GUI & CLI Conventions
 
-- **Shared controller.** `controller.DownloadController` owns the orchestration (`fetch_info`,
-  `run_downloads` — including the "mp3 + wav downloads the mp3 once then converts" rule) and the
-  GUI's threading (`*_async` helpers). The GUI and CLI both drive it; put orchestration there, not in
-  a front-end.
-- **GUI view (`gui/app.py`) is view-only.** Widgets + UI state; all work goes through the controller;
-  callbacks marshal back onto the Tk thread via `root.after`. Never block the Tk main loop.
-- **CLI (`cli.py`)** is argparse-based and reuses the controller. `ytmd <url>` with no format flags
-  is extract-only.
-- **The supervised GUI never runs pip.** With `YTMD_LAUNCHER=1` it requests updates by exiting 42 (see
-  §5); the in-process update is only the fallback for `python -m ytmd.gui` run directly.
+- **Orchestration lives in `controller.DownloadController`;** the GUI and CLI only drive it. It owns
+  `fetch_info`, `run_downloads` (including "mp3 + wav downloads the mp3 once then converts") and the
+  GUI's threading (`*_async` helpers). Check: `tests/unit/test_controller.py`. Why: both front-ends
+  get every change.
+- **The CLI (`cli.py`) is argparse on the same controller;** `ytmd <url>` with no format flags is
+  extract-only. Check: `tests/unit/test_cli.py`.
+- **GUI view and the supervised GUI:** `.claude/rules/gui.md`.
 
 ---
 
 ## §7 — ffmpeg
 
-- yt-dlp and the MP3 → WAV conversion (`postprocess/convert.py`) both shell out to ffmpeg. Discovery
-  + PATH are centralized in `postprocess/ffmpeg.py` (`find_ffmpeg`, `locate_ffmpeg`,
-  `configure_ffmpeg`); the CLI/GUI entry points call `configure_ffmpeg()` once at startup. Don't
-  re-implement ffmpeg discovery elsewhere.
-- **Only `ffmpeg` is required — never `ffprobe`.** `scripts/fetch_ffmpeg.py` and the frozen build ship
-  `ffmpeg.exe` alone, so the conversion calls ffmpeg directly (pydub, which probed with ffprobe first,
-  was dropped for this). Don't add a dependency that needs ffprobe.
-- `ffmpeg.exe` is **not** committed — fetch it (`scripts/fetch_ffmpeg.py`) or rely on PATH. The
-  PyInstaller build bundles it from the local copy.
+- **ffmpeg discovery lives only in `postprocess/ffmpeg.py`** (`find_ffmpeg`, `locate_ffmpeg`,
+  `configure_ffmpeg`); the CLI/GUI entry points call `configure_ffmpeg()` once at startup. yt-dlp and
+  `postprocess/convert.py` both shell out to ffmpeg. Check: no other module searches for it.
+- **Only `ffmpeg` is required — never `ffprobe`:** `scripts/fetch_ffmpeg.py` and the frozen build
+  ship `ffmpeg.exe` alone. Check: no dependency needs ffprobe (pydub was dropped for this).
+- **`ffmpeg.exe` is not committed:** fetch it (`scripts/fetch_ffmpeg.py`) or rely on PATH; the
+  PyInstaller build bundles the local copy. Check: `.gitignore` lists it.
 
 ---
 
 ## §8 — Dependencies & Packaging
 
-- `pyproject.toml` is the single source of truth: runtime deps (`yt-dlp[default]`, `yt-dlp-ejs`,
-  `pyyaml`), `dev` and `build` extras, and the `ytmd` / `ytmd-gui`
-  entry points. `requirements.lock` (UTF-8, generated by `pip-compile`) is the pinned reproducible set.
-- Do **not** reintroduce a hand-edited or UTF-16 `requirements.txt`.
+- **`pyproject.toml` is the single source of truth** for deps, extras and the `ytmd` / `ytmd-gui`
+  entry points; `requirements.lock` (UTF-8, generated by `pip-compile`) is the pinned set. Don't
+  add a hand-edited `requirements.txt`. Why: a second list drifts.
 
 ---
 
 ## §9 — Build (standalone `.exe`)
 
-```bash
-python scripts/fetch_ffmpeg.py     # ffmpeg.exe at repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
-`build.bat` is a thin shim over `build_exe.py`. The build bundles `clients.yaml` (package data) and
-collects all `ytmd` submodules. The frozen build can't update its download engine
-(`engine.can_self_update()` is `False`; the GUI shows a "run from source" notice) — engine
-self-update is a source/venv feature.
+Build steps: `docs/contributing.md#building-the-standalone-exe`.
+
+- **Engine self-update is a source/venv feature.** The frozen build can't update its download engine
+  (`engine.can_self_update()` is `False`; the GUI shows a "run from source" notice). Why: yt-dlp is
+  baked into the `.exe`, with no pip beside it.
 
 ---
 
 ## §10 — Tooling & CI
 
-- **Tests:** `pytest` (network tests are marked `network` and excluded by default; run with
-  `pytest -m network`). Keep the pure modules unit-tested without the network. Tests must never touch
-  the real per-user engine state (`tests/conftest.py` isolates it).
-- **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit.
-- **CI:** `.github/workflows/ci.yml` is one `check` job (the private repo bills each job rounded up to a
-  minute). Its first step, `.github/scripts/ci_plan.py`, picks ruff / mypy / pytest from the changed
-  files and fails open to "everything". Python 3.10 + 3.14 run on PRs and `main`; 3.10–3.14 run on
-  manual runs and `v*` tags. Docs-only changes start no run. Keep it green. Rules (details in
-  `docs/contributing.md#continuous-integration`):
-  - a test that reads a file outside `src/` and `tests/` must be registered in the planner's `TEST_INPUTS`;
-  - never add a path a check reads to the workflow's `paths` negations, and remove those filters if
-    checks ever become required (they're only safe because the Free plan has no branch protection);
-  - merge a PR only after its CI run passes, one at a time: the `main` push run then skips checks
-    for a tree the PR already verified (`verified-tree-<hash>` artifact).
+- **Tests:** `pytest` (offline by default) must pass; the test rules: `.claude/rules/tests.md`. A
+  guard change also runs `node --test ".claude/hooks/*.test.mjs"`.
+- **Guides:** after a Markdown change, `python scripts/check_guides.py` must pass (section citations,
+  links and anchors, area-guide sizes).
+- **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit
+  once its hook is installed (`docs/contributing.md#pre-commit`); without the hook, run them yourself.
+- **CI** (`.github/workflows/ci.yml`, one `check` job) **stays green.** What runs when:
+  `docs/contributing.md#continuous-integration`; editing the CI files: `.claude/rules/ci.md`.
+- **A test that reads a file outside `src/` and `tests/` is registered in the planner's
+  `TEST_INPUTS`.** Why: otherwise a change to that file alone won't run pytest.
+- **Merge a PR only after its CI run passes, one at a time.** Why: the `main` push run then skips
+  checks for a tree the PR already verified (`verified-tree-<hash>` artifact).
 
 ---
 
 ## §11 — Task Tracking & Changelog
 
-- `.tasks/analysis/` — technical analysis artifacts under `YYYYMMDD_<name>/`; treat date-stamped
-  folders as read-only history.
-- **`CHANGELOG.md` is updated on every code change — this is mandatory, not optional.** It follows
-  [Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org). Whenever a change
-  modifies code (a feature, implementation, fix, refactor, or removal), add a matching entry under the
-  `## [Unreleased]` heading in the correct group (`Added` / `Changed` / `Fixed` / `Removed`), creating
-  the group if it doesn't exist yet. Do this in the **same turn** as the code change, before ending the
-  response — don't defer it to release time. Pure non-code edits (docs, comments, the changelog itself)
-  don't need an entry. Current release: `0.2.1`.
+- **Dated folders (`.tasks/analysis/YYYYMMDD_<name>/`) are read-only history,** apart from their
+  status line, "as built" notes and `records/`; `.tasks/analysis/README.md` keeps their status.
+- **Every code change adds a `CHANGELOG.md` entry in the same turn,** not at release time
+  ([Keep a Changelog](https://keepachangelog.com) + [SemVer](https://semver.org)): a feature,
+  implementation, fix, refactor or removal goes under `## [Unreleased]` in its group (`Added` / `Changed` / `Fixed` /
+  `Removed`; create it if missing). Docs, comments and the changelog itself need none. Check: a
+  branch that changes `src/` changes `CHANGELOG.md`. Current release: `docs/status.md#release`.
 
 ---
 
