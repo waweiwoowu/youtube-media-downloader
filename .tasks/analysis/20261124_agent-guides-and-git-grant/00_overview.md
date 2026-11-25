@@ -10,8 +10,8 @@ is guides that are **shorter, truer, and loaded only where they are needed**. Th
 lose a rule or change runtime code.
 **Status:** **Phase 1 (audit) complete. Decisions accepted on 2026-11-24** ("accept the
 recommendations"), with D1 corrected to the measured token ratio (`07`). The owner's `/context all`
-and `/doctor prompt-audit` are recorded in `records/03_prompt_audit.md`. **Next: Phase A**, on the
-owner's prompt. Until then no code, guide, setting, branch or platform setting has been changed.
+and `/doctor prompt-audit` are recorded in `records/03_prompt_audit.md`. Phases A–C are merged and
+Phase D is recorded; progress is kept in the design index (`../README.md`).
 **Verified against:** Claude Code 2.1.317 (docs at code.claude.com read on 2026-11-24), git 2.51.2,
 gh 2.103.3, Node 24.22.2, Python 3.14.2, and the GitHub API on 2026-11-24.
 
