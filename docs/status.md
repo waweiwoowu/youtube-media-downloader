@@ -1,6 +1,6 @@
 # Status
 
-Last checked **2026-11-24**. Each fact names where it was read; re-read it before relying on it.
+Last checked **2026-11-25**. Each fact names where it was read; re-read it before relying on it.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
 
@@ -13,8 +13,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   2026-09-16). It has no GitHub release and no `CHANGELOG.md` section, and the version files at
   that tag (`pyproject.toml`, `ytmd.__version__`) say `0.2.1`. Read from
   `git show v0.3.0-alpha.1:pyproject.toml` and `git show v0.3.0-alpha.1:src/ytmd/__init__.py`.
-- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#15, all
-  merged since `v0.2.1`. `main` is at `bdc327f` (the merge of PR #15), and its version files say
+- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#16, all
+  merged since `v0.2.1`. `main` is at `be9a61e` (the merge of PR #16), and its version files say
   `0.2.1`. Read from `git log --merges --first-parent v0.2.1..origin/main`.
 
 ## Hosts
@@ -61,8 +61,10 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 ## Next
 
 - **The agent-guides plan:**
-  [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md),
-  Phase C. Progress is in the [design index](../.tasks/analysis/README.md).
+  [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md)
+  is built and measured. What is left is the owner's: `/status`, the dry reads and the guard's live
+  tries ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)),
+  and whether to deselect the `network` marker by default.
 - **The owner's call:** cut `v0.3.0` from `[Unreleased]`, and decide what becomes of
   `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)). The steps:
   [Releasing](releasing.md).
