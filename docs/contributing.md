@@ -7,6 +7,7 @@ how-to.
 - [Dev setup](#dev-setup)
 - [Tests](#tests)
 - [Lint & types](#lint--types)
+- [Guide check](#guide-check)
 - [Pre-commit](#pre-commit)
 - [Continuous integration](#continuous-integration)
 - [Project layout](#project-layout)
@@ -53,6 +54,24 @@ mypy src                # type-check
 Both must pass. Config is in [`pyproject.toml`](../pyproject.toml): ruff selects `E/F/W` (with `E501`
 off for the long header/UA strings); mypy runs against the host interpreter with
 `ignore_missing_imports` (yt-dlp ships no stubs).
+
+## Guide check
+
+```bash
+python scripts/check_guides.py            # after any Markdown change
+python scripts/check_guides.py --verbose  # also list each note
+```
+
+It reads the tracked files and fails (exit 1) when:
+- an `AGENTS.md` or `CLAUDE.md` `§N` citation names a section that doesn't exist;
+- a relative link, or a code span naming a Markdown file and heading, points at no tracked file or
+  no heading (GitHub's anchor rules);
+- an area guide in `.claude/rules/` reaches 30,000 characters.
+
+Dated design folders and released changelog sections are history: their problems are listed as
+notes, not failed. The last line reports the launch set (`CLAUDE.md` + `AGENTS.md`, loaded in every
+agent session) against its 12,500-character budget, without failing. It doesn't run in CI, because
+docs-only changes start no run; run it yourself, or let pre-commit run it.
 
 ## Pre-commit
 
