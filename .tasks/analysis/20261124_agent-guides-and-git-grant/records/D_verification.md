@@ -80,22 +80,98 @@ missing phrase.
   `src/ytmd/gui/app.py`. No load was seen for `resilience.md` or `tests.md`. That session started
   before the files existed, so this proves neither way for those two.
 
-## Steps 4–7: the owner's, on `main` after the merge
+## Steps 4–7: on `main`, after the merge
 
-Not run here; each needs `main` or a fresh session:
+**Date:** 2026-11-25. **Tree:** `main` at `be9a61e`, the merge of PR #16 (merged 2026-11-25; its
+CI `check` run passed). Recorded on `docs/agent-guides-d-record`, a branch from that commit. Step 4
+is the owner's, run in a fresh session and pasted into the prompt; the rest was run by this
+session.
 
-4. `/context all`: the Memory files tokens, against 8.9k before (D1: ≤ 5,200). The blob figures
-   above predict about 14.1k characters for the launch set. `/doctor prompt-audit`: its findings.
-   `/status`: any length warning.
-5. The four dry reads (`08`, Phase D step 5) in a fresh session. For the second one, watch for a
-   `Loaded .claude/rules/tests.md` line when `tests/unit/test_policy.py` is opened. Also open a
-   file under `src/ytmd/resilience/` and look for `resilience.md`.
-6. The guard's two live tries from a fresh session.
-7. Add the results to this record: a `## Steps 4–7` section, committed on a branch of its own.
+### Step 4: the owner's measurements
 
-## Not verified here
+**`/context all`** (Claude Opus 5.5), **Memory files: 5.8k tokens**:
 
-- Token counts, and whether the launch set lands under the 5,200-token budget (step 4). From the
-  character count, it likely doesn't.
-- That all four rules files load in a fresh session (step 5).
-- The hook under pre-commit, and Python 3.10 for `scripts/check_guides.py` (C6 record).
+| File | Characters (blob) | Tokens | Characters per token |
+|---|---|---|---|
+| `CLAUDE.md` | 1,541 | 641 | 2.40 |
+| `AGENTS.md` | 12,578 | 5.2k | about 2.42 |
+| **Launch set** | **14,119** | **5.8k** | **about 2.43** |
+
+- **Against 8.9k before: down 35%.**
+- **Against D1 (≤ 5,200): missed by about 600 tokens.** The ratio matches Phase 1's 2.41, so the
+  character count in step 3 predicted the miss.
+- The Memory files list names only `CLAUDE.md` and `AGENTS.md`. None of the four area guides loads
+  at launch.
+
+**The owner's decision on the budget (2026-11-25): accept about 14,100 characters (5.8k tokens).**
+- D1 is closed as missed, by the owner's choice. No rule is cut to make the number.
+- The other two options in the C5 record are not taken: §12 keeps its wording, and the
+  test-file-only checks stay.
+
+**`/doctor prompt-audit`: no proposed diff.**
+- **What it audited:** `CLAUDE.md`, `AGENTS.md` and the four area guides, on a tree identical to
+  `origin/main`.
+- **What it found:**
+  - every path, symbol, command and setting the guides name exists and behaves as described;
+  - there's no outdated prompt text: no capitalised emphasis, hedging, scaffolding or word limits;
+  - the overlaps between `CLAUDE.md` and §12, `gui.md` and `resilience.md`, and §9 agree.
+- **One finding, low confidence (flag only):**
+  - **Where:** `.claude/rules/tests.md` says "No test carries the marker today" (Gotchas) and
+    "(none today)" (Tests).
+  - **Why it matters:** both are true now, but nothing re-checks them, and both go stale once a test
+    is marked `network`.
+- **Outside its scope:** the `network` marker's description in `pyproject.toml` says the tests are
+  "deselected by default". `addopts` is only `-ra`, so that description is the stale one. This is
+  C4 finding 1 again, still the owner's to decide.
+- It also saw the fetch rule work: the git status shown at session start had the umbrella clean
+  and tracking its remote, but the remote branch had been deleted when PR #16 merged.
+
+**`/status`:** not reported. Whether it warns about length is still open.
+
+### Step 5: the dry reads
+
+**Not run.** No session has yet answered the four questions from the guides alone. The audit
+session read the four area guides as files, which is not the same as a `Loaded` line, so whether
+`tests.md` and `resilience.md` load on a path match is still unconfirmed.
+
+### Step 6: the guard
+
+- `node --test ".claude/hooks/*.test.mjs"` on `main`: 205 tests, 205 pass, 0 fail.
+- **The plan's command, `node --test .claude/hooks/`, fails on Node 24.22.2** with
+  `MODULE_NOT_FOUND`, as the B record found. The gate and the docs use the glob form. Two comments
+  still give the bare-directory form: `.claude/hooks/git-guard.mjs` line 18 and
+  `.claude/hooks/git-guard.test.mjs` line 1.
+- **The two live tries: not run.** They need a fresh session.
+- **The rest of the gate, on `main`:**
+  - `ruff check .` and `mypy src` pass;
+  - `pytest -q`: 172 passed;
+  - `python scripts/check_guides.py`: exit 0, with 127 files, 150 section citations, 406 links and
+    anchors, 0 failures and 87 notes. It reports the launch set at 14,119 characters, 1,619 over,
+    without failing.
+
+### Step 7: what wasn't verified, and what was seen in the first session
+
+**Not verified:**
+- `/status`'s length warning (step 4);
+- the four dry reads, and a `Loaded` line for `tests.md` and `resilience.md` (step 5);
+- the guard's two live tries (step 6);
+- the hook under pre-commit, which still isn't installed (no `.git/hooks/pre-commit`; no
+  `pre_commit` in the venv);
+- `scripts/check_guides.py` on Python 3.10.
+
+**Seen in this session**, against the plan's "What to watch":
+- **Starting from the remote:** `git fetch --prune origin` showed the umbrella's remote `[gone]`.
+  Grant step 2 then ran as written: `git switch main`, `git pull --ff-only origin main`
+  (`bdc327f..be9a61e`), and `git branch -d` for the umbrella and its seven sub-branches.
+  `git branch --merged origin/main` listed all eight first.
+- **Branch switches:** every one ran as its own command, with nothing chained to a commit.
+- **The commits:** no "may I commit?" prompt came up. Every message went through `git commit -F`.
+- **Records:** the index row and this record are on the same branch. There's no `CHANGELOG.md`
+  entry, because nothing changed in code.
+
+**The owner's open decisions:**
+- **The `network` marker:** add `-m "not network"` to `addopts`, or reword the marker's description.
+  Either way, the two "today" lines in `tests.md` should go.
+- **The two guard comments:** give them the glob form. That's a `.claude/` change, so it starts no
+  CI run.
+- **Optional:** unit tests for `scripts/check_guides.py`. These need a `TEST_INPUTS` entry.
