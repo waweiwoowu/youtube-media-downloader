@@ -134,7 +134,7 @@ Each rule is written once, in [`AGENTS.md`](../AGENTS.md). Where to find the one
   ([§5](../AGENTS.md#5--the-403--forbidden-problem-read-before-touching-downloads)); per-format
   download methods or `logging.basicConfig` in the library
   ([§4](../AGENTS.md#4--core-library-conventions-downloaderpy)); a committed `ffmpeg.exe`
-  ([§7](../AGENTS.md#7--ffmpeg)); a UTF-16 `requirements.txt`
+  ([§7](../AGENTS.md#7--ffmpeg)); a hand-edited `requirements.txt`
   ([§8](../AGENTS.md#8--dependencies--packaging)).
 - **Docs that match the behavior**: [§1](../AGENTS.md#1--repository-overview).
 - **The changelog** ([`CHANGELOG.md`](../CHANGELOG.md),
