@@ -1,4 +1,4 @@
-// Tests for git-guard.mjs. Run: node --test .claude/hooks/
+// Tests for git-guard.mjs. Run: node --test ".claude/hooks/*.test.mjs"
 // `judge()` is tested with `branch` stubbed, on a fixed win32 layout, so the cases don't depend on
 // this machine's git state. A few end-to-end cases run the hook as a process against a temporary
 // repository, to cover stdin, the exit codes and the real branch lookup.

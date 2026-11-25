@@ -15,7 +15,7 @@
  *
  * Protocol: the hook input arrives as JSON on stdin. Exit 0 allows the command; exit 2 blocks it
  * and sends stderr back to the session. Registered in .claude/settings.json; tests:
- * `node --test .claude/hooks/`. The pure `judge()` takes a `branch(dir)` function, so tests stub
+ * `node --test ".claude/hooks/*.test.mjs"`. The pure `judge()` takes a `branch(dir)` function, so tests stub
  * git out.
  */
 import { spawnSync } from 'node:child_process';
