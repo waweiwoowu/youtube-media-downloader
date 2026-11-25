@@ -21,8 +21,8 @@ in seconds, on every change to `src/` or `tests/`. Read this before you add or c
 ## Rules
 
 - **A test that needs the network is marked `network`; every other test runs offline.** Run the
-  marked ones with `pytest -m network`. Check: `pytest -m "not network"`, what CI runs, passes with
-  no connection. Why: YouTube is flaky and blocks CI IPs.
+  marked ones with `pytest -m network`. Check: a plain `pytest`, which deselects them through
+  `addopts`, passes with no connection. Why: YouTube is flaky and blocks CI IPs.
 - **Keep the pure modules unit-tested without the network:** `core/`, `resilience/strategies.py`
   and `policy.py`, `errors.py`. Check: their tests call the module directly, with no `bare` and no
   fake `YoutubeDL`. Why: the 403 policy is the logic that breaks when YouTube changes, so it stays
@@ -34,9 +34,9 @@ in seconds, on every change to `src/` or `tests/`. Read this before you add or c
 
 ## Gotchas
 
-- **Only CI deselects `network`.** `ci.yml` runs `pytest -m "not network"`, but `addopts` in
-  `pyproject.toml` has no `-m`, so a plain local `pytest` runs marked tests too. No test carries
-  the marker today. Symptom: once one does, the local default run hits YouTube.
+- **A `-m` on the command line replaces the one in `addopts`.** `pytest -m network` runs only the
+  marked tests, as intended. Symptom: any other `-m` expression, such as `-m "not slow"`, brings
+  the network tests back unless it says `and not network`.
 - **A test that reads a file outside `src/` and `tests/` doesn't run when only that file
   changes,** unless it is registered in `TEST_INPUTS` (the rule is `AGENTS.md` §10).
 - **The `yt_dlp` import guard runs in a fresh interpreter,** because this test process has already
@@ -50,9 +50,9 @@ in seconds, on every change to `src/` or `tests/`. Read this before you add or c
 
 ## Tests
 
-- The suite: `.venv\Scripts\python.exe -m pytest -q` (CI adds `-m "not network"`).
+- The suite: `.venv\Scripts\python.exe -m pytest -q` (it deselects `network`, as CI does).
 - One file or one test: `.venv\Scripts\python.exe -m pytest tests/unit/test_policy.py -k ladder`.
-- The network: only tests marked `network` (none today), with `-m network`.
+- The network: only tests marked `network`, with `-m network`.
 
 ## Read more
 
