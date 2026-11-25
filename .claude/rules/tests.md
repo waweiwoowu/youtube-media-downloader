@@ -17,6 +17,7 @@ in seconds, on every change to `src/` or `tests/`. Read this before you add or c
 | `tests/unit/test_launcher.py` | The launcher loop, and the guard that the launcher and the CLI never load `yt_dlp` (`AGENTS.md` §3) |
 | `tests/unit/test_audio_selection.py` | Runs the packaged selectors through yt-dlp's own format selection, offline |
 | `tests/unit/test_convert.py` | MP3 → WAV; one test needs a real ffmpeg and skips without it |
+| `tests/unit/test_check_guides.py` | `scripts/check_guides.py`, loaded by path (so it's in `TEST_INPUTS`); builds its own checkouts in `tmp_path` and never reads the repo's Markdown |
 
 ## Rules
 

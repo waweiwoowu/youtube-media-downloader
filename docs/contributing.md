@@ -71,7 +71,9 @@ It reads the tracked files and fails (exit 1) when:
 Dated design folders and released changelog sections are history: their problems are listed as
 notes, not failed. The last line reports the launch set (`CLAUDE.md` + `AGENTS.md`, loaded in every
 agent session) against its 12,500-character budget, without failing. It doesn't run in CI, because
-docs-only changes start no run; run it yourself, or let pre-commit run it.
+docs-only changes start no run; run it yourself, or let pre-commit run it. Its own unit tests,
+`tests/unit/test_check_guides.py`, are part of pytest; they build small checkouts of their own and
+never read the repo's Markdown.
 
 ## Pre-commit
 
@@ -97,7 +99,7 @@ files what the rest of the job runs. Keep it green. Network tests never run in C
 | Change | What runs |
 | --- | --- |
 | `src/**` (code or package data such as `clients.yaml`) | ruff on the changed files, mypy, pytest |
-| `tests/**` | ruff on the changed files, pytest |
+| `tests/**`, and the files a test reads (`TEST_INPUTS`: `scripts/check_guides.py`) | ruff on the changed files, pytest |
 | Other Python files (`scripts/*.py`, …) | ruff on the changed files |
 | `.gitignore`, `.gitattributes`, `.editorconfig`, a ruff config | ruff over every file |
 | `pyproject.toml`, `requirements.lock`, `README.md`, `LICENSE`, the CI workflow or its scripts, any file the planner doesn't recognise | everything |
