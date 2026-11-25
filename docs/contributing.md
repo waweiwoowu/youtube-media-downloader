@@ -76,12 +76,13 @@ docs-only changes start no run; run it yourself, or let pre-commit run it.
 ## Pre-commit
 
 ```bash
-pre-commit install              # run ruff + mypy on every commit
+pre-commit install              # ruff + mypy on every commit, the guide check on Markdown ones
 pre-commit run --all-files      # one-off across the repo
 ```
 
 Config: [`.pre-commit-config.yaml`](../.pre-commit-config.yaml). mypy runs from the local venv
-(`language: system`) so it sees the editable install.
+(`language: system`) so it sees the editable install. The guide check runs as `python
+scripts/check_guides.py` from your `PATH`; it needs only the standard library.
 
 ## Continuous integration
 
