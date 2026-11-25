@@ -186,3 +186,13 @@ session read the four area guides as files, which is not the same as a `Loaded` 
   removing it would class the PR `full` for no gain.
 - **The guard comments:** both now give `node --test ".claude/hooks/*.test.mjs"`.
 - **Still open, optional:** unit tests for `scripts/check_guides.py`.
+
+**Added on 2026-11-25** (branch `chore/check-guides-tests`): unit tests for `scripts/check_guides.py`,
+in `tests/unit/test_check_guides.py`.
+- **Isolation:** the tests load the script by path, and build their own files in memory or as
+  throwaway git checkouts in `tmp_path`. They never read the repo's Markdown, so a docs-only change
+  still needs no pytest and starts no CI run.
+- **CI:** `TEST_INPUTS` in `.github/scripts/ci_plan.py` now lists `scripts/check_guides.py`, so a
+  change to the script alone runs pytest. `ci.yml`'s `paths` lists already re-include `**/*.py`.
+- **Python 3.10:** not run here, where only 3.14 is installed. The PR's CI run tests 3.10 and 3.14,
+  so it is the first run of the script, through these tests, on 3.10.

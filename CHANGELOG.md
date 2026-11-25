@@ -66,6 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   released changelog sections are listed, not failed; the launch set (`CLAUDE.md` + `AGENTS.md`) is
   reported against its 12,500-character budget. Standard library only; `--root` checks another
   checkout, `--verbose` lists every note.
+- **Unit tests for the guide check** (dev tooling; no runtime change). `tests/unit/test_check_guides.py`
+  covers GitHub's heading slugs and duplicate anchors, link resolution, section citations (bare
+  `§N` included), links and code-span anchors, history notes, the area-guide limit, and `main()`'s
+  output and exit codes (0, 1, 2) on throwaway checkouts. The CI planner lists
+  `scripts/check_guides.py` in `TEST_INPUTS`, so a change to the script alone runs pytest.
 
 ### Changed
 - **A plain `pytest` now deselects tests marked `network`.** `addopts` in `pyproject.toml` gains

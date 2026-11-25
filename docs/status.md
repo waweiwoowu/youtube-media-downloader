@@ -44,6 +44,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **The guard tests**, `node --test ".claude/hooks/*.test.mjs"`, run locally only: `.claude/`
   changes start no CI run.
 - **The guide check**, `python scripts/check_guides.py`, runs locally only, after a Markdown change.
+  Its unit tests are part of pytest, and a change to the script runs them in CI (`TEST_INPUTS` in
+  `.github/scripts/ci_plan.py`).
 - **Docs-only changes have no automatic gate.** CI doesn't start, and pre-commit isn't installed
   on the development machine.
 

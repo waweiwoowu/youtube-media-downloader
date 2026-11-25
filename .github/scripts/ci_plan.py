@@ -40,7 +40,8 @@ Rules
   the "Record the verified tree" steps in ci.yml.
 * **Single component.** The package is one component, so there is no dependency graph to walk.
   The cross-file coupling that matters is a test reading a file outside ``src/`` and ``tests/``:
-  register such a file in TEST_INPUTS, or a change to it alone won't run pytest. Today the only
+  register such a file in TEST_INPUTS, or a change to it alone won't run pytest. Today that is
+  ``scripts/check_guides.py``, which ``tests/unit/test_check_guides.py`` loads by path. The only
   non-Python file the tests read is ``src/ytmd/resilience/clients.yaml``, already under ``src/``.
 
 ci.yml's workflow-level ``paths`` filter skips a run entirely for docs and files no check reads.
@@ -66,8 +67,10 @@ PYTHON_SUFFIXES = (".py", ".pyi", ".ipynb")  # what ruff lints
 
 # Files outside src/ and tests/ that a test reads (fixtures, docs a test parses, ...). A change to
 # one of them runs pytest. Add the pattern here when you write such a test, and if it is a doc
-# pattern, re-include it in ci.yml's `paths` filter too. Empty today (see the module docstring).
-TEST_INPUTS: tuple[str, ...] = ()
+# pattern, re-include it in ci.yml's `paths` filter too (`**/*.py` already is).
+TEST_INPUTS: tuple[str, ...] = (
+    "scripts/check_guides.py",  # tests/unit/test_check_guides.py
+)
 
 # (fnmatch pattern, kind, why). First match wins. `*` also matches `/`, so `docs/*` is the whole
 # docs tree and `*.md` is every Markdown file in the repo.
