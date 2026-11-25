@@ -58,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/c/...` paths, PowerShell location changes, a `git switch` earlier in the same command) and fails
   closed on input it can't read. It is a speed
   bump, not a security boundary. Tests: `node --test ".claude/hooks/*.test.mjs"` (Node 22+).
+- **A guide check** (dev tooling; no runtime change). `python scripts/check_guides.py` reads the
+  tracked files and fails (exit 1) when an `AGENTS.md` or `CLAUDE.md` `§N` citation names no such
+  section, a relative Markdown link (or a code span naming a Markdown file and heading) points at no
+  tracked file or heading, or
+  an area guide in `.claude/rules/` reaches 30,000 characters. Problems in dated design folders and
+  released changelog sections are listed, not failed; the launch set (`CLAUDE.md` + `AGENTS.md`) is
+  reported against its 12,500-character budget. Standard library only; `--root` checks another
+  checkout, `--verbose` lists every note.
 
 ### Changed
 - **CI now runs one job and spends far fewer billed minutes.** The private repository pays for each

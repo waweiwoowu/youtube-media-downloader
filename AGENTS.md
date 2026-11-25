@@ -138,6 +138,8 @@ Build steps: `docs/contributing.md#building-the-standalone-exe`.
 
 - **Tests:** `pytest` (offline by default) must pass; the test rules: `.claude/rules/tests.md`. A
   guard change also runs `node --test ".claude/hooks/*.test.mjs"`.
+- **Guides:** after a Markdown change, `python scripts/check_guides.py` must pass (section citations,
+  links and anchors, area-guide sizes).
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit
   once its hook is installed (`docs/contributing.md#pre-commit`); without the hook, run them yourself.
 - **CI** (`.github/workflows/ci.yml`, one `check` job) **stays green.** What runs when:

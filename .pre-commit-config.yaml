@@ -18,3 +18,13 @@ repos:
         types: [python]
         pass_filenames: false
         args: ["src"]
+
+      # The guide check (scripts/check_guides.py, standard library only) on commits that touch
+      # Markdown: section citations, links and anchors, area-guide sizes. It reads every tracked
+      # file, so it takes no filenames.
+      - id: check-guides
+        name: guide check
+        entry: python scripts/check_guides.py
+        language: system
+        files: \.md$
+        pass_filenames: false
