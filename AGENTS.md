@@ -1,7 +1,9 @@
 # AGENTS.md — youtube-media-downloader Engineering Guide
 
 Authoritative engineering guide for this repository. Read it before making non-trivial
-changes — it overrides anything inferred from the code.
+changes — it overrides anything inferred from the code. Each area's rules load when you touch its
+files: `.claude/rules/resilience.md` (`resilience/`, `launcher.py`, `downloader.py`), `gui.md`,
+`tests.md`, `ci.md` (`.github/`).
 
 ---
 
