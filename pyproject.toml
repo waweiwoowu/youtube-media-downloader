@@ -50,7 +50,7 @@ packages = ["src/ytmd"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = '-ra -m "not network"'
 markers = [
     "network: tests that hit the real network/YouTube (deselected by default; run with -m network)",
 ]

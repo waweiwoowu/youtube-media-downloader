@@ -68,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   checkout, `--verbose` lists every note.
 
 ### Changed
+- **A plain `pytest` now deselects tests marked `network`.** `addopts` in `pyproject.toml` gains
+  `-m "not network"`, so the marker's "deselected by default" is true locally, not only in CI. Run
+  the marked tests with `pytest -m network`, as before.
 - **CI now runs one job and spends far fewer billed minutes.** The private repository pays for each
   job rounded up to a whole minute. The old lint job plus a 3.10–3.13 test matrix billed 5 minutes
   per PR push and 5 more per merge, docs included. Now a single `check` job starts with a planner

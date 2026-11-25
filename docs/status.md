@@ -31,7 +31,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **Standalone `.exe`:** built locally with `scripts/build_exe.py`. CI doesn't build it, and no
   GitHub release carries one: every release's `assets` list is empty. It can't update its own
   engine (`engine.can_self_update()`). Read from `gh api repos/{owner}/{repo}/releases`.
-- **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.317; Node 24.22.2;
+- **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.317 (the CLI; the VS Code extension's
+  `/status` shows 2.1.330); Node 24.22.2;
   gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook isn't installed: there is no
   `.git/hooks/pre-commit`, and `pre-commit` isn't in the venv. Read from each tool's `--version` and
   `git config core.autocrlf`.
@@ -62,9 +63,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 
 - **The agent-guides plan:**
   [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md)
-  is built and measured. What is left is the owner's: `/status`, the dry reads and the guard's live
-  tries ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)),
-  and whether to deselect the `network` marker by default.
+  is built and measured. What is left is the owner's, and optional: the dry reads and the guard's
+  live tries ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)).
 - **The owner's call:** cut `v0.3.0` from `[Unreleased]`, and decide what becomes of
   `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)). The steps:
   [Releasing](releasing.md).

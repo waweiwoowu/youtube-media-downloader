@@ -126,7 +126,10 @@ session.
 - It also saw the fetch rule work: the git status shown at session start had the umbrella clean
   and tracking its remote, but the remote branch had been deleted when PR #16 merged.
 
-**`/status`:** not reported. Whether it warns about length is still open.
+**`/status`:** no length warning. The owner ran it in the VS Code extension after PR #17, and
+pasted the panel on 2026-11-25. It lists the session and environment, and nothing about
+instruction-file length. The panel names Claude Code 2.1.330, the extension's own build; the `claude`
+CLI on `PATH` still answers 2.1.317.
 
 ### Step 5: the dry reads
 
@@ -152,7 +155,6 @@ session read the four area guides as files, which is not the same as a `Loaded` 
 ### Step 7: what wasn't verified, and what was seen in the first session
 
 **Not verified:**
-- `/status`'s length warning (step 4);
 - the four dry reads, and a `Loaded` line for `tests.md` and `resilience.md` (step 5);
 - the guard's two live tries (step 6);
 - the hook under pre-commit, which still isn't installed (no `.git/hooks/pre-commit`; no
@@ -169,9 +171,18 @@ session read the four area guides as files, which is not the same as a `Loaded` 
 - **Records:** the index row and this record are on the same branch. There's no `CHANGELOG.md`
   entry, because nothing changed in code.
 
-**The owner's open decisions:**
+**The owner's open decisions** (as recorded at the merge of PR #17):
 - **The `network` marker:** add `-m "not network"` to `addopts`, or reword the marker's description.
   Either way, the two "today" lines in `tests.md` should go.
 - **The two guard comments:** give them the glob form. That's a `.claude/` change, so it starts no
   CI run.
 - **Optional:** unit tests for `scripts/check_guides.py`. These need a `TEST_INPUTS` entry.
+
+**Decided and fixed on 2026-11-25** (branch `fix/network-marker-default`):
+- **The marker:** `addopts` is now `-ra -m "not network"`, so a plain `pytest` deselects marked
+  tests, and `pytest -m network` still runs only them. This was checked on a throwaway marked test
+  outside the repo. `tests.md` drops both "today" lines, and its gotcha now covers a command-line
+  `-m` replacing the default. `ci.yml` keeps its own `-m "not network"`, which is now redundant:
+  removing it would class the PR `full` for no gain.
+- **The guard comments:** both now give `node --test ".claude/hooks/*.test.mjs"`.
+- **Still open, optional:** unit tests for `scripts/check_guides.py`.
