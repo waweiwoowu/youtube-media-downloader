@@ -13,8 +13,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   2026-09-16). It has no GitHub release and no `CHANGELOG.md` section, and the version files at
   that tag (`pyproject.toml`, `ytmd.__version__`) say `0.2.1`. Read from
   `git show v0.3.0-alpha.1:pyproject.toml` and `git show v0.3.0-alpha.1:src/ytmd/__init__.py`.
-- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#16, all
-  merged since `v0.2.1`. `main` is at `be9a61e` (the merge of PR #16), and its version files say
+- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#18, all
+  merged since `v0.2.1`. `main` is at `fbc5f87` (the merge of PR #18), and its version files say
   `0.2.1`. Read from `git log --merges --first-parent v0.2.1..origin/main`.
 
 ## Hosts
