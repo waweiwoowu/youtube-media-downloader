@@ -57,5 +57,5 @@ in seconds, on every change to `src/` or `tests/`. Read this before you add or c
 ## Read more
 
 - `docs/contributing.md#tests`.
-- `AGENTS.md` §10 (the gate and `TEST_INPUTS`) and §3 (the `yt_dlp` import guard).
+- `AGENTS.md` §10 (the gate and `TEST_INPUTS`) and `AGENTS.md` §3 (the `yt_dlp` import guard).
 - `TEST_INPUTS` itself: `.github/scripts/ci_plan.py`.

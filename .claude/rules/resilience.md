@@ -87,6 +87,7 @@ reaches YouTube or PyPI. A real 403 can only be checked by hand, with `YTMD_LOG_
   `docs/architecture.md#engine-updates--the-launcher`.
 - `docs/configuration.md#clientsyaml` (every key) and `docs/configuration.md#engine-update-state`.
 - `docs/troubleshooting.md#http-403--forbidden`, the user's playbook.
-- `AGENTS.md` §3 (which modules stay pure; nothing the launcher imports loads `yt_dlp`) and §5.
+- `AGENTS.md` §3 (which modules stay pure; nothing the launcher imports loads `yt_dlp`) and
+  `AGENTS.md` §5 (the order of a 403 fix).
 - Design: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md` and
   `.tasks/analysis/20260828_auto-update-engine/`.
