@@ -1,22 +1,27 @@
 # Status
 
-Last checked **2026-11-25**; the open cycle, the pre-commit hook and "Next" re-read
-**2026-11-27**. Each fact names where it was read; re-read it before relying on it.
+Last checked **2026-11-27**, after `v0.3.0-alpha.2` was published. Each fact names where it was read; re-read it before relying on it.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
 
 ## Release
 
-- **Latest:** `v0.2.1`, an annotated tag on `c38afba` (the merge of PR #5, 2026-06-13). Its GitHub
-  release is marked Latest. Read from `git for-each-ref refs/tags` and
+- **Latest stable:** `v0.2.1`, an annotated tag on `c38afba` (the merge of PR #5, 2026-06-13). Its
+  GitHub release is still marked Latest. Read from `git for-each-ref refs/tags` and
   `gh api repos/{owner}/{repo}/releases/latest`.
-- **Pre-release tag:** `v0.3.0-alpha.1`, a lightweight tag on `22b6fce` (the merge of PR #6,
-  2026-09-16). It has no GitHub release and no `CHANGELOG.md` section, and the version files at
-  that tag (`pyproject.toml`, `ytmd.__version__`) say `0.2.1`. Read from
-  `git show v0.3.0-alpha.1:pyproject.toml` and `git show v0.3.0-alpha.1:src/ytmd/__init__.py`.
-- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#20, all
-  merged since `v0.2.1`. `main` is at `53af019` (the merge of PR #20), and its version files say
-  `0.2.1`. Read from `git log --merges --first-parent v0.2.1..origin/main`.
+- **Latest pre-release:** `v0.3.0-alpha.2`, an annotated tag on `d910792` (the merge of PR #22,
+  2026-11-27). Its GitHub release, published 2026-11-27, is marked pre-release and has no assets.
+  The version files at the tag say `0.3.0a2` (Python's form; [Releasing](releasing.md)), and its
+  notes are `## [0.3.0-alpha.2]` in [`CHANGELOG.md`](../CHANGELOG.md), which covers PRs #6–#21.
+  The tag's CI run passed pytest on 3.10–3.14 (210 passed, 1 skipped for want of ffmpeg). Read
+  from `gh api repos/{owner}/{repo}/releases`, `git show v0.3.0-alpha.2:pyproject.toml` and
+  `gh run view` of the tag's run.
+- **Older pre-release tag:** `v0.3.0-alpha.1`, a lightweight tag on `22b6fce` (the merge of PR #6,
+  2026-09-16), kept as it is. It has no GitHub release, and its version files say `0.2.1`; its
+  changes are listed under `[0.3.0-alpha.2]`. Read from `git show v0.3.0-alpha.1:pyproject.toml`.
+- **Open cycle:** `## [Unreleased]` is empty. `main` is at `d910792`, the `v0.3.0-alpha.2` tag, and
+  its version files say `0.3.0a2`. Read from
+  `git log --merges --first-parent v0.3.0-alpha.2..origin/main` (no merges yet).
 
 ## Hosts
 
@@ -32,8 +37,7 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **Standalone `.exe`:** built locally with `scripts/build_exe.py`. CI doesn't build it, and no
   GitHub release carries one: every release's `assets` list is empty. It can't update its own
   engine (`engine.can_self_update()`). Read from `gh api repos/{owner}/{repo}/releases`.
-- **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.317 (the CLI; the VS Code extension's
-  `/status` shows 2.1.330); Node 24.22.2;
+- **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.332 (the CLI); Node 24.22.2;
   gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook is installed (pre-commit 4.7.0, in the
   venv; 2026-11-27): `.git/hooks/pre-commit` runs ruff, mypy and, on Markdown changes, the guide
   check. Read from each tool's `--version`, `git config core.autocrlf` and `ls .git/hooks`.
@@ -68,6 +72,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md)
   is built and measured, and the guard's live tries passed (2026-11-27). What is left is optional:
   the four dry reads, by a session that has read only the guides ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)).
-- **The owner's call:** cut `v0.3.0` from `[Unreleased]`, and decide what becomes of
-  `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)). The steps:
-  [Releasing](releasing.md).
+- **The 0.3.0 cycle:** the planned features go under `[Unreleased]`. Then comes another
+  pre-release (`alpha` while features are still coming, `beta` once they aren't) or `v0.3.0`
+  itself, which lists only what came after `0.3.0-alpha.2`. The steps: [Releasing](releasing.md).
+- **Optional, the owner's:** build the `.exe` and attach it to the `v0.3.0-alpha.2` release
+  ([Releasing](releasing.md), step 9). No release has carried one so far.
