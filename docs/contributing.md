@@ -77,13 +77,18 @@ never read the repo's Markdown.
 
 ## Pre-commit
 
+From the repo root, with the venv active (`pre-commit` isn't in the `dev` extras):
+
 ```bash
+pip install pre-commit          # once, into the venv
 pre-commit install              # ruff + mypy on every commit, the guide check on Markdown ones
 pre-commit run --all-files      # one-off across the repo
 ```
 
-Config: [`.pre-commit-config.yaml`](../.pre-commit-config.yaml). mypy runs from the local venv
-(`language: system`) so it sees the editable install. The guide check runs as `python
+`pre-commit install` writes `.git/hooks/pre-commit`, which is local to your clone and never
+committed. Config: [`.pre-commit-config.yaml`](../.pre-commit-config.yaml). mypy runs from the
+local venv (`language: system`) so it sees the editable install: commit from a shell where the
+venv's `mypy` and `python` come first on `PATH`. The guide check runs as `python
 scripts/check_guides.py` from your `PATH`; it needs only the standard library.
 
 ## Continuous integration
