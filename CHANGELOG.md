@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-alpha.2] - 2026-11-27
+
+The first pre-release of 0.3.0 with matching version files and notes. The earlier
+`v0.3.0-alpha.1` tag (2026-09-16) was a tag only: its version files said `0.2.1`, it has no
+GitHub release, and everything it held is listed here. The highlights: choose the video and
+audio quality, with estimated file sizes; the download engine (yt-dlp) checks its own age and
+updates itself, with the GUI restarting onto the new engine; MP3 and WAV come from the
+best-ranked audio stream; and a lost connection is reported as a network problem. The
+`YouTubeMediaDownloader` API is unchanged, and its new arguments are optional. More features are
+planned before 0.3.0.
+
 ### Added
 - **Choose the video and audio quality, with estimated file sizes.** After the automatic fetch, the
   GUI shows a **Video quality** picker (the resolutions this video actually has, e.g. `1080p60`,
@@ -49,7 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "update, then go restart manually." A **Help → Update channel** submenu selects stable/nightly;
   updates are refused while a download is in progress; a cycle cap prevents an update/relaunch loop.
   Running `python -m ytmd.gui` directly (no launcher) still works, falling back to the in-process
-  update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
+  update + restart hint. `run_gui.bat` only finds the venv and runs one Python command (all logic is in
+  `ytmd.launcher`).
 - **A git guard for agent sessions** (dev tooling; no runtime change). `.claude/hooks/git-guard.mjs`
   is a Claude Code `PreToolUse` hook for the Bash and PowerShell tools. It blocks the git and `gh`
   actions that `AGENTS.md` §12 keeps for the owner: committing to, merging into or pushing `main`;
@@ -315,7 +327,8 @@ a test/lint/type/CI net, and a `docs/` guide set. The public core API
 - Virtual environment setup for development
 - Requirements.txt for dependency management
 
-[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.3.0-alpha.2...HEAD
+[0.3.0-alpha.2]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.1...v0.3.0-alpha.2
 [0.2.1]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.1.0
