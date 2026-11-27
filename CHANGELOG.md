@@ -195,6 +195,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   > The #1 fix for a YouTube 403 or "page needs to be reloaded" remains **updating
   > yt-dlp** (`ytmd --update-engine`); those errors are almost always a lagging engine,
   > not a config problem.
+- **The guide check passes on `main` again** (dev tooling; no runtime change). One of its unit
+  tests held a deliberately broken `CLAUDE.md` section citation in its source, and the check, which
+  reads every tracked file, failed on it (exit 1). The test now spells the section sign as an
+  escape.
 
 ## [0.2.1] - 2026-06-13
 
