@@ -1,6 +1,7 @@
 # Status
 
-Last checked **2026-11-25**. Each fact names where it was read; re-read it before relying on it.
+Last checked **2026-11-25**; the open cycle, the pre-commit hook and "Next" re-read
+**2026-11-27**. Each fact names where it was read; re-read it before relying on it.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
 
@@ -13,8 +14,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   2026-09-16). It has no GitHub release and no `CHANGELOG.md` section, and the version files at
   that tag (`pyproject.toml`, `ytmd.__version__`) say `0.2.1`. Read from
   `git show v0.3.0-alpha.1:pyproject.toml` and `git show v0.3.0-alpha.1:src/ytmd/__init__.py`.
-- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#18, all
-  merged since `v0.2.1`. `main` is at `fbc5f87` (the merge of PR #18), and its version files say
+- **Open cycle:** `## [Unreleased]` in [`CHANGELOG.md`](../CHANGELOG.md), from PRs #6–#20, all
+  merged since `v0.2.1`. `main` is at `53af019` (the merge of PR #20), and its version files say
   `0.2.1`. Read from `git log --merges --first-parent v0.2.1..origin/main`.
 
 ## Hosts
@@ -33,9 +34,9 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   engine (`engine.can_self_update()`). Read from `gh api repos/{owner}/{repo}/releases`.
 - **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.317 (the CLI; the VS Code extension's
   `/status` shows 2.1.330); Node 24.22.2;
-  gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook isn't installed: there is no
-  `.git/hooks/pre-commit`, and `pre-commit` isn't in the venv. Read from each tool's `--version` and
-  `git config core.autocrlf`.
+  gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook is installed (pre-commit 4.7.0, in the
+  venv; 2026-11-27): `.git/hooks/pre-commit` runs ruff, mypy and, on Markdown changes, the guide
+  check. Read from each tool's `--version`, `git config core.autocrlf` and `ls .git/hooks`.
 
 ## Gates
 
@@ -46,8 +47,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **The guide check**, `python scripts/check_guides.py`, runs locally only, after a Markdown change.
   Its unit tests are part of pytest, and a change to the script runs them in CI (`TEST_INPUTS` in
   `.github/scripts/ci_plan.py`).
-- **Docs-only changes have no automatic gate.** CI doesn't start, and pre-commit isn't installed
-  on the development machine.
+- **Docs-only changes are gated only on the development machine.** CI doesn't start; the
+  pre-commit hook runs the guide check there, on commits that touch Markdown.
 
 ## Switches
 
@@ -65,8 +66,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 
 - **The agent-guides plan:**
   [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md)
-  is built and measured. What is left is the owner's, and optional: the dry reads and the guard's
-  live tries ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)).
+  is built and measured, and the guard's live tries passed (2026-11-27). What is left is optional:
+  the four dry reads, by a session that has read only the guides ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)).
 - **The owner's call:** cut `v0.3.0` from `[Unreleased]`, and decide what becomes of
   `v0.3.0-alpha.1`, whose version files don't match its name (see [Release](#release)). The steps:
   [Releasing](releasing.md).

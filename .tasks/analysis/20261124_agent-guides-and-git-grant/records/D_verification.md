@@ -196,3 +196,41 @@ in `tests/unit/test_check_guides.py`.
   change to the script alone runs pytest. `ci.yml`'s `paths` lists already re-include `**/*.py`.
 - **Python 3.10:** not run here, where only 3.14 is installed. The PR's CI run tests 3.10 and 3.14,
   so it is the first run of the script, through these tests, on 3.10.
+
+**Closed on 2026-11-27** (branch `chore/agent-guides-d-close-out`, from `main` at `53af019`, the
+merge of PR #20). The session started from the remote: `git fetch --prune origin` showed
+`chore/check-guides-tests` `[gone]`, and grant step 2 ran as written.
+
+- **The guard's two live tries (step 6): both pass.** They ran in a throwaway clone in the session's
+  scratch directory (`git clone --no-hardlinks`, then `remote set-url --push origin no-push`), one
+  command per step:
+  - `git -C <clone> commit --allow-empty -m "guard try"` on `main`: **blocked**. The hook answered
+    `git-guard blocked this command: AGENTS.md §12 keeps this action for the owner.`, naming
+    "commits on `main`".
+  - `git -C <clone> switch -c scratch/guard-try`, then the same commit: **went through**
+    (`a2bbbde`).
+  - The clone was deleted. The block shows that `${CLAUDE_PROJECT_DIR}` expands inside `args`,
+    although the hook's error label prints it unexpanded.
+  - `node --test ".claude/hooks/*.test.mjs"`: 205 tests, 205 pass.
+- **Area rules loading (step 5's open half): both load on a path match.** With the Read tool,
+  opening `tests/unit/test_policy.py` loaded `.claude/rules/tests.md`, and opening
+  `src/ytmd/resilience/clients.yaml` loaded `.claude/rules/resilience.md`, each as a system
+  reminder. All four area guides have now been seen to load.
+- **`scripts/check_guides.py` on Python 3.10:** PR #20's CI `check` run passed (merged
+  2026-11-25). That run tests 3.10 and 3.14, so the script's unit tests passed on 3.10.
+- **The hook under pre-commit: installed and run.** pre-commit 4.7.0 went into the venv
+  (`pip install pre-commit`; it isn't in the `dev` extras), then `pre-commit install`. Its first
+  `pre-commit run --all-files` passed ruff and mypy and **failed the guide check**:
+  - **Cause:** `tests/unit/test_check_guides.py` (from PR #20) held a deliberately broken
+    `CLAUDE.md` section citation in a test's source. The check reads every tracked file for
+    citations, so `python scripts/check_guides.py` had exited 1 on `main` since PR #20, with two
+    failures in that file. Nothing in CI runs the check, so nothing caught it.
+  - **Fix:** the test spells the section sign as an escape (`§`), so its source holds no
+    citation. The check exits 0 again (128 files, 162 section citations, 406 links and anchors,
+    0 failures, 87 notes), and pytest passes (211).
+  - The fix's commit was the first through the hook: ruff, mypy and the guide check all passed.
+  - **Seen, not fixed:** in the hook's output, the section sign prints as two replacement
+    characters. The check writes through Python's default pipe encoding, which on this machine
+    isn't UTF-8; run directly with `python -X utf8`, it prints correctly.
+- **Still not run:** the four dry reads. They need a session that has read only the guides; this
+  one had read the expected answers in `08`.

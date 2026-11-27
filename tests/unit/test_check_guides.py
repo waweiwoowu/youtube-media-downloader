@@ -121,8 +121,12 @@ def test_citation_of_a_missing_section_fails():
 
 
 def test_claude_md_citation_needs_a_claude_md_section():
-    found = failures({"AGENTS.md": AGENTS, "CLAUDE.md": "# Claude\n", "docs/a.md": "`CLAUDE.md` §1\n"})
-    assert found == ["docs/a.md:1  CLAUDE.md §1: no '## §1' heading"]
+    # The check reads this file too, and the repo's CLAUDE.md has no section 1: spell the
+    # section sign as an escape, so the source holds no citation for it to fail on.
+    found = failures(
+        {"AGENTS.md": AGENTS, "CLAUDE.md": "# Claude\n", "docs/a.md": "`CLAUDE.md` \u00a71\n"}
+    )
+    assert found == ["docs/a.md:1  CLAUDE.md \u00a71: no '## \u00a71' heading"]
 
 
 def test_bare_section_counts_in_agents_md_and_area_guides_only():
