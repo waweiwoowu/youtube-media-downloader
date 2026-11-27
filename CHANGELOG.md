@@ -49,7 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "update, then go restart manually." A **Help → Update channel** submenu selects stable/nightly;
   updates are refused while a download is in progress; a cycle cap prevents an update/relaunch loop.
   Running `python -m ytmd.gui` directly (no launcher) still works, falling back to the in-process
-  update + restart hint. `run_gui.bat` stays a one-line bridge (all logic is in `ytmd.launcher`).
+  update + restart hint. `run_gui.bat` only finds the venv and runs one Python command (all logic is in
+  `ytmd.launcher`).
 - **A git guard for agent sessions** (dev tooling; no runtime change). `.claude/hooks/git-guard.mjs`
   is a Claude Code `PreToolUse` hook for the Bash and PowerShell tools. It blocks the git and `gh`
   actions that `AGENTS.md` §12 keeps for the owner: committing to, merging into or pushing `main`;
