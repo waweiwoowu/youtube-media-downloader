@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-_SCHEMA_VERSION = 2  # 2: + last_check_latest, last_update_utc
+_SCHEMA_VERSION = 3  # 2: + last_check_latest, last_update_utc; 3: + the Python fields
 _CHECK_INTERVAL_HOURS = 24
 _UPDATE_QUIET_DAYS = 3  # after a successful update, the startup nudge stays quiet this long
 _CHANNELS = ("stable", "nightly")
@@ -30,6 +30,9 @@ class EngineState:
     auto_check: bool = True                     # proactive startup check on/off
     last_check_utc: str | None = None           # ISO-8601 of the last PyPI check
     last_check_latest: str | None = None        # latest release that check saw (None = unreachable)
+    last_check_requires_python: str | None = None  # that release's requires_python (None = unknown)
+    python_notice_for: str | None = None        # the release whose "needs a newer Python" notice
+                                                # the startup nudge last showed (once per release)
     last_known_good_version: str | None = None  # for rollback
     last_update_result: dict | None = None      # {"ok": bool, "message": str, "when": iso}; shown once
     last_update_utc: str | None = None          # ISO-8601 of the last successful update (no-op too)
@@ -67,8 +70,9 @@ def load_state(path=None) -> EngineState:
     if state.channel not in _CHANNELS:  # tolerate a hand-edited bad value
         state.channel = "stable"
     if state.schema_version != _SCHEMA_VERSION:
-        # Written by another build: v1 cached no PyPI answer (last_check_latest) to reuse
-        # while throttled, so make the next startup check due instead of guessing by age.
+        # Written by another build: v1 cached no PyPI answer (last_check_latest) and v2 no
+        # Python requirement (last_check_requires_python) to reuse while throttled, so make
+        # the next startup check due instead of guessing.
         state.last_check_utc = None
         state.schema_version = _SCHEMA_VERSION
     return state

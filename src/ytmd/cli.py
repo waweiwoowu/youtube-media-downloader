@@ -95,7 +95,10 @@ def main(argv=None):
             line += f" ({status.age_days} days old)"
         print(line)
         if status.latest:
-            print(f"Latest available: {status.latest}")
+            needs = ""
+            if status.python_too_old and status.requires_python:
+                needs = f" (needs Python {status.requires_python})"
+            print(f"Latest available: {status.latest}{needs}")
         print(f"Channel: {status.channel}")
         print(status.reason)
         return 0

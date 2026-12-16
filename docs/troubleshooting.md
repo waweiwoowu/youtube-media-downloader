@@ -7,6 +7,7 @@ playbook.
 - ["Couldn't reach YouTube" / `getaddrinfo failed`](#couldnt-reach-youtube--getaddrinfo-failed)
 - [An engine update didn't take effect](#an-engine-update-didnt-take-effect)
 - [The update notice keeps coming back](#the-update-notice-keeps-coming-back)
+- [The engine needs a newer Python](#the-engine-needs-a-newer-python)
 - [Reading the logs](#reading-the-logs)
 - [ffmpeg not found](#ffmpeg-not-found)
 - ["Sign in to confirm you're not a bot"](#sign-in-to-confirm-youre-not-a-bot)
@@ -79,13 +80,35 @@ The startup notice appears when PyPI has a release newer than yours, or — when
 on the nightly channel — when your engine is 14+ days old. It stays hidden for 3 days after a successful
 update. If it keeps returning:
 
-- **A newer release exists but didn't install** (e.g. a lagging package mirror, or a Python version the
-  new release no longer supports): run `ytmd --update-engine` in a terminal to see pip's message.
+- **A newer release exists but didn't install** (e.g. a lagging package mirror): run
+  `ytmd --update-engine` in a terminal to see pip's message. When the new release needs a newer Python,
+  the app says so instead of offering the update: see
+  [The engine needs a newer Python](#the-engine-needs-a-newer-python).
 - **You're offline, or PyPI is blocked:** the age-based notice is expected; update when you're back
   online. Behind a proxy, use the CLI — `ytmd --update-engine --proxy URL` — since the GUI's engine
   check and update don't use a proxy.
 - **To turn the startup check off**, set `"auto_check": false` in the
   [engine update state file](configuration.md#engine-update-state). Manual updates keep working.
+
+## The engine needs a newer Python
+
+yt-dlp drops each Python version after its end of life (it needs 3.11+ since 2026.10.26). When the
+newest release needs a newer Python than the one the app runs on, pip can't install it, so the app
+says so instead of offering an update that would change nothing:
+
+```text
+A newer engine (2026.12.6) needs Python 3.11+; this is Python 3.10.12. Install a newer Python, then
+run install.bat again and answer Y to rebuild the environment.
+```
+
+The GUI shows it once per engine release at the bottom of the window, and again when you choose
+*Update download engine* (from the menu or after a 403). `ytmd --check-engine` prints it every time.
+
+1. Install a newer Python ([python.org](https://www.python.org/downloads/)).
+2. Run `install.bat` again and answer **Y** to rebuild the environment: the old one is tied to the old
+   Python.
+
+The engine you have keeps working until YouTube changes something it can't handle.
 
 ## Reading the logs
 

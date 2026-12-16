@@ -83,7 +83,32 @@ def test_load_v1_state_gets_defaults_and_a_due_check(tmp_path):
     assert s.channel == "nightly"
     assert s.last_check_latest is None and s.last_update_utc is None
     assert s.last_check_utc is None and st.should_check(s) is True
-    assert s.schema_version == 2
+    assert s.schema_version == 3
+
+
+def test_load_v2_state_loads_and_makes_a_check_due(tmp_path):
+    # A v2 file (before the Python fields) still loads, with the requirement unknown, and
+    # its throttle is reset: the next startup check fetches the requirement.
+    p = tmp_path / "engine_state.json"
+    p.write_text(
+        '{"channel": "stable", "last_check_utc": "2026-12-15T07:58:19+00:00",'
+        ' "last_check_latest": "2026.12.6", "schema_version": 2}',
+        encoding="utf-8",
+    )
+    s = st.load_state(p)
+    assert s.last_check_latest == "2026.12.6"
+    assert s.last_check_requires_python is None and s.python_notice_for is None
+    assert s.last_check_utc is None and st.should_check(s) is True
+    assert s.schema_version == 3
+
+
+def test_save_load_keeps_the_python_fields(tmp_path):
+    p = tmp_path / "engine_state.json"
+    st.save_state(
+        st.EngineState(last_check_requires_python=">=3.11", python_notice_for="2026.12.6"), p
+    )
+    s = st.load_state(p)
+    assert s.last_check_requires_python == ">=3.11" and s.python_notice_for == "2026.12.6"
 
 
 def test_load_current_schema_keeps_throttle(tmp_path):

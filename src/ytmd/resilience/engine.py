@@ -16,6 +16,7 @@ stays stateless.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import urllib.request
@@ -149,14 +150,16 @@ def update_engine(channel="stable", proxy=None, timeout=600):
     return True, f"Download engine updated: yt-dlp {before} -> {after}."
 
 
-def latest_available(timeout=10, proxy=None):
-    """Latest stable yt-dlp version on PyPI, or ``None`` if unreachable.
+def latest_release(timeout=10, proxy=None):
+    """Latest stable yt-dlp on PyPI as ``(version, requires_python)``, or ``(None, None)``.
 
-    Fail-silent (returns ``None`` on any network/parse error) so a proactive check never
-    blocks or breaks a launch. The nudge only needs "is a newer release out?"; the
-    channel governs the *install* command (``--pre``), not this check. Nightly builds are
-    pre-releases this can't see, so ``is_update_recommended`` keeps the age heuristic
-    for the nightly channel.
+    ``requires_python`` is the release's declared Python requirement (``info.requires_python``,
+    e.g. ``">=3.11"``), or ``None`` when PyPI gives none. Both come from the same answer.
+    Fail-silent (``(None, None)`` on any network/parse error) so a proactive check never
+    blocks or breaks a launch. The nudge only needs "is a newer release out, and can this
+    Python install it?"; the channel governs the *install* command (``--pre``), not this
+    check. Nightly builds are pre-releases this can't see, so ``is_update_recommended``
+    keeps the age heuristic for the nightly channel.
     """
     try:
         if proxy:
@@ -167,9 +170,86 @@ def latest_available(timeout=10, proxy=None):
             opener = urllib.request.build_opener()
         with opener.open(_PYPI_JSON_URL, timeout=timeout) as resp:
             data = json.load(resp)
-        return data.get("info", {}).get("version") or None
+        info = data.get("info", {})
+        return (info.get("version") or None, info.get("requires_python") or None)
     except Exception:
+        return None, None
+
+
+def latest_available(timeout=10, proxy=None):
+    """Latest stable yt-dlp version on PyPI, or ``None`` if unreachable (see
+    :func:`latest_release`, which also gives its Python requirement)."""
+    return latest_release(timeout=timeout, proxy=proxy)[0]
+
+
+# One clause of a ``requires_python`` spec that we understand: ``>=X[.Y[.Z]]`` or ``<X[.Y[.Z]]``.
+_PY_CLAUSE = re.compile(r"^(>=|<)\s*(\d+(?:\.\d+){0,2})$")
+
+
+def _python_clauses(spec):
+    """Parse ``spec`` into ``[(op, (major, ...)), ...]``, or ``None`` if any clause is
+    something else (or there is no ``>=`` clause)."""
+    if not isinstance(spec, str) or not spec.strip():
         return None
+    clauses = []
+    for raw in spec.split(","):
+        m = _PY_CLAUSE.match(raw.strip())
+        if not m:
+            return None
+        clauses.append((m.group(1), tuple(int(n) for n in m.group(2).split("."))))
+    if not any(op == ">=" for op, _ in clauses):
+        return None
+    return clauses
+
+
+def python_satisfies(spec, version_info=None):
+    """Does this Python (``version_info``, default ``sys.version_info``) meet ``spec``?
+
+    Understands what yt-dlp publishes: ``>=X.Y``, optionally with more comma-separated
+    ``>=`` / ``<`` clauses. Returns ``True`` / ``False``, or ``None`` for anything else
+    (empty, missing, another operator), which callers treat as "assume yes": the same
+    fail-open rule as an offline check.
+    """
+    clauses = _python_clauses(spec)
+    if clauses is None:
+        return None
+    vi = tuple(version_info if version_info is not None else sys.version_info)
+    for op, bound in clauses:
+        mine = vi[: len(bound)]
+        if op == ">=" and not mine >= bound:
+            return False
+        if op == "<" and not mine < bound:
+            return False
+    return True
+
+
+def python_too_old_message(latest_version, requires_python, version_info=None):
+    """The notice shown instead of an update offer when ``latest_version`` needs a newer
+    Python than this one."""
+    vi = tuple(version_info if version_info is not None else sys.version_info)
+    clauses = _python_clauses(requires_python) or []
+    floors = [b for op, b in clauses if op == ">="]
+    need = f"Python {'.'.join(map(str, max(floors)))}+" if floors else f"Python {requires_python}"
+    this = ".".join(map(str, vi[:3]))
+    return (
+        f"A newer engine ({latest_version}) needs {need}; this is Python {this}. "
+        "Install a newer Python, then run install.bat again and answer Y to rebuild the "
+        "environment."
+    )
+
+
+def python_blocks_update(installed_version, latest_version, python_ok):
+    """Pure: ``True`` when newer engines exist that this Python can't install.
+
+    ``python_ok`` is :func:`python_satisfies` for the newest release. ``False`` blocks the
+    update unless the installed engine is already that release (nothing to install
+    anyway); ``None`` (unknown) never blocks, so the check fails open.
+    """
+    if python_ok is not False:
+        return False
+    installed = _parse_calver(installed_version)
+    latest = _parse_calver(latest_version)
+    return not (installed and latest and latest <= installed)
 
 
 def is_update_recommended(
@@ -178,8 +258,14 @@ def is_update_recommended(
     age_days,
     age_threshold_days=DEFAULT_AGE_THRESHOLD_DAYS,
     channel="stable",
+    python_ok=None,
 ):
     """Pure decision: should we nudge the user to update? Returns ``(bool, reason)``.
+
+    ``python_ok`` is whether this Python can install the newest release
+    (:func:`python_satisfies`); ``False`` means no update is recommended however old the
+    engine is, since pip would find nothing newer to install. ``None`` (unknown) changes
+    nothing.
 
     PyPI's answer wins when we have one: a newer release means "update", and the newest
     release already being installed means "don't" — however old that release is, since
@@ -187,6 +273,8 @@ def is_update_recommended(
     compare: offline (``latest_version`` is ``None``), or on the nightly channel, whose
     newer builds are pre-releases that PyPI's latest *stable* doesn't reveal.
     """
+    if python_blocks_update(installed_version, latest_version, python_ok):
+        return False, "Newer download engines need a newer Python."
     installed = _parse_calver(installed_version)
     latest = _parse_calver(latest_version)
     if installed and latest:

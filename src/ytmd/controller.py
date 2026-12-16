@@ -28,6 +28,9 @@ class EngineStatus:
     channel: str
     recommended: bool
     reason: str
+    requires_python: str | None = None  # the latest release's Python requirement, if known
+    python_too_old: bool = False        # newer engines exist that this Python can't install
+    python_notice: bool = False         # show ``reason`` (the "needs a newer Python" notice) now
 
 
 class DownloadController:
@@ -130,19 +133,44 @@ class DownloadController:
         installed = engine.current_version()
         age = engine.installed_age_days()
         if force or engine_state.should_check(state):
-            latest = engine.latest_available(proxy=proxy)
+            latest, requires_python = engine.latest_release(proxy=proxy)
             state = engine_state.load_state()  # re-read: the GUI may have saved meanwhile
             state.last_check_utc = datetime.now(timezone.utc).isoformat()
             state.last_check_latest = latest
+            state.last_check_requires_python = requires_python
             engine_state.save_state(state)
         else:
-            latest = state.last_check_latest
+            latest, requires_python = state.last_check_latest, state.last_check_requires_python
+        python_ok = engine.python_satisfies(requires_python) if latest else None
         recommended, reason = engine.is_update_recommended(
-            installed, latest, age, channel=state.channel
+            installed, latest, age, channel=state.channel, python_ok=python_ok
         )
-        if recommended and not force and engine_state.recently_updated(state):
+        too_old = engine.python_blocks_update(installed, latest, python_ok)
+        notice = False
+        if too_old:
+            reason = engine.python_too_old_message(latest, requires_python)
+            # The startup nudge shows it once per release; a manual check always does.
+            notice = force or state.python_notice_for != latest
+            if notice and not force:
+                state.python_notice_for = latest
+                engine_state.save_state(state)
+        elif recommended and not force and engine_state.recently_updated(state):
             recommended, reason = False, "The download engine was updated recently."
-        return EngineStatus(installed, age, latest, state.channel, recommended, reason)
+        return EngineStatus(
+            installed, age, latest, state.channel, recommended, reason,
+            requires_python=requires_python, python_too_old=too_old, python_notice=notice,
+        )
+
+    def python_update_notice(self) -> str | None:
+        """The "needs a newer Python" notice when the last engine check found newer
+        engines this Python can't install, else ``None``. No network: it reads the last
+        check's cached answer, so an update action can show it instead of running pip."""
+        state = engine_state.load_state()
+        latest, requires_python = state.last_check_latest, state.last_check_requires_python
+        python_ok = engine.python_satisfies(requires_python) if latest else None
+        if engine.python_blocks_update(engine.current_version(), latest, python_ok):
+            return engine.python_too_old_message(latest, requires_python)
+        return None
 
     def check_engine_async(self, on_result, force=False, proxy=None):
         """Run :meth:`check_engine` off the UI thread; call ``on_result(status)`` on

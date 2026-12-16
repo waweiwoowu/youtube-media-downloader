@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   engine could no longer update. CI now tests 3.11 and 3.15 on pull requests and `main`, and
   3.11–3.15 on tags.
 
+### Fixed
+- **When newer engines need a newer Python, the app says so instead of offering an update that
+  changes nothing.** The engine check now reads each release's Python requirement from PyPI. When
+  this Python is too old, `ytmd --check-engine` prints *"A newer engine (X) needs Python Y+; this is
+  Python Z. Install a newer Python, then run install.bat again and answer Y to rebuild the
+  environment."*; the GUI's startup notice shows it once per release, and *Update download engine*
+  (from the menu or after a 403) shows it instead of running pip. An unreadable or missing
+  requirement changes nothing. The engine state file gains `last_check_requires_python` and
+  `python_notice_for`; an older file still loads, and its next startup check runs at once.
+
 ## [0.3.0-alpha.2] - 2026-11-27
 
 The first pre-release of 0.3.0 with matching version files and notes. The earlier

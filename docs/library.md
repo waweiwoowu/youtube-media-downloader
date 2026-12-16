@@ -199,6 +199,8 @@ from ytmd.resilience import engine
 print(engine.current_version())       # installed yt-dlp, e.g. "2026.08.19" (imports yt_dlp)
 print(engine.installed_age_days())    # days since that release (no network)
 print(engine.latest_available())      # newest stable on PyPI, e.g. "2026.8.19"; None if unreachable
+print(engine.latest_release())        # the same, with its Python requirement: ("2026.12.6", ">=3.11")
+print(engine.python_satisfies(">=3.11"))  # True / False for this Python; None if the spec is unreadable
 
 ok, message = engine.update_engine(channel="stable", proxy=None)   # channel="nightly" adds --pre
 print(message)   # "Download engine updated: yt-dlp 2026.07.04 -> 2026.08.19." / "…already up to date…"
@@ -210,14 +212,18 @@ print(message)   # "Download engine updated: yt-dlp 2026.07.04 -> 2026.08.19." /
   `yt_dlp` itself). **A process that has already imported `yt_dlp` keeps the old version until it
   restarts** — pip can't hot-reload a loaded module. In a frozen build (`can_self_update()` is `False`)
   it returns `(False, FROZEN_UPDATE_NOTICE)` without running anything.
-- `is_update_recommended(installed, latest, age_days, channel="stable") -> (bool, reason)` is the pure
-  decision behind the GUI's update notice: a newer PyPI release → yes; the newest already installed →
-  no; the 14-day age heuristic only when `latest` is `None` or on the nightly channel.
+- `is_update_recommended(installed, latest, age_days, channel="stable", python_ok=None) -> (bool, reason)`
+  is the pure decision behind the GUI's update notice: a newer PyPI release → yes; the newest already
+  installed → no; the 14-day age heuristic only when `latest` is `None` or on the nightly channel.
+  `python_ok=False` (this Python can't install the newest release) → no, however old the engine is.
 - `DownloadController.check_engine(force=False, proxy=None) -> EngineStatus` combines these with the
   per-user [engine update state](configuration.md#engine-update-state) — the once-a-day PyPI throttle
   and the 3-day quiet period after an update, both skipped with `force=True` — and returns `installed`,
-  `age_days`, `latest`, `channel`, `recommended`, and `reason`. `check_engine_async(on_result, …)` runs
-  it on a daemon thread.
+  `age_days`, `latest`, `channel`, `recommended`, and `reason`, plus `requires_python`,
+  `python_too_old` and `python_notice` (show the "needs a newer Python" `reason` now: always when
+  forced, else once per release). `check_engine_async(on_result, …)` runs it on a daemon thread.
+  `python_update_notice()` returns that notice from the last check's cached answer (no network), or
+  `None`; the GUI's update actions show it instead of running pip.
 
 `ytmd --check-engine` is `check_engine(force=True)`; `ytmd --update-engine` and the GUI's
 *Help → Update download engine* end in `update_engine` (the GUI via the launcher — see

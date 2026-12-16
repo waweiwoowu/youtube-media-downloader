@@ -191,6 +191,8 @@ installing engine updates never changes a git-tracked file:
 | `channel` | `stable` (default) or `nightly`. Set it with *Help → Update channel* or `ytmd --update-engine --channel …`. |
 | `auto_check` | `true` (default) checks for a newer engine at GUI startup. Set `false` to turn the update notice off; manual updates still work. |
 | `last_check_utc`, `last_check_latest` | When PyPI was last asked (at most once a day) and the newest release it reported — reused until the next check. |
+| `last_check_requires_python` | The Python that release needs (e.g. `>=3.11`), from the same answer; `null` when unknown. |
+| `python_notice_for` | The release whose "needs a newer Python" notice the GUI last showed at startup (once per release). |
 | `last_update_utc` | When an update last succeeded; the startup notice stays hidden for 3 days after it. |
 | `last_update_result` | The outcome a relaunched GUI reports once, then clears. |
 | `last_known_good_version` | Reserved for a future rollback feature (unused). |
