@@ -106,7 +106,9 @@ def test_run_downloads_before_fetch_raises():
 
 # --- engine self-update checks -------------------------------------------
 
-def _engine_env(monkeypatch, installed, age, latest, should_check, **state_fields):
+def _engine_env(
+    monkeypatch, installed, age, latest, should_check, requires_python=None, **state_fields
+):
     """Wire the engine/engine_state seams the controller uses (``state_fields`` seed the
     loaded ``EngineState``). Returns (net, saved) dicts so a test can assert whether the
     network + persist actually ran, and what was persisted (``saved["state"]``)."""
@@ -116,9 +118,9 @@ def _engine_env(monkeypatch, installed, age, latest, should_check, **state_field
 
     def fake_latest(proxy=None):
         net["called"] = True
-        return latest
+        return latest, requires_python
 
-    monkeypatch.setattr(controller_mod.engine, "latest_available", fake_latest)
+    monkeypatch.setattr(controller_mod.engine, "latest_release", fake_latest)
     state = controller_mod.engine_state.EngineState(**state_fields)
     monkeypatch.setattr(controller_mod.engine_state, "load_state", lambda: state)
     monkeypatch.setattr(controller_mod.engine_state, "should_check", lambda s: should_check)
@@ -202,6 +204,95 @@ def test_check_engine_nudges_again_after_quiet_window(monkeypatch):
         monkeypatch, "2026.08.19", 31, None, should_check=False, last_update_utc=_hours_ago(4 * 24)
     )
     assert DownloadController().check_engine().recommended is True
+
+
+@pytest.fixture
+def py310(monkeypatch):
+    """Make the engine's Python checks see Python 3.10.12, as on an old install."""
+    eng = controller_mod.engine
+    satisfies, message = eng.python_satisfies, eng.python_too_old_message
+    vi = (3, 10, 12, "final", 0)
+    monkeypatch.setattr(eng, "python_satisfies", lambda spec: satisfies(spec, version_info=vi))
+    monkeypatch.setattr(
+        eng, "python_too_old_message", lambda v, spec: message(v, spec, version_info=vi)
+    )
+
+
+_TOO_OLD = (
+    "A newer engine (2026.12.6) needs Python 3.11+; this is Python 3.10.12. Install a newer "
+    "Python, then run install.bat again and answer Y to rebuild the environment."
+)
+
+
+def test_check_engine_says_when_python_is_too_old(monkeypatch, py310):
+    _, saved = _engine_env(
+        monkeypatch, "2026.10.21", 56, "2026.12.6", should_check=True, requires_python=">=3.11"
+    )
+    status = DownloadController().check_engine()
+    assert status.recommended is False                 # no update offer...
+    assert status.python_too_old and status.python_notice  # ...the notice instead
+    assert status.reason == _TOO_OLD
+    assert status.requires_python == ">=3.11"
+    assert saved["state"].last_check_requires_python == ">=3.11"  # cached for throttled launches
+    assert saved["state"].python_notice_for == "2026.12.6"       # shown once for this release
+
+
+def test_check_engine_python_notice_once_per_release(monkeypatch, py310):
+    # Throttled relaunch: the cached answer reaches the same verdict, but the startup
+    # notice for this release was already shown.
+    net, _ = _engine_env(
+        monkeypatch, "2026.10.21", 56, "2026.12.6", should_check=False, requires_python=">=3.11",
+        last_check_latest="2026.12.6", last_check_requires_python=">=3.11",
+        python_notice_for="2026.12.6",
+    )
+    status = DownloadController().check_engine()
+    assert net["called"] is False
+    assert status.python_too_old and not status.python_notice and not status.recommended
+    # a manual check (--check-engine) always says it
+    forced = DownloadController().check_engine(force=True)
+    assert forced.python_notice and forced.reason == _TOO_OLD
+
+
+def test_check_engine_python_notice_again_for_a_newer_release(monkeypatch, py310):
+    _engine_env(
+        monkeypatch, "2026.10.21", 56, None, should_check=False,
+        last_check_latest="2027.1.5", last_check_requires_python=">=3.11",
+        python_notice_for="2026.12.6",
+    )
+    assert DownloadController().check_engine().python_notice is True
+
+
+def test_check_engine_python_ok_offers_update(monkeypatch):
+    # this Python (3.11+) satisfies the requirement: the ordinary update offer
+    _engine_env(
+        monkeypatch, "2026.10.21", 56, "2026.12.6", should_check=True, requires_python=">=3.11"
+    )
+    status = DownloadController().check_engine()
+    assert status.recommended and not status.python_too_old and not status.python_notice
+
+
+def test_check_engine_unknown_requirement_fails_open(monkeypatch, py310):
+    _engine_env(monkeypatch, "2026.10.21", 56, "2026.12.6", should_check=True, requires_python=None)
+    status = DownloadController().check_engine()
+    assert status.recommended and not status.python_too_old
+
+
+def test_python_update_notice_reads_the_cached_check(monkeypatch, py310):
+    _engine_env(
+        monkeypatch, "2026.10.21", 56, None, should_check=False,
+        last_check_latest="2026.12.6", last_check_requires_python=">=3.11",
+    )
+    assert DownloadController().python_update_notice() == _TOO_OLD
+
+
+def test_python_update_notice_none_when_python_is_fine_or_unknown(monkeypatch, py310):
+    _engine_env(monkeypatch, "2026.10.21", 56, None, should_check=False)  # never checked
+    assert DownloadController().python_update_notice() is None
+    _engine_env(
+        monkeypatch, "2026.10.21", 56, None, should_check=False,
+        last_check_latest="2026.12.6", last_check_requires_python=">=3.10",
+    )
+    assert DownloadController().python_update_notice() is None
 
 
 def test_check_engine_async_delivers_result(monkeypatch):

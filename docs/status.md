@@ -25,8 +25,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 
 ## Hosts
 
-- **CI:** GitHub Actions, one `check` job on `ubuntu-latest`. Python 3.10 and 3.14 on PRs and on
-  pushes to `main`; 3.10–3.14 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
+- **CI:** GitHub Actions, one `check` job on `ubuntu-latest`. Python 3.11 and 3.15 on PRs and on
+  pushes to `main`; 3.11–3.15 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
   no run. Read from [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`PYTHONS_CHECK`,
   `PYTHONS_FULL`, the `paths` filters).
 - **GitHub:** a private repository on the Free plan. Branch protection and rulesets answer HTTP 403
@@ -59,9 +59,9 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **Engine update channel:** per user, outside the repo: `%LOCALAPPDATA%\ytmd\engine_state.json`
   on Windows, the XDG state directory elsewhere. It is not a `clients.yaml` setting. Read from
   `src/ytmd/resilience/engine_state.py`.
-- **`clients.yaml`:** `user_agents.enabled: false`; `engine.min_version: "2026.8.19"`, which is
-  informational: the code loads it and nothing acts on it. Read from
-  `src/ytmd/resilience/clients.yaml` and `src/ytmd/resilience/config.py`.
+- **`clients.yaml`:** `user_agents.enabled: false`. It has no `engine` block: the yt-dlp floor is
+  the dependency in `pyproject.toml`. Read from `src/ytmd/resilience/clients.yaml` and
+  `src/ytmd/resilience/config.py`.
 - **Claude Code:** `CLAUDE.md` imports `AGENTS.md`, so both load in every session. The development
   machine's user settings also set `instructionFiles: claude-md-and-agents-md`, which the import
   makes irrelevant for this repo.

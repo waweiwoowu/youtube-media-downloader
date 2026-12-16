@@ -69,7 +69,10 @@ shows them.
   clicking it runs the update above. When PyPI can't be reached, or on the nightly channel (whose builds
   that check can't see), the notice appears instead once your engine is 14+ days old. After any
   successful update — even "already up to date" — it stays hidden for 3 days. The check never delays
-  the launch, and nothing is installed until you click.
+  the launch, and nothing is installed until you click. When the newest release needs a newer Python
+  than yours, the notice says that instead, once per release, and the update action shows the same
+  text rather than running an update that would change nothing
+  ([Troubleshooting](troubleshooting.md#the-engine-needs-a-newer-python)).
 - **Help → Update channel** switches between **Stable** (default) and **Nightly** — yt-dlp's
   pre-release builds, which often carry a YouTube fix days before stable. The choice is remembered.
 - **Why the app restarts:** a running program can't swap in a new `yt-dlp`, so an update only takes
@@ -115,7 +118,17 @@ Channel: stable
 The download engine is up to date.
 ```
 
-(`Latest available` is omitted when PyPI can't be reached.)
+(`Latest available` is omitted when PyPI can't be reached.) When the newest release needs a newer
+Python than the one the app runs on, the last line says so instead of recommending an update
+([Troubleshooting](troubleshooting.md#the-engine-needs-a-newer-python)):
+
+```text
+$ ytmd --check-engine
+Download engine: yt-dlp 2026.10.21 (56 days old)
+Latest available: 2026.12.6 (needs Python >=3.11)
+Channel: stable
+A newer engine (2026.12.6) needs Python 3.11+; this is Python 3.10.12. Install a newer Python, then run install.bat again and answer Y to rebuild the environment.
+```
 
 ### Examples
 

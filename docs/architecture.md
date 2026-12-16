@@ -227,7 +227,9 @@ run_gui.bat / ytmd-gui ─▶ python -m ytmd.launcher
   installed version with PyPI's latest release — at most once a day, reusing that answer in between —
   and the GUI shows a notice when a newer one exists. The 14-day age heuristic applies only when PyPI
   can't be reached or on the nightly channel (PyPI's latest *stable* can't reveal nightly builds), and
-  the notice stays quiet for 3 days after a successful update. The decision itself,
+  the notice stays quiet for 3 days after a successful update. The same PyPI answer carries the
+  release's `requires_python`: when this Python can't install it, the notice (once per release) and
+  every update action say "needs a newer Python" instead of running pip. The decision itself,
   `engine.is_update_recommended`, is pure.
 - **State lives outside the repo** (`resilience/engine_state.py`, e.g.
   `%LOCALAPPDATA%\ytmd\engine_state.json`), so a routine update changes no git-tracked file; a missing

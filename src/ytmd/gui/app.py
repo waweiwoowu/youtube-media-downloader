@@ -146,8 +146,11 @@ class YouTubeDownloaderApp:
 
         # --- Proactive engine-update nudge (row 12) ---
         # Filled off the UI thread by a throttled startup check; hidden until an update
-        # is recommended. Clicking it runs the same update as Help -> Update engine.
-        self.engine_nudge = tk.Label(root, text="", fg="#8a6d3b", cursor="hand2", font=('Arial', 9))
+        # is recommended. Clicking it runs the same update as Help -> Update engine, which
+        # shows the "needs a newer Python" notice instead when that is what the check found.
+        self.engine_nudge = tk.Label(
+            root, text="", fg="#8a6d3b", cursor="hand2", font=('Arial', 9), wraplength=560
+        )
         self.engine_nudge.grid(row=12, column=0, columnspan=3, pady=(0, 6))
         self.engine_nudge.grid_remove()  # shown only when an update is recommended
         self.engine_nudge.bind("<Button-1>", lambda _e: self._request_engine_update())
@@ -425,7 +428,12 @@ class YouTubeDownloaderApp:
         )
 
     def _on_engine_status(self, status):
-        """Show the nudge iff an update is recommended (runs on the Tk thread)."""
+        """Show the nudge iff an update is recommended, or the "needs a newer Python"
+        notice once per engine release (runs on the Tk thread)."""
+        if getattr(status, "python_notice", False):
+            self.engine_nudge.config(text=f"⚠ {status.reason}")
+            self.engine_nudge.grid()
+            return
         if not getattr(status, "recommended", False):
             return
         self.engine_nudge.config(text=f"⚠ {status.reason}  (click to update)")
@@ -442,7 +450,9 @@ class YouTubeDownloaderApp:
         exit with ``EXIT_UPDATE_REQUESTED`` so it updates with the GUI closed and
         relaunches; run directly (``python -m ytmd.gui``), fall back to an in-process
         update + restart hint. Refused while a download is in flight, and replaced by a
-        "run from source" notice in a frozen build (which can't update its engine)."""
+        "run from source" notice in a frozen build (which can't update its engine), or by
+        the "needs a newer Python" notice when the last check found newer engines this
+        Python can't install."""
         if not can_self_update():
             messagebox.showinfo("Update download engine", FROZEN_UPDATE_NOTICE)
             return
@@ -451,6 +461,10 @@ class YouTubeDownloaderApp:
                 "Update download engine",
                 "Please finish or cancel the current download first, then try again.",
             )
+            return
+        python_notice = self.controller.python_update_notice()
+        if python_notice:  # pip would find nothing this Python can install
+            messagebox.showinfo("Update download engine", python_notice)
             return
         if os.environ.get("YTMD_LAUNCHER") == "1":
             self.exit_code = EXIT_UPDATE_REQUESTED

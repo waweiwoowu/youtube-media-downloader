@@ -56,6 +56,38 @@ def test_check_engine_reports_status(monkeypatch, capsys):
     assert "2026.7.4" in out and "40 days" in out and "2026.8.19" in out
 
 
+def test_check_engine_says_when_python_is_too_old(monkeypatch, capsys):
+    from ytmd.controller import EngineStatus
+
+    reason = (
+        "A newer engine (2026.12.6) needs Python 3.11+; this is Python 3.10.12. Install a newer "
+        "Python, then run install.bat again and answer Y to rebuild the environment."
+    )
+
+    class _Ctrl:
+        def __init__(self, progress_hook=None):
+            pass
+
+        def check_engine(self, force=False, proxy=None):
+            return EngineStatus(
+                installed="2026.10.21",
+                age_days=56,
+                latest="2026.12.6",
+                channel="stable",
+                recommended=False,
+                reason=reason,
+                requires_python=">=3.11",
+                python_too_old=True,
+                python_notice=True,
+            )
+
+    monkeypatch.setattr(cli, "DownloadController", _Ctrl)
+    assert cli.main(["--check-engine"]) == 0
+    out = capsys.readouterr().out
+    assert "Latest available: 2026.12.6 (needs Python >=3.11)" in out
+    assert reason in out
+
+
 def test_update_engine_uses_channel(monkeypatch):
     seen = {}
     monkeypatch.setattr(cli, "update_engine", lambda **k: seen.update(k) or (True, "ok"))

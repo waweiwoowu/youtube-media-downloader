@@ -131,6 +131,26 @@ def test_latest_available_parses_pypi(monkeypatch):
     assert engine.latest_available() == "2026.8.19"
 
 
+def test_latest_release_reads_requires_python(monkeypatch):
+    payload = json.dumps({"info": {"version": "2026.12.6", "requires_python": ">=3.11"}}).encode()
+    monkeypatch.setattr(engine.urllib.request, "build_opener", lambda *a: _Opener(payload=payload))
+    assert engine.latest_release() == ("2026.12.6", ">=3.11")
+    assert engine.latest_available() == "2026.12.6"
+
+
+def test_latest_release_without_requires_python(monkeypatch):
+    payload = json.dumps({"info": {"version": "2026.12.6", "requires_python": ""}}).encode()
+    monkeypatch.setattr(engine.urllib.request, "build_opener", lambda *a: _Opener(payload=payload))
+    assert engine.latest_release() == ("2026.12.6", None)
+
+
+def test_latest_release_offline(monkeypatch):
+    monkeypatch.setattr(
+        engine.urllib.request, "build_opener", lambda *a: _Opener(exc=OSError("offline"))
+    )
+    assert engine.latest_release() == (None, None)
+
+
 def test_latest_available_offline_returns_none(monkeypatch):
     monkeypatch.setattr(
         engine.urllib.request, "build_opener", lambda *a: _Opener(exc=OSError("offline"))
@@ -151,6 +171,68 @@ def test_is_update_recommended():
     # offline and unknown installed version -> no false nudge
     rec, why = engine.is_update_recommended("unknown", None, age_days=None)
     assert not rec
+
+
+@pytest.mark.parametrize(
+    "spec, version_info, expected",
+    [
+        (">=3.11", (3, 10, 12), False),
+        (">=3.11", (3, 11, 0), True),
+        (">=3.11", (3, 14, 2), True),
+        (">=3.11,<4", (3, 14, 2), True),
+        (">=3.11, <4", (4, 0, 0), False),
+        (">=3.11,<4", (3, 10, 0), False),
+        (">=3.11.4", (3, 11, 3), False),
+        (">=3.11.4", (3, 11, 4), True),
+        ("", (3, 10, 0), None),          # nothing published: assume yes
+        (None, (3, 10, 0), None),
+        ("nonsense", (3, 10, 0), None),
+        ("~=3.11", (3, 10, 0), None),    # an operator yt-dlp doesn't use
+        ("<4", (3, 10, 0), None),        # no floor: not what yt-dlp publishes
+        (">=3.11,!=3.12.1", (3, 10, 0), None),
+    ],
+)
+def test_python_satisfies(spec, version_info, expected):
+    assert engine.python_satisfies(spec, version_info=version_info) is expected
+
+
+def test_python_satisfies_defaults_to_this_python():
+    assert engine.python_satisfies(">=3.11") is True  # the venv and CI run 3.11+
+    assert engine.python_satisfies(f">={sys.version_info[0] + 1}") is False
+
+
+def test_python_too_old_message():
+    msg = engine.python_too_old_message("2026.12.6", ">=3.11", version_info=(3, 10, 12, "final", 0))
+    assert msg == (
+        "A newer engine (2026.12.6) needs Python 3.11+; this is Python 3.10.12. Install a newer "
+        "Python, then run install.bat again and answer Y to rebuild the environment."
+    )
+    # a spec we can't read is quoted as it is
+    assert "needs Python ~=3.12;" in engine.python_too_old_message(
+        "2027.1.1", "~=3.12", version_info=(3, 11, 0)
+    )
+
+
+def test_is_update_recommended_respects_python():
+    # newer release, but this Python can't install it: no update, however old the engine
+    rec, why = engine.is_update_recommended("2026.10.21", "2026.12.6", age_days=60, python_ok=False)
+    assert not rec and "newer python" in why.lower()
+    # offline, old engine, and the cached answer says this Python is too old: still no nudge
+    rec, _ = engine.is_update_recommended("2026.10.21", None, age_days=60, python_ok=False)
+    assert not rec
+    # the newest release is installed (e.g. --ignore-requires-python): just "up to date"
+    rec, why = engine.is_update_recommended("2026.12.6", "2026.12.6", age_days=1, python_ok=False)
+    assert not rec and "up to date" in why
+    # unknown (None) changes nothing: fail open
+    rec, _ = engine.is_update_recommended("2026.10.21", "2026.12.6", age_days=1, python_ok=None)
+    assert rec
+
+
+def test_python_blocks_update():
+    assert engine.python_blocks_update("2026.10.21", "2026.12.6", False) is True
+    assert engine.python_blocks_update("2026.12.6", "2026.12.6", False) is False
+    assert engine.python_blocks_update("2026.10.21", "2026.12.6", None) is False
+    assert engine.python_blocks_update("2026.10.21", "2026.12.6", True) is False
 
 
 def test_is_update_recommended_trusts_pypi_over_age():

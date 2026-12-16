@@ -8,7 +8,6 @@ Python. See [Troubleshooting](troubleshooting.md) for when to reach for
 each knob and [Architecture](architecture.md#the-403-resilience-policy) for how it's applied.
 
 - [clients.yaml](#clientsyaml)
-  - [engine](#engine)
   - [formats](#formats)
   - [defaults](#defaults)
   - [user_agents](#user_agents)
@@ -23,9 +22,6 @@ each knob and [Architecture](architecture.md#the-403-resilience-policy) for how 
 The packaged defaults:
 
 ```yaml
-engine:
-  min_version: "2026.8.19"         # informational: the yt-dlp this config was validated against
-
 formats:
   audio:
     primary: "bestaudio/best"
@@ -70,14 +66,11 @@ ladder:
     format_fallbacks: true
 ```
 
-### engine
-
-| Key | Meaning |
-|-----|---------|
-| `min_version` | The yt-dlp version this config was last validated against. **Informational only** — nothing enforces it; the real fix is `ytmd --update-engine`. |
-
-The update **channel** (stable / nightly) is deliberately not configured here: it's a per-user choice,
-stored in the [engine update state](#engine-update-state).
+There is no `engine` section. The oldest yt-dlp the app accepts is its dependency in
+`pyproject.toml` (`yt-dlp[default]>=2026.10.26`), which pip enforces at install; updates come from
+`ytmd --update-engine`. The update **channel** (stable / nightly) is deliberately not configured
+here either: it's a per-user choice, stored in the [engine update state](#engine-update-state). An
+older `clients.yaml` that still has an `engine:` block loads as before; the block is ignored.
 
 ### formats
 
@@ -191,6 +184,8 @@ installing engine updates never changes a git-tracked file:
 | `channel` | `stable` (default) or `nightly`. Set it with *Help → Update channel* or `ytmd --update-engine --channel …`. |
 | `auto_check` | `true` (default) checks for a newer engine at GUI startup. Set `false` to turn the update notice off; manual updates still work. |
 | `last_check_utc`, `last_check_latest` | When PyPI was last asked (at most once a day) and the newest release it reported — reused until the next check. |
+| `last_check_requires_python` | The Python that release needs (e.g. `>=3.11`), from the same answer; `null` when unknown. |
+| `python_notice_for` | The release whose "needs a newer Python" notice the GUI last showed at startup (once per release). |
 | `last_update_utc` | When an update last succeeded; the startup notice stays hidden for 3 days after it. |
 | `last_update_result` | The outcome a relaunched GUI reports once, then clears. |
 | `last_known_good_version` | Reserved for a future rollback feature (unused). |

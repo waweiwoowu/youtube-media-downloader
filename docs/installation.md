@@ -12,7 +12,7 @@
 
 ## Prerequisites
 
-- **Python 3.10+** (the `yt-dlp-ejs` JS runtime requires it).
+- **Python 3.11+** (yt-dlp requires it since 2026.10.26).
 - **`ffmpeg`** on your `PATH` (downloads and the MP3 → WAV conversion shell out to it; `ffprobe` is
   not needed). See [ffmpeg](#ffmpeg).
 - A **JavaScript runtime** is recommended. yt-dlp needs one to solve YouTube's `n`-signature for many

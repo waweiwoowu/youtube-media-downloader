@@ -52,6 +52,37 @@ its row in `.tasks/analysis/README.md` reach `main` before Phase A, through thei
   - a unit test shows the "needs a newer Python" text, both for `--check-engine` and for the GUI's notice;
   - `ytmd --check-engine` on the dev venv still reports normally.
 
+**As built** (2026-12-16, `fix/engine-python-floor`: A1 `246e1d8`, A2 `649d5c1`, A3 `3dcfb78`, A4 `8584ab3`):
+- **A1** as planned.
+- **A2** as designed in `02` §1, with these choices:
+  - `EngineStatus` gains `requires_python`, `python_too_old` and `python_notice` (show the notice now: always when
+    forced, else once per release, remembered in the new state field `python_notice_for`).
+  - `engine.python_blocks_update()` is the one pure rule that both `is_update_recommended()` and the controller use.
+    A newest release that is already installed is never blocked.
+  - The update actions call a new `controller.python_update_notice()`. It reads the cached check, with no network,
+    and the GUI shows its text instead of exiting 42 or running pip. So the launcher needed no change. The CLI's
+    `--update-engine` still runs pip; `--check-engine` adds `(needs Python >=3.11)` to its "Latest available" line.
+  - The engine state's `schema_version` is now 3, so a v2 file loads with the requirement unknown and its next startup
+    check runs at once, rather than up to a day later.
+  - The nudge label wraps at 560 px, because the notice is long.
+  - Docs beyond the plan's list: `architecture.md`, `library.md`, `configuration.md` (the two new state keys), and the
+    resilience guide's map.
+- **A3:** the whole `engine:` block left `clients.yaml`; its channel comment is in `docs/configuration.md`. Two
+  changes beyond the plan: `docs/status.md` "Switches" was rewritten here rather than in Phase E, since the merged
+  code would have made it false, and `.claude/rules/resilience.md` lost its two `min_version` mentions.
+- **A4:** `pip-compile --upgrade`, pip-tools 7.7.0 in a scratch venv on Python 3.14.2. yt-dlp resolved to
+  **2026.12.12**, which was released after the plan's 2026.12.6.
+- **Verification:**
+  - The gate on the dev venv (3.14.2, yt-dlp 2026.10.26): 244 passed, ruff and mypy clean, the guide check with 0
+    failures.
+  - The same gate in a scratch venv built from the new lock (yt-dlp 2026.12.12): 244 passed, `pip check` clean.
+  - `ytmd --check-engine` on the dev venv reports normally: *"A newer download engine is available (yt-dlp
+    2026.12.12)."*
+  - The notice text is asserted for `--check-engine` (`test_cli.py`) and for the GUI's notice and update action
+    (`test_controller.py`, through `EngineStatus.reason` and `python_update_notice()`).
+  - **Not run:** CI on 3.11 and 3.15 (the PR's run). The GUI label and dialog weren't looked at by hand, because no
+    test drives Tk and the dev venv's Python is new enough not to see them.
+
 ## Phase B — tags, cover art, compatible MP4 (PR 2)
 
 **B1 (`…-b1`): tags and cover art**

@@ -31,7 +31,7 @@ Full guides live in [`docs/`](docs/index.md):
 
 ## Requirements
 
-- Python **3.10+**
+- Python **3.11+**
 - [`ffmpeg`](https://ffmpeg.org/) on your PATH (or fetched via `scripts/fetch_ffmpeg.py` on Windows)
 
 `yt-dlp` and the rest are installed for you (see Installation).

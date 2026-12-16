@@ -31,7 +31,6 @@ class ResilienceConfig:
     ua_enabled: bool
     ua_pool: list
     ladder: list  # list[LadderStep]
-    min_version: str = ""
 
     def primary_selector(self, kind):
         return self.audio_primary if kind == "audio" else self.video_primary
@@ -46,7 +45,6 @@ def _parse(data) -> ResilienceConfig:
     audio = formats.get("audio", {})
     video = formats.get("video", {})
     ua = data.get("user_agents", {})
-    engine = data.get("engine", {})
 
     ladder = []
     for entry in data.get("ladder", []):
@@ -67,7 +65,6 @@ def _parse(data) -> ResilienceConfig:
         ua_enabled=bool(ua.get("enabled", False)),
         ua_pool=list(ua.get("pool", [])),
         ladder=ladder,
-        min_version=str(engine.get("min_version", "")),
     )
 
 
