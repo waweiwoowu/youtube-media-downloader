@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **yt-dlp 2026.10.26 or newer is now required** (`yt-dlp[default]>=2026.10.26`, the first release
   for Python 3.11+), up from 2025.12.8. pip enforces it at install, which is what `min_version` only
   described.
+- **Pinned dependencies refreshed** in `requirements.lock`: yt-dlp 2026.12.12 (from 2026.3.17),
+  yt-dlp-ejs 0.9.0, websockets 17.4, urllib3 2.8.1, certifi 2026.11.20, mutagen 1.48.1,
+  pycryptodomex 3.24.2, charset-normalizer 3.5.3, idna 3.22, PyYAML 6.0.5 and brotli 1.2.1.
 
 ### Fixed
 - **When newer engines need a newer Python, the app says so instead of offering an update that
