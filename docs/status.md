@@ -25,8 +25,8 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 
 ## Hosts
 
-- **CI:** GitHub Actions, one `check` job on `ubuntu-latest`. Python 3.10 and 3.14 on PRs and on
-  pushes to `main`; 3.10–3.14 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
+- **CI:** GitHub Actions, one `check` job on `ubuntu-latest`. Python 3.11 and 3.15 on PRs and on
+  pushes to `main`; 3.11–3.15 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
   no run. Read from [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`PYTHONS_CHECK`,
   `PYTHONS_FULL`, the `paths` filters).
 - **GitHub:** a private repository on the Free plan. Branch protection and rulesets answer HTTP 403

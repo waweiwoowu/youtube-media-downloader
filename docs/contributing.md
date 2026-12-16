@@ -110,9 +110,9 @@ files what the rest of the job runs. Keep it green. Network tests never run in C
 | `pyproject.toml`, `requirements.lock`, `README.md`, `LICENSE`, the CI workflow or its scripts, any file the planner doesn't recognise | everything |
 | Docs only (`docs/`, `.tasks/`, `*.md` except `README.md`), `.bat`, `.ico`, `.claude/`, `.pre-commit-config.yaml`, `.github/dependabot.yml` | no run at all |
 
-- **Python versions.** PRs and `main` test the oldest and newest supported Python (3.10 and 3.14,
+- **Python versions.** PRs and `main` test the oldest and newest supported Python (3.11 and 3.15,
   `PYTHONS_CHECK` in `ci.yml`) in the same job; ruff and mypy run on the newest. Manual runs and `v*`
-  tags test the whole range, 3.10–3.14 (`PYTHONS_FULL`).
+  tags test the whole range, 3.11–3.15 (`PYTHONS_FULL`).
 - **Force a full run:** *Actions → CI → Run workflow* (or `gh workflow run ci.yml --ref <branch>`).
   It runs every check on the full Python range, whatever changed.
 - **Preview the plan locally** (a dry run, no API calls):

@@ -31,7 +31,7 @@ which of ruff, mypy and pytest to run. Read this before you edit a file under `.
   "run everything". Check: `--files foo.xyz` prints "fail open" and a full plan. Why: a planner bug
   may cost a billed minute; it must never skip a check. A new kind of file gets a rule in `RULES`,
   above any broader pattern, because the first match wins.
-- **`ci_plan.py` uses the standard library only and stays valid on Python 3.10.** Check: its
+- **`ci_plan.py` uses the standard library only and stays valid on Python 3.11.** Check: its
   imports. Why: it runs on the runner's preinstalled `python3`, before anything is installed.
 - **Batch CI changes in one PR.** Check: the PR touches `.github/` once. Why: any change to the
   workflow or the planner is classed `full` and runs everything.

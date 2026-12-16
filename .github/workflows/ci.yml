@@ -66,15 +66,15 @@ env:
   # Oldest and newest supported Python: every PR and main push run tests both, in this one job.
   # The last one listed is the default `python`, which also runs ruff and mypy.
   PYTHONS_CHECK: |
-    3.10
-    3.14
+    3.11
+    3.15
   # Manual runs and v* tags test the whole supported range.
   PYTHONS_FULL: |
-    3.10
     3.11
     3.12
     3.13
     3.14
+    3.15
 
 jobs:
   check:

@@ -2,7 +2,7 @@
 """CI planner: decide, from the changed files, what the `check` job in ci.yml must run.
 
 It is the first step of that job and runs on the runner's preinstalled ``python3`` before anything
-is installed, so it uses the standard library only (and must stay valid on Python 3.10+).
+is installed, so it uses the standard library only (and must stay valid on Python 3.11+).
 
 Locally it is a dry run that prints the plan:
 
