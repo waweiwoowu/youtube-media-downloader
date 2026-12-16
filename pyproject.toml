@@ -21,7 +21,7 @@ dependencies = [
     # yt-dlp[default] pulls the recommended extras (brotli, certifi, mutagen,
     # pycryptodomex, requests, urllib3, websockets) that improve extraction /
     # 403 resilience. yt-dlp-ejs provides the JS runtime used by _get_js_runtimes.
-    "yt-dlp[default]>=2025.12.8",
+    "yt-dlp[default]>=2026.10.26",  # the first release for Python 3.11+
     "yt-dlp-ejs>=0.3",  # JS runtime for _get_js_runtimes; the Python floor (3.11) comes from yt-dlp itself
     "pyyaml>=6",                                  # resilience/clients.yaml (403 ladder config)
 ]

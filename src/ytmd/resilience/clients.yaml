@@ -8,14 +8,6 @@
 #
 # See .tasks/analysis/20260603_refactor-and-restructure/03_403_resilience_strategy.md.
 
-engine:
-  # Informational floor; the actual bump happens via `ytmd --update-engine`.
-  # 2026.8.19 verified to return full-quality formats for YouTube; older engines hit
-  # the SABR 403 / "page needs to be reloaded" failures. Bump this as you validate.
-  min_version: "2026.8.19"
-  # The update channel (stable | nightly) is a per-user setting, not config: GUI
-  # Help -> Update channel, or `ytmd --update-engine --channel nightly`.
-
 formats:
   audio:
     # Let yt-dlp rank the audio-only streams: YouTube's quality tier first, then codec

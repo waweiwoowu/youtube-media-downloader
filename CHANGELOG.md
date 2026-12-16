@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Python 3.11 or newer is now required.** yt-dlp needs it since 2026.10.26, and on 3.10 the
   engine could no longer update. CI now tests 3.11 and 3.15 on pull requests and `main`, and
   3.11–3.15 on tags.
+- **yt-dlp 2026.10.26 or newer is now required** (`yt-dlp[default]>=2026.10.26`, the first release
+  for Python 3.11+), up from 2025.12.8. pip enforces it at install, which is what `min_version` only
+  described.
 
 ### Fixed
 - **When newer engines need a newer Python, the app says so instead of offering an update that
@@ -21,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (from the menu or after a 403) shows it instead of running pip. An unreadable or missing
   requirement changes nothing. The engine state file gains `last_check_requires_python` and
   `python_notice_for`; an older file still loads, and its next startup check runs at once.
+
+### Removed
+- **`engine.min_version` in `clients.yaml`.** It was informational: loaded, never acted on. The
+  dependency floor above replaces it, and an older `clients.yaml` that still has the key loads as
+  before.
 
 ## [0.3.0-alpha.2] - 2026-11-27
 

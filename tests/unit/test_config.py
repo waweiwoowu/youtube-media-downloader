@@ -1,6 +1,6 @@
 """Tests for resilience.config.load_config parsing the packaged clients.yaml (3.1)."""
 
-from ytmd.resilience.config import load_config
+from ytmd.resilience.config import ResilienceConfig, load_config
 
 
 def test_packaged_config_has_expected_shape():
@@ -41,3 +41,25 @@ def test_ladder_is_ordered_and_parsed():
 
 def test_packaged_config_is_cached():
     assert load_config() is load_config()
+
+
+def test_engine_min_version_is_gone():
+    # The yt-dlp floor is pyproject's dependency, which pip enforces; clients.yaml has no
+    # engine block, and the config no longer carries the inert min_version.
+    assert "min_version" not in ResilienceConfig.__dataclass_fields__
+    assert not hasattr(load_config(), "min_version")
+
+
+def test_old_yaml_with_engine_block_still_loads(tmp_path):
+    # A hand-edited clients.yaml from before the removal keeps loading: unknown keys are
+    # ignored.
+    p = tmp_path / "clients.yaml"
+    p.write_text(
+        'engine:\n  min_version: "2026.8.19"\n'
+        'formats:\n  audio:\n    primary: "bestaudio/best"\n'
+        "ladder:\n  - name: client_tv\n    player_clients: [tv]\n",
+        encoding="utf-8",
+    )
+    c = load_config(p)
+    assert c.audio_primary == "bestaudio/best"
+    assert [s.name for s in c.ladder] == ["client_tv"]

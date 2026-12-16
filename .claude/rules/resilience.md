@@ -16,7 +16,7 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
 
 | File | What it does |
 |---|---|
-| `resilience/clients.yaml` | The data: format selectors, the first attempt's player clients, UA headers, the ordered 403 `ladder`, the engine's `min_version` |
+| `resilience/clients.yaml` | The data: format selectors, the first attempt's player clients, UA headers, the ordered 403 `ladder` |
 | `resilience/config.py` | `config.py` loads `clients.yaml` into a `ResilienceConfig` with its `LadderStep`s, and caches it for the process |
 | `resilience/strategies.py` | `strategies.py` turns an `AttemptParams` into a yt-dlp options overlay (pure — no instance mutation), and resolves the ladder into attempts (`build_attempts`) |
 | `resilience/policy.py` | `policy.py`'s `run_with_resilience` runs the base attempt and, on `ForbiddenError`, walks the ladder (fail-fast on a non-403 first attempt; tolerant of per-step failures) |
@@ -55,8 +55,8 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
   PyPI.
 - **Per-user state (channel, throttle, last update) lives outside the repo**, in
   `resilience/engine_state.py`'s file. The channel is not a `clients.yaml` setting. Check:
-  `engine_state.state_dir()` uses `%LOCALAPPDATA%` or the XDG state directory; `engine:` in
-  `clients.yaml` holds only `min_version`. Why: an engine update must never change a tracked file,
+  `engine_state.state_dir()` uses `%LOCALAPPDATA%` or the XDG state directory; `clients.yaml`
+  has no `engine:` block. Why: an engine update must never change a tracked file,
   and the channel is one user's choice, not shared config.
 
 ## Gotchas
