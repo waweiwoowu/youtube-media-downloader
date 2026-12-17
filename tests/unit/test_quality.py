@@ -158,6 +158,59 @@ def test_default_selection_sizes_the_192k_mp3():
     assert options.size_of("mp3") == 192_000 // 8 * DURATION
 
 
+# --- the codec, and the compatible (H.264) choice ---------------------------
+
+def test_each_option_names_the_codec_yt_dlp_would_pick():
+    options = build_quality_options(_info(FORMATS))
+    assert [(v.height, v.codec) for v in options.video] == [
+        (1080, "AV1"), (720, "AV1"), (360, "AV1")]
+
+
+def test_compatible_options_come_from_the_h264_streams():
+    options = build_quality_options(_info(FORMATS))
+    assert [(v.height, v.codec, v.size) for v in options.videos(h264=True)] == [
+        (720, "H.264", 26_000_000 + AAC_192K_BYTES),
+        (360, "H.264", 8_000_000 + AAC_192K_BYTES),
+    ]
+    assert options.videos() == options.video  # the default list is unchanged
+
+
+def test_compatible_cap_and_size_use_the_h264_list():
+    options = build_quality_options(_info(FORMATS))
+    assert options.video_for(None, h264=True).height == 720
+    assert options.video_for(1080, h264=True).height == 720
+    assert options.video_for(100, h264=True).height == 360  # nothing fits: the smallest
+    assert options.size_of("mp4", QualitySelection(h264=True)) == 26_000_000 + AAC_192K_BYTES
+    assert options.size_of("mp4", QualitySelection(max_height=480, h264=True)) == (
+        8_000_000 + AAC_192K_BYTES)
+
+
+def test_without_h264_the_compatible_choice_takes_the_next_codec_yt_dlp_ranks():
+    # yt-dlp's vcodec:h264 then prefers H.265, then VP9, then VP9.2, and AV1 last.
+    formats = [  # worst -> best, as a probe lists them: AV1 last at each resolution
+        _video("243", 360, size=6_000_000, vcodec="vp9"),
+        _video("396", 360, size=5_000_000, vcodec="av01.0.04M.08"),
+        _video("303", 1080, size=20_000_000, vcodec="vp9"),
+        _video("399", 1080, size=30_000_000, vcodec="av01.0.08M.08"),
+        _video("337", 2160, size=90_000_000, vcodec="vp9.2", dynamic_range="HDR10"),
+    ]
+    options = build_quality_options(_info(formats))
+    assert [(v.height, v.codec, v.size) for v in options.videos(h264=True)] == [
+        (1080, "VP9", 20_000_000 + AAC_192K_BYTES), (360, "VP9", 6_000_000 + AAC_192K_BYTES)]
+    assert [(v.height, v.codec) for v in options.video] == [
+        (2160, "VP9"), (1080, "AV1"), (360, "AV1")]
+
+
+def test_codec_names():
+    names = {
+        "avc1.64002A": "H.264", "av01.0.13M.10": "AV1", "vp9": "VP9", "vp09.00.51.08": "VP9",
+        "vp9.2": "VP9", "vp09.02.51.10": "VP9", "hev1.1.6.L93": "H.265", "theora": "THEORA",
+    }
+    for vcodec, name in names.items():
+        options = build_quality_options(_info([_video("1", 720, size=1, vcodec=vcodec)]))
+        assert options.video[0].codec == name, vcodec
+
+
 # --- applying a selection -------------------------------------------------
 
 def _keys(opts):
@@ -171,6 +224,22 @@ def test_overlay_caps_mp4_with_a_format_sort():
     assert quality_overlay(MP4_PROFILE, QualitySelection(max_height=720, tags=False)) == {
         "format_sort": ["res:720"]
     }
+
+
+def test_overlay_prefers_h264_before_the_cap():
+    # A preference, not a filter: with no H.264 stream the MP4 still downloads.
+    assert quality_overlay(MP4_PROFILE, QualitySelection(h264=True, tags=False)) == {
+        "format_sort": ["vcodec:h264"]
+    }
+    assert quality_overlay(
+        MP4_PROFILE, QualitySelection(max_height=720, h264=True, tags=False)
+    ) == {"format_sort": ["vcodec:h264", "res:720"]}
+
+
+def test_compatible_is_off_by_default_and_ignored_by_audio():
+    assert QualitySelection().h264 is False
+    assert quality_overlay(MP3_PROFILE, QualitySelection(h264=True, tags=False)) == {}
+    assert quality_overlay(WAV_PROFILE, QualitySelection(h264=True)) == {}
 
 
 def test_overlay_sets_the_mp3_bitrate_without_mutating_the_profile():

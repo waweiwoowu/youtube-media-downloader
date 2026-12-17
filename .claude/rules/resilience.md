@@ -38,10 +38,11 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
   `format_fallback`.** Check: read the `ladder` top to bottom against its comments. Why: the
   last-ditch clients often expose only the 360p stream (format 18), and a 360p "success" early in
   the ladder once hid a broken high-quality download.
-- **An audio selector edit changes `core/quality.py` with it.** Check:
-  `tests/unit/test_audio_selection.py` passes; it runs the packaged selectors through yt-dlp's own
-  format selection. Why: `core/quality.py` restates `formats.audio.primary` to label the source
-  stream and size the WAV, so the two must agree.
+- **A selector edit changes `core/quality.py` with it.** Check:
+  `tests/unit/test_audio_selection.py` and `test_video_selection.py` pass; they run the packaged
+  selectors through yt-dlp's own format selection. Why: `core/quality.py` restates
+  `formats.audio.primary` to label the source stream and size the WAV, and yt-dlp's video pick
+  (codec included) to list the MP4's choices, so the two must agree.
 - **An engine update needs a fresh process (source/venv installs).** pip can't hot-reload an
   imported `yt_dlp`. So `run_gui.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
   child. Every GUI update action (menu, startup notice, 403 prompt) exits with

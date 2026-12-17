@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and converts it. GUI: an *Add tags and cover art* checkbox under the formats, remembered for the
   next video. CLI: `--no-tags`. Library: `download_audio_mp3(..., tags=True)` and
   `download_video_mp4(..., tags=True)`, and `QualitySelection.tags`.
+- **A "Compatible MP4 (H.264)" choice** for videos that must play on older phones, TVs and editors.
+  The default MP4 is the best stream, often AV1 (a measured 4K video: AV1 at every resolution),
+  which they can't play. With the choice on, the MP4 holds H.264 video, which YouTube offers up to
+  about 1080p (on that video, 1080p60). It's a preference, not a filter: a video without H.264
+  still downloads, in the codec yt-dlp ranks next (VP9 before AV1). Off by default. Each video
+  quality now names its codec, and the resolution list and size estimates follow the choice.
+  Library: `download_video_mp4(..., h264=False)` and `QualitySelection.h264`.
 
 ### Changed
 - **Python 3.11 or newer is now required.** yt-dlp needs it since 2026.10.26, and on 3.10 the
