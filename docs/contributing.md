@@ -35,7 +35,10 @@ pytest -q -k policy     # a subset
 ```
 
 - The suite is **offline by default**; tests that would hit YouTube are marked `network` and
-  deselected (they're flaky and CI IPs get blocked).
+  deselected (they're flaky and CI IPs get blocked). The one today,
+  [`tests/network/test_smoke.py`](../tests/network/test_smoke.py), downloads a 19-second video as
+  MP3 and checks its tags and cover; it needs ffmpeg, and is the release check that the whole path
+  still works.
 - The pure modules (`core/`, `resilience/strategies`/`policy`, `errors`) are unit-tested directly. The
   downloader is exercised with a `bare` fixture (constructed via `__new__` to skip network) and fake
   `yt_dlp.YoutubeDL` stand-ins — see [`tests/conftest.py`](../tests/conftest.py).
