@@ -133,7 +133,9 @@ class YouTubeDownloaderApp:
         self.audio_quality_cb.bind("<<ComboboxSelected>>", self._on_audio_quality_selected)
         tk.Label(audio_frame, text="(MP3; WAV is always lossless)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
 
-        self.quality_summary = tk.Label(root, text="", fg="gray", font=('Arial', 8))
+        # Two lines, always reserved, and wrapped at the URL box's width (set below, once laid out),
+        # so what is ticked never changes the window's size.
+        self.quality_summary = tk.Label(root, text="", fg="gray", font=('Arial', 8), height=2, justify="left", anchor="w")
         self.quality_summary.grid(row=5, column=1, sticky="w", padx=5)
 
         # --- Output Folder Chooser ---
@@ -178,6 +180,8 @@ class YouTubeDownloaderApp:
 
         self.set_ui_state(False)
         self._url_change_timer = None
+        root.update_idletasks()
+        self.quality_summary.config(wraplength=self.url_entry.winfo_reqwidth())
 
         # Proactive, non-blocking: nudge if the engine looks stale. Never blocks launch.
         self._check_engine_on_startup()
@@ -320,18 +324,19 @@ class YouTubeDownloaderApp:
         if options is None:
             self.quality_summary.config(text="")
             return
-        parts = []
+        about = []  # line 1: the video itself
         if options.duration:
-            parts.append(f"Length {format_duration(options.duration)}")
+            about.append(f"Length {format_duration(options.duration)}")
+        if options.source_audio:
+            about.append(f"Source audio: {options.source_audio}")
+        result = []  # line 2: what the ticked formats make
         video = options.video_for(selection.max_height, selection.h264)
         if self.var_mp4.get() and video and video.codec:
-            parts.append(f"MP4 video: {video.codec}")
-        if options.source_audio:
-            parts.append(f"Source audio: {options.source_audio}")
+            result.append(f"MP4 video: {video.codec}")
         total = options.total(self._selected_formats(), selection)
         if total is not None:
-            parts.append(f"Estimated total: ~{human_size(total)}")
-        self.quality_summary.config(text="   ·   ".join(parts))
+            result.append(f"Estimated total: ~{human_size(total)}")
+        self.quality_summary.config(text="\n".join("   ·   ".join(line) for line in (about, result)))
 
     def _on_format_toggled(self):
         self._sync_quality_widgets(True)  # a toggle is clickable only while the UI is enabled

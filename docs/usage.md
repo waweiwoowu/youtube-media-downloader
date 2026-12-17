@@ -57,15 +57,17 @@ every stream YouTube offers for that video, so there's no extra wait or network 
   often **AV1**, a newer codec that older phones, many TVs, editing apps and some upload pages can't
   play. With this ticked, the MP4 holds **H.264** video, which plays nearly anywhere; YouTube offers it
   up to about 1080p, so the list then shows only those resolutions (with their sizes). A video with
-  no H.264 stream still downloads, in the codec yt-dlp ranks next (VP9 before AV1). The line under
-  the pickers names the codec the MP4 will hold (`MP4 video: AV1`, `MP4 video: H.264`).
+  no H.264 stream still downloads, in the codec yt-dlp ranks next (VP9 before AV1). The summary
+  under the pickers names the codec the MP4 will hold (`MP4 video: AV1`, `MP4 video: H.264`).
 - **Audio quality (MP3)** sets the MP3 bitrate: 320 / 256 / 192 (default) / 128 / 96 kbps, each with
-  its estimated size. The line underneath shows the source stream it's made from (e.g.
+  its estimated size. The summary underneath shows the source stream it's made from (e.g.
   `Opus, 131 kbps, 48 kHz`) — a bitrate above the source makes a bigger file, not a better one.
 - **WAV** is lossless PCM, so it has no quality choice; its estimated size shows on its checkbox.
 
 Each picker is enabled only while its format is ticked. Each format checkbox shows that format's
-estimated size, and the line under the pickers adds up the **estimated total** for everything ticked.
+estimated size. The summary under the pickers has two lines: the video's length and source audio,
+then the MP4's codec (when MP4 is ticked) and the **estimated total** for everything ticked. The
+window keeps its size whatever is ticked.
 Your picks carry over to the next video (the closest resolution it offers is chosen).
 
 Estimates come from YouTube's reported stream sizes (or bitrate × length when a stream doesn't report
