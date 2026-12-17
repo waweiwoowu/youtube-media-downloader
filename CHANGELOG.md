@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   messages are unchanged, so the GUI and CLI show the same text.
 
 ### Fixed
+- **`install.bat`: answering Y to "recreate it?" now rebuilds the environment;** it used to cancel.
+  cmd read the answer before the question was asked. `install.bat` also starts in its own folder,
+  so running it as administrator (which starts in `System32`) uses the app's folder.
 - **A failure that merely mentions "403" no longer walks the 403 recovery ladder.** The 403 check
   now reads the HTTP status yt-dlp's error carries, and falls back to the message text only when
   there is none, so a 404 for a video titled "Error 403" fails at once with its own message.

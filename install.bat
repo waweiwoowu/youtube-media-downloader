@@ -1,19 +1,21 @@
 @echo off
+cd /d "%~dp0"
 echo YouTube Media Downloader - Installation Script
 echo ==============================================
 
 REM Check if virtual environment already exists
 if exist ".venv" (
     echo Virtual environment already exists.
-    set /p choice="Do you want to recreate it? (y/n): "
-    if /i "%choice%"=="y" (
-        echo Removing existing virtual environment...
-        rmdir /s /q .venv
-    ) else (
+    REM choice sets ERRORLEVEL, which is read when each line runs. A variable set by set /p
+    REM inside this block would be read before the question was asked.
+    choice /c YN /m "Recreate it"
+    if errorlevel 2 (
         echo Installation cancelled.
         pause
         exit /b 0
     )
+    echo Removing existing virtual environment...
+    rmdir /s /q .venv
 )
 
 echo.
