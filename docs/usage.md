@@ -219,8 +219,8 @@ upload won't offer MP4).
 ### Tags and cover art
 
 By default the MP3 and the MP4 carry the video's **tags** (title, artist or uploader, upload date, the
-video's address and its description) and its **thumbnail as cover art**, so a music player or phone
-shows a name and a picture instead of a file name. Untick **Add tags and cover art** in the GUI, or
+video's address and its description), its **chapters** when it has them, and its **thumbnail as cover
+art**, so a music player or phone shows a name and a picture instead of a file name. Untick **Add tags and cover art** in the GUI, or
 pass `--no-tags`, for files without them.
 
 - These are the same steps as yt-dlp's `--embed-metadata --embed-thumbnail --convert-thumbnails jpg`:

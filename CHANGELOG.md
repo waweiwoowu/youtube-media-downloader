@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **MP3 and MP4 downloads carry tags and the video's thumbnail as cover art**, on by default: the
-  title, artist or uploader, date, the video's address and its description, which music players and
-  phones show. These are the steps yt-dlp's own `--embed-metadata --embed-thumbnail
+  title, artist or uploader, date, the video's address and its description (and its chapters, when
+  it has them), which music players and phones show. These are the steps yt-dlp's own `--embed-metadata --embed-thumbnail
   --convert-thumbnails jpg` add; ffmpeg writes them, and an MP4's cover goes in through mutagen,
   already installed with yt-dlp. The WAV stays untagged, and MP3 + WAV still downloads the MP3 once
   and converts it. GUI: an *Add tags and cover art* checkbox under the formats, remembered for the
