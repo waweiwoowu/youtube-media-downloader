@@ -105,7 +105,7 @@ files what the rest of the job runs. Keep it green. Network tests never run in C
 | Change | What runs |
 | --- | --- |
 | `src/**` (code or package data such as `clients.yaml`) | ruff on the changed files, mypy, pytest |
-| `tests/**`, and the files a test reads (`TEST_INPUTS`: `scripts/check_guides.py`) | ruff on the changed files, pytest |
+| `tests/**`, and the files a test reads (`TEST_INPUTS`: `scripts/check_guides.py`, `scripts/fetch_ffmpeg.py`) | ruff on the changed files, pytest |
 | Other Python files (`scripts/*.py`, …) | ruff on the changed files |
 | `.gitignore`, `.gitattributes`, `.editorconfig`, a ruff config | ruff over every file |
 | `pyproject.toml`, `requirements.lock`, `README.md`, `LICENSE`, the CI workflow or its scripts, any file the planner doesn't recognise | everything |

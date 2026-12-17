@@ -58,7 +58,8 @@ repo root.
   ```bash
   python scripts/fetch_ffmpeg.py
   ```
-  which downloads a static build and drops `ffmpeg.exe` at the repo root (git-ignored).
+  which drops `ffmpeg.exe` at the repo root (git-ignored), from gyan.dev or its GitHub mirror. It
+  does nothing when an ffmpeg is already found. `install.bat` runs it for you.
 - **Windows, manual:** download from [ffmpeg.org](https://ffmpeg.org/download.html) or
   [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and add `ffmpeg.exe` to your `PATH`.
 
@@ -69,11 +70,18 @@ like "ffmpeg not found", ffmpeg isn't discoverable — see [Troubleshooting](tro
 
 From a checkout, without touching the venv yourself:
 
-- **`install.bat`** — creates `.venv` and runs `pip install -e .[dev]`.
+- **`install.bat`**, in four steps:
+  1. checks for Python 3.11 or newer, and stops with *"This app needs Python 3.11 or newer"* when
+     there's none;
+  2. creates `.venv`; when one exists, it asks *"Recreate it [Y,N]?"*, and Y rebuilds it;
+  3. runs `pip install -e .`: the app alone, without the developer tools (developers install
+     `".[dev]"` themselves, [Dev setup](contributing.md#dev-setup));
+  4. runs `python scripts/fetch_ffmpeg.py`. It skips the download when the app already finds an
+     ffmpeg (on `PATH` or in the folder). Otherwise it downloads gyan.dev's build (about 120 MB), or
+     the same build from gyan.dev's GitHub mirror when gyan.dev fails. When both fail, it prints the
+     manual steps, and the installation still finishes.
 - **`run_gui.bat`** — activates the venv and launches the GUI through `python -m ytmd.launcher`, so an
   engine update (*Help → Update download engine*) can reopen the app by itself.
-
-You still need ffmpeg (run `python scripts/fetch_ffmpeg.py` once).
 
 ## Verify the install
 

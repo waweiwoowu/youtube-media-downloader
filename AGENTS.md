@@ -25,8 +25,8 @@ Setup and commands: `docs/installation.md`, `docs/usage.md`, `docs/contributing.
 
 - **Python 3.11 is the floor.** Check: `requires-python`; CI tests 3.11. Why: yt-dlp 2026.10.26 and
   later require it.
-- **The `.bat` files (`install.bat`, `run_gui.bat`) only create or find the venv and
-  run one Python command;** all behavior lives in Python. Why: batch is Windows-only and untested. "`run_gui.bat`" means the Python it launches
+- **The `.bat` files (`install.bat`, `run_gui.bat`) only find Python, create or find the venv,
+  and run Python commands;** all logic lives in Python. Why: batch is Windows-only and untested. "`run_gui.bat`" means the Python it launches
   (`ytmd.launcher`, which supervises the GUI).
 
 ---

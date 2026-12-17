@@ -53,7 +53,8 @@ pip install -e ".[dev]"          # the app + dev tooling (drop [dev] for runtime
 ensure it's on PATH, or on Windows run `python scripts/fetch_ffmpeg.py` to drop `ffmpeg.exe` at the
 repo root.
 
-> Windows quick path: `install.bat` creates the venv and installs everything; `run_gui.bat` launches the GUI.
+> Windows quick path: `install.bat` checks Python, creates the venv, installs the app and fetches
+> ffmpeg; `run_gui.bat` launches the GUI.
 
 ## Usage
 

@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `QualitySelection.h264`.
 
 ### Changed
+- **`install.bat` checks for Python 3.11+, downloads ffmpeg when none is found, and installs the app
+  without the developer tools.** A missing or too-old Python stops it at once, with one line saying
+  what to install, before it touches an existing environment. ffmpeg comes from gyan.dev or, when
+  that fails, from gyan.dev's GitHub mirror (`scripts/fetch_ffmpeg.py`, which now also skips the
+  download when the app already finds an ffmpeg on `PATH`). When both fail, it prints the manual
+  steps and the installation still finishes. It installs `pip install -e .`; developers install
+  `".[dev]"` themselves.
 - **Python 3.11 or newer is now required.** yt-dlp needs it since 2026.10.26, and on 3.10 the
   engine could no longer update. CI now tests 3.11 and 3.15 on pull requests and `main`, and
   3.11–3.15 on tags.

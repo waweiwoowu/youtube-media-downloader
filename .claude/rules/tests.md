@@ -20,6 +20,7 @@ reach YouTube. Read this before you add or change a test.
 | `tests/unit/test_video_selection.py` | The same for the MP4's video stream: yt-dlp's own sorting, with the overlay's `format_sort`, on a measured 4K probe |
 | `tests/unit/test_convert.py` | MP3 → WAV; one test needs a real ffmpeg and skips without it |
 | `tests/unit/test_check_guides.py` | `scripts/check_guides.py`, loaded by path (so it's in `TEST_INPUTS`); builds its own checkouts in `tmp_path` and never reads the repo's Markdown |
+| `tests/unit/test_fetch_ffmpeg.py` | `scripts/fetch_ffmpeg.py`, loaded by path (in `TEST_INPUTS`); every download goes through a fake opener |
 | `tests/network/test_smoke.py` | Marked `network`: one real MP3 download, checked for audio, a title tag and a cover; skips without ffmpeg. Local only, never in CI |
 
 ## Rules

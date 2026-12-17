@@ -131,8 +131,11 @@ Look for:
 Conversion (MP3/WAV/MP4 post-processing) needs `ffmpeg`. If you see an ffmpeg/converter error:
 
 - Confirm it's discoverable: `ffmpeg -version` from the same shell.
-- On Windows, run `python scripts/fetch_ffmpeg.py` to place `ffmpeg.exe` at the repo root, or add it to
-  `PATH`.
+- On Windows, run `install.bat` again, or `python scripts/fetch_ffmpeg.py` in the venv: it places
+  `ffmpeg.exe` at the repo root, from gyan.dev or, when gyan.dev fails, its GitHub mirror. When both
+  fail it prints the manual steps: download `ffmpeg-release-essentials.zip` from
+  [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and copy its `bin\ffmpeg.exe` into the app's
+  folder, or add ffmpeg to `PATH`.
 - The app searches `PATH`, then the repo root. See
   [Installation → ffmpeg](installation.md#ffmpeg).
 
