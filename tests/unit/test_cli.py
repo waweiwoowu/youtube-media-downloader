@@ -166,6 +166,20 @@ def test_quality_defaults_when_no_flags(monkeypatch):
     assert _FakeController.last.quality == QualitySelection()
 
 
+def test_no_tags_turns_tags_and_cover_art_off(monkeypatch):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    assert cli.main(["https://youtu.be/x", "--mp3", "--mp4", "--no-tags"]) == 0
+    assert _FakeController.last.quality == QualitySelection(tags=False)
+
+
+def test_tags_are_on_without_the_flag(monkeypatch):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    assert cli.main(["https://youtu.be/x", "--mp3"]) == 0
+    assert _FakeController.last.quality.tags is True
+
+
 def test_audio_quality_rejects_an_unoffered_bitrate():
     with pytest.raises(SystemExit):
         cli.main(["https://youtu.be/x", "--mp3", "--audio-quality", "100"])

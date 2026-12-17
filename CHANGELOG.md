@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   --convert-thumbnails jpg` add; ffmpeg writes them, and an MP4's cover goes in through mutagen,
   already installed with yt-dlp. The WAV stays untagged, and MP3 + WAV still downloads the MP3 once
   and converts it. GUI: an *Add tags and cover art* checkbox under the formats, remembered for the
-  next video. Library: `download_audio_mp3(..., tags=True)` and
+  next video. CLI: `--no-tags`. Library: `download_audio_mp3(..., tags=True)` and
   `download_video_mp4(..., tags=True)`, and `QualitySelection.tags`.
 
 ### Changed
