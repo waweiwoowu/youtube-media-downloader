@@ -14,19 +14,23 @@ class _FakeDownloader:
     def __init__(self):
         self.calls = []
         self.quality = {}
+        self.tags = {}
 
-    def download_audio_mp3(self, output_dir, filename, bitrate=None):
+    def download_audio_mp3(self, output_dir, filename, bitrate=None, tags=True):
         self.calls.append("mp3")
         self.quality["mp3"] = bitrate
+        self.tags["mp3"] = tags
         return f"{output_dir}/{filename}.mp3"
 
     def download_audio_wav(self, output_dir, filename):
         self.calls.append("wav")
         return f"{output_dir}/{filename}.wav"
 
-    def download_video_mp4(self, output_dir, filename, max_height=None):
+    def download_video_mp4(self, output_dir, filename, max_height=None, tags=True, h264=False):
         self.calls.append("mp4")
         self.quality["mp4"] = max_height
+        self.tags["mp4"] = tags
+        self.h264 = h264
         return f"{output_dir}/{filename}.mp4"
 
     def convert_mp3_to_wav(self, mp3_path):
@@ -78,6 +82,22 @@ def test_no_quality_selection_keeps_the_defaults():
     c = _controller()
     c.run_downloads("out", "x", ["mp3", "mp4"])
     assert c.downloader.quality == {"mp3": None, "mp4": None}
+    assert c.downloader.tags == {"mp3": True, "mp4": True}
+
+
+def test_the_compatible_choice_reaches_the_mp4():
+    c = _controller()
+    c.run_downloads("out", "x", ["mp4"], QualitySelection(max_height=720, h264=True))
+    assert (c.downloader.quality["mp4"], c.downloader.h264) == (720, True)
+    c.run_downloads("out", "x", ["mp4"])
+    assert c.downloader.h264 is False
+
+
+def test_the_tags_choice_reaches_the_downloads():
+    c = _controller()
+    c.run_downloads("out", "x", ["mp3", "wav", "mp4"], QualitySelection(tags=False))
+    assert c.downloader.calls == ["mp3", "convert", "mp4"]  # still one MP3, then converted
+    assert c.downloader.tags == {"mp3": False, "mp4": False}
 
 
 def test_fetch_info_keeps_the_quality_options(monkeypatch):

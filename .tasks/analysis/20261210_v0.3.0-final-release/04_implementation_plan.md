@@ -115,6 +115,59 @@ Then `docs(analysis): record Phase B`.
   3. Download MP3 + WAV together. Both appear, and the WAV plays.
 - **Done when:** the gate is green and the owner's check passes.
 
+**As built** (2026-12-17, umbrella `feat/tags-and-compatible-mp4`; B1 merged at `9596ff1`, B2 at `69160ba`):
+- **The test commits are folded into their features:** B1.1 into B1.2 (`ae94111`), B2.1 into B2.2 (`259fae3`). A
+  tests-only commit would have been red, against the gate-green rule above (`AGENTS.md` §12). The tests were written
+  first and seen failing. The rest as planned: B1.3 `e5abadf`, B1.4 `607b2b2`, B1.5 `1f82ed8`, B2.3 `e5f7a9e`, B2.4
+  `17a5787`. One commit on the umbrella, `83f1471`, says the tags include chapters (see below).
+- **B1:**
+  - The tag steps are exactly what yt-dlp's `--embed-metadata --embed-thumbnail --convert-thumbnails jpg` add
+    (`TAG_POSTPROCESSORS` in `core/formats.py`). Profiles gain `taggable` (MP3, MP4). A `None` selection now means
+    the defaults, tags included.
+  - **Beyond the plan:** the MP4 profile's `postprocessor_args` became a dict keyed to `merger+ffmpeg` and
+    `videoconvertor+ffmpeg`. As a list, yt-dlp hands them to every ffmpeg step: the thumbnail conversion would have
+    run with `-c:v copy`, and the tag step would have encoded the AAC track a second time. A test resolves the
+    arguments with yt-dlp's own lookup for each post-processor.
+  - No ffprobe: the MP3's cover goes in through ffmpeg, the MP4's through mutagen (`AGENTS.md` §7 holds).
+  - **`-vn` wasn't needed:** ffmpeg 8.1.1 maps only the audio of an MP3 with a cover into the WAV. A new
+    real-ffmpeg test pins it. Both real-ffmpeg tests in `test_convert.py` **ran** (no skips), on the local
+    `ffmpeg.exe`.
+  - The checkbox sits on a second line under the formats, so the window keeps its width (487 px, measured
+    headlessly).
+  - yt-dlp's metadata step also writes the video's chapters. The docs say so.
+  - The "Topic" artist limit is documented from `02` §2, not re-measured.
+- **B2:**
+  - **`06` §8's open point is measured.** `yt-dlp -F` on a 4K HDR video (`LXb3EKWsInQ`, 2026-12-17, yt-dlp
+    2026.12.12): H.264 stops at 1080p60, and the default picks AV1 at every resolution. `test_video_selection.py`
+    is built from that probe, cut down to one stream per codec at four resolutions.
+  - **Beyond the plan's "the `avc1` streams":** without H.264, `vcodec:h264` doesn't fall back to the default pick.
+    yt-dlp then ranks H.265, VP9, VP9.2, and AV1 last. `core/quality.py` mirrors that ranking, so the codec it names
+    is the one downloaded. The selection test checks eight scenarios against yt-dlp's real `FormatSorter` (with
+    YouTube's sort fields) and the packaged selector, and checks that the offered option has the picked stream's
+    height, codec and size.
+  - `VideoQuality.codec`, `QualityOptions.videos(h264=)` and `video_for(..., h264=)`. The GUI's checkbox, also on
+    its own line, refills the resolution list. The summary line says `MP4 video: AV1` or `H.264`. The CLI's
+    extract-only table gains a codec column, and a `Compatible (H.264; --h264)` list when it differs.
+  - **Beyond the plan's file list:** `.claude/rules/tests.md` (the new test in the map); `.claude/rules/resilience.md`
+    (the selector rule now names both selection tests); `docs/architecture.md` in B2.4.
+- **Verification:**
+  - The gate on the umbrella (dev venv, Python 3.14.2, yt-dlp 2026.12.12): 293 passed with no skips; ruff and mypy
+    clean; the guide check had 0 failures. The launch set (`CLAUDE.md` + `AGENTS.md`) is 14,278 characters, 1,778
+    over its budget (reported, not failed); §4's new arguments added about 140.
+  - **A real download** through the CLI, on the umbrella, of `jNQXAC9IVRw` (19 s) with `--mp3 --wav --mp4 --h264`:
+    - the MP3 has the title, artist, date and address tags, the chapters, and a 480×360 JPEG cover;
+    - the WAV holds the audio alone;
+    - the MP4 holds H.264 video, one AAC track at 191 kb/s (a single encode), the tags and the cover.
+  - The GUI was exercised headlessly: the selection it builds, the list refill on the compatible toggle, the
+    summary line, the checkbox states and the window width.
+  - **Not run:**
+    - CI (the PR's run).
+    - The owner's check in the GUI.
+    - A compatible download of a video that also has AV1. `jNQXAC9IVRw` offers only H.264, so that case rests on
+      the selection test.
+- **For Phase C:** yt-dlp's test video `BaW_jenozKc`, which C3 planned to use, answered *"This video is
+  unavailable"* on 2026-12-17. `jNQXAC9IVRw` worked, and it has chapters and a thumbnail.
+
 ## Phase C — small clean-ups (PR 3)
 
 | # | Commit | Files |

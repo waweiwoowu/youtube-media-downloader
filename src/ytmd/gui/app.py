@@ -51,6 +51,7 @@ class YouTubeDownloaderApp:
         self._quality = None
         self._video_pref = None  # resolution cap; None = best available
         self._audio_kbps = MP3_DEFAULT_KBPS
+        self.var_h264 = tk.BooleanVar(value=False)  # the compatible MP4 (H.264); off by default
         os.makedirs(self.output_dir, exist_ok=True)
 
         # --- Menu bar: the #1 fix for YouTube 403s is updating yt-dlp ---
@@ -88,14 +89,24 @@ class YouTubeDownloaderApp:
         self.var_wav = tk.BooleanVar()
         self.var_mp3 = tk.BooleanVar(value=True)  # MP3 is ticked by default
         self.var_mp4 = tk.BooleanVar()
+        # Tags and cover art for MP3/MP4: on by default; like the other picks, the choice
+        # carries over to the next video.
+        self.var_tags = tk.BooleanVar(value=True)
         format_frame = tk.Frame(root)
         format_frame.grid(row=2, column=1, sticky="w", padx=5, pady=5)
-        self.wav_cb = tk.Checkbutton(format_frame, text="WAV", variable=self.var_wav, state="disabled", command=self._on_format_toggled)
-        self.mp3_cb = tk.Checkbutton(format_frame, text="MP3", variable=self.var_mp3, state="disabled", command=self._on_format_toggled)
-        self.mp4_cb = tk.Checkbutton(format_frame, text="MP4", variable=self.var_mp4, state="disabled", command=self._on_format_toggled)
+        toggles = tk.Frame(format_frame)
+        toggles.pack(anchor="w")
+        self.wav_cb = tk.Checkbutton(toggles, text="WAV", variable=self.var_wav, state="disabled", command=self._on_format_toggled)
+        self.mp3_cb = tk.Checkbutton(toggles, text="MP3", variable=self.var_mp3, state="disabled", command=self._on_format_toggled)
+        self.mp4_cb = tk.Checkbutton(toggles, text="MP4", variable=self.var_mp4, state="disabled", command=self._on_format_toggled)
         self.wav_cb.pack(side="left")
         self.mp3_cb.pack(side="left")
         self.mp4_cb.pack(side="left")
+        tags_row = tk.Frame(format_frame)  # a second line, so the window keeps its width
+        tags_row.pack(anchor="w")
+        self.tags_cb = tk.Checkbutton(tags_row, text="Add tags and cover art", variable=self.var_tags, state="disabled")
+        self.tags_cb.pack(side="left")
+        tk.Label(tags_row, text="(MP3, MP4: title, artist, thumbnail)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
 
         # --- Quality pickers (rows 3-5) ---
         # Filled from the fetched video's streams — the same fetch that sets the filename, so
@@ -103,10 +114,16 @@ class YouTubeDownloaderApp:
         tk.Label(root, text="Video quality:").grid(row=3, column=0, sticky="e")
         video_frame = tk.Frame(root)
         video_frame.grid(row=3, column=1, sticky="w", padx=5, pady=2)
-        self.video_quality_cb = ttk.Combobox(video_frame, state="disabled", width=32)
+        picker_row = tk.Frame(video_frame)
+        picker_row.pack(anchor="w")
+        self.video_quality_cb = ttk.Combobox(picker_row, state="disabled", width=32)
         self.video_quality_cb.pack(side="left")
         self.video_quality_cb.bind("<<ComboboxSelected>>", self._on_video_quality_selected)
-        tk.Label(video_frame, text="(MP4)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
+        tk.Label(picker_row, text="(MP4)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
+        # AV1, often the best stream, doesn't play on older phones, TVs and editors; H.264 does.
+        # On a second line, so the window keeps its width.
+        self.h264_cb = tk.Checkbutton(video_frame, text="Compatible (H.264, up to 1080p)", variable=self.var_h264, state="disabled", command=self._on_h264_toggled)
+        self.h264_cb.pack(anchor="w")
 
         tk.Label(root, text="Audio quality:").grid(row=4, column=0, sticky="e")
         audio_frame = tk.Frame(root)
@@ -229,6 +246,7 @@ class YouTubeDownloaderApp:
         self.wav_cb.config(state=state)
         self.mp3_cb.config(state=state)
         self.mp4_cb.config(state=state)
+        self.tags_cb.config(state=state)
         self._sync_quality_widgets(enabled)
         filename_not_empty = self.filename_entry.get().strip() != ""
         self.convert_btn.config(state=state if enabled and filename_not_empty else "disabled")
@@ -246,7 +264,8 @@ class YouTubeDownloaderApp:
         """Fill the quality pickers from a fetch's ``QualityOptions`` (``None`` clears them),
         re-selecting the user's last choice where this video offers it."""
         self._quality = options
-        video = options.video if options else []
+        h264 = self.var_h264.get()
+        video = options.videos(h264) if options else []
         audio = options.audio if options else []
         self.video_quality_cb["values"] = [
             f"{v.label}{' (best)' if i == 0 else ''}  ·  ~{human_size(v.size)}"
@@ -254,7 +273,7 @@ class YouTubeDownloaderApp:
         ]
         self.audio_quality_cb["values"] = [f"{a.label}  ·  ~{human_size(a.size)}" for a in audio]
         if video:
-            self.video_quality_cb.current(video.index(options.video_for(self._video_pref)))
+            self.video_quality_cb.current(video.index(options.video_for(self._video_pref, h264)))
         else:
             self.video_quality_cb.set("")
         bitrates = [a.kbps for a in audio]
@@ -270,13 +289,16 @@ class YouTubeDownloaderApp:
 
     def _selected_quality(self):
         """The pickers' current values as a QualitySelection (the top video entry = no cap)."""
+        h264 = self.var_h264.get()
         if self._quality is None:
-            return QualitySelection(audio_kbps=self._audio_kbps)
+            return QualitySelection(audio_kbps=self._audio_kbps, tags=self.var_tags.get(), h264=h264)
         v = self.video_quality_cb.current()
         a = self.audio_quality_cb.current()
         return QualitySelection(
-            max_height=self._quality.video[v].height if v > 0 else None,
+            max_height=self._quality.videos(h264)[v].height if v > 0 else None,
             audio_kbps=self._quality.audio[a].kbps if a >= 0 else None,
+            tags=self.var_tags.get(),
+            h264=h264,
         )
 
     def _sync_quality_widgets(self, enabled):
@@ -285,6 +307,7 @@ class YouTubeDownloaderApp:
         video_on = enabled and options is not None and bool(options.video) and self.var_mp4.get()
         audio_on = enabled and options is not None and bool(options.audio) and self.var_mp3.get()
         self.video_quality_cb.config(state="readonly" if video_on else "disabled")
+        self.h264_cb.config(state="normal" if video_on else "disabled")
         self.audio_quality_cb.config(state="readonly" if audio_on else "disabled")
 
     def _refresh_quality_summary(self):
@@ -300,6 +323,9 @@ class YouTubeDownloaderApp:
         parts = []
         if options.duration:
             parts.append(f"Length {format_duration(options.duration)}")
+        video = options.video_for(selection.max_height, selection.h264)
+        if self.var_mp4.get() and video and video.codec:
+            parts.append(f"MP4 video: {video.codec}")
         if options.source_audio:
             parts.append(f"Source audio: {options.source_audio}")
         total = options.total(self._selected_formats(), selection)
@@ -313,8 +339,14 @@ class YouTubeDownloaderApp:
 
     def _on_video_quality_selected(self, _event=None):
         v = self.video_quality_cb.current()
-        self._video_pref = self._quality.video[v].height if self._quality and v > 0 else None
+        videos = self._quality.videos(self.var_h264.get()) if self._quality else []
+        self._video_pref = videos[v].height if v > 0 else None
         self._refresh_quality_summary()
+
+    def _on_h264_toggled(self):
+        """The compatible choice changes which resolutions there are: refill the video picker,
+        keeping the user's resolution where the new list offers it."""
+        self._show_quality_options(self._quality)
 
     def _on_audio_quality_selected(self, _event=None):
         a = self.audio_quality_cb.current()
@@ -390,6 +422,7 @@ class YouTubeDownloaderApp:
         self.wav_cb.config(state="disabled")
         self.mp3_cb.config(state="disabled")
         self.mp4_cb.config(state="disabled")
+        self.tags_cb.config(state="disabled")
         self._show_quality_options(None)
         self._sync_quality_widgets(False)
         self.convert_btn.config(state="disabled")

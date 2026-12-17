@@ -1,6 +1,6 @@
 """Tests for core.quality: quality options, size estimates, and the yt-dlp overlay."""
 
-from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE, WAV_PROFILE
+from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE, TAG_POSTPROCESSORS, WAV_PROFILE
 from ytmd.core.quality import (
     MP3_BITRATES,
     QualitySelection,
@@ -158,12 +158,88 @@ def test_default_selection_sizes_the_192k_mp3():
     assert options.size_of("mp3") == 192_000 // 8 * DURATION
 
 
+# --- the codec, and the compatible (H.264) choice ---------------------------
+
+def test_each_option_names_the_codec_yt_dlp_would_pick():
+    options = build_quality_options(_info(FORMATS))
+    assert [(v.height, v.codec) for v in options.video] == [
+        (1080, "AV1"), (720, "AV1"), (360, "AV1")]
+
+
+def test_compatible_options_come_from_the_h264_streams():
+    options = build_quality_options(_info(FORMATS))
+    assert [(v.height, v.codec, v.size) for v in options.videos(h264=True)] == [
+        (720, "H.264", 26_000_000 + AAC_192K_BYTES),
+        (360, "H.264", 8_000_000 + AAC_192K_BYTES),
+    ]
+    assert options.videos() == options.video  # the default list is unchanged
+
+
+def test_compatible_cap_and_size_use_the_h264_list():
+    options = build_quality_options(_info(FORMATS))
+    assert options.video_for(None, h264=True).height == 720
+    assert options.video_for(1080, h264=True).height == 720
+    assert options.video_for(100, h264=True).height == 360  # nothing fits: the smallest
+    assert options.size_of("mp4", QualitySelection(h264=True)) == 26_000_000 + AAC_192K_BYTES
+    assert options.size_of("mp4", QualitySelection(max_height=480, h264=True)) == (
+        8_000_000 + AAC_192K_BYTES)
+
+
+def test_without_h264_the_compatible_choice_takes_the_next_codec_yt_dlp_ranks():
+    # yt-dlp's vcodec:h264 then prefers H.265, then VP9, then VP9.2, and AV1 last.
+    formats = [  # worst -> best, as a probe lists them: AV1 last at each resolution
+        _video("243", 360, size=6_000_000, vcodec="vp9"),
+        _video("396", 360, size=5_000_000, vcodec="av01.0.04M.08"),
+        _video("303", 1080, size=20_000_000, vcodec="vp9"),
+        _video("399", 1080, size=30_000_000, vcodec="av01.0.08M.08"),
+        _video("337", 2160, size=90_000_000, vcodec="vp9.2", dynamic_range="HDR10"),
+    ]
+    options = build_quality_options(_info(formats))
+    assert [(v.height, v.codec, v.size) for v in options.videos(h264=True)] == [
+        (1080, "VP9", 20_000_000 + AAC_192K_BYTES), (360, "VP9", 6_000_000 + AAC_192K_BYTES)]
+    assert [(v.height, v.codec) for v in options.video] == [
+        (2160, "VP9"), (1080, "AV1"), (360, "AV1")]
+
+
+def test_codec_names():
+    names = {
+        "avc1.64002A": "H.264", "av01.0.13M.10": "AV1", "vp9": "VP9", "vp09.00.51.08": "VP9",
+        "vp9.2": "VP9", "vp09.02.51.10": "VP9", "hev1.1.6.L93": "H.265", "theora": "THEORA",
+    }
+    for vcodec, name in names.items():
+        options = build_quality_options(_info([_video("1", 720, size=1, vcodec=vcodec)]))
+        assert options.video[0].codec == name, vcodec
+
+
 # --- applying a selection -------------------------------------------------
 
+def _keys(opts):
+    return [pp["key"] for pp in opts.get("postprocessors", [])]
+
+
+_TAG_KEYS = ["FFmpegThumbnailsConvertor", "FFmpegMetadata", "EmbedThumbnail"]
+
+
 def test_overlay_caps_mp4_with_a_format_sort():
-    assert quality_overlay(MP4_PROFILE, QualitySelection(max_height=720)) == {
+    assert quality_overlay(MP4_PROFILE, QualitySelection(max_height=720, tags=False)) == {
         "format_sort": ["res:720"]
     }
+
+
+def test_overlay_prefers_h264_before_the_cap():
+    # A preference, not a filter: with no H.264 stream the MP4 still downloads.
+    assert quality_overlay(MP4_PROFILE, QualitySelection(h264=True, tags=False)) == {
+        "format_sort": ["vcodec:h264"]
+    }
+    assert quality_overlay(
+        MP4_PROFILE, QualitySelection(max_height=720, h264=True, tags=False)
+    ) == {"format_sort": ["vcodec:h264", "res:720"]}
+
+
+def test_compatible_is_off_by_default_and_ignored_by_audio():
+    assert QualitySelection().h264 is False
+    assert quality_overlay(MP3_PROFILE, QualitySelection(h264=True, tags=False)) == {}
+    assert quality_overlay(WAV_PROFILE, QualitySelection(h264=True)) == {}
 
 
 def test_overlay_sets_the_mp3_bitrate_without_mutating_the_profile():
@@ -172,11 +248,64 @@ def test_overlay_sets_the_mp3_bitrate_without_mutating_the_profile():
     assert MP3_PROFILE.postprocessors[0]["preferredquality"] == "192"
 
 
-def test_overlay_is_empty_for_defaults_and_lossless_wav():
-    assert quality_overlay(MP4_PROFILE, None) == {}
-    assert quality_overlay(MP4_PROFILE, QualitySelection()) == {}
-    assert quality_overlay(MP3_PROFILE, QualitySelection(max_height=720)) == {}
+def test_overlay_is_empty_without_tags_and_for_lossless_wav():
+    assert quality_overlay(MP4_PROFILE, QualitySelection(tags=False)) == {}
+    assert quality_overlay(MP3_PROFILE, QualitySelection(max_height=720, tags=False)) == {}
     assert quality_overlay(WAV_PROFILE, QualitySelection(max_height=720, audio_kbps=320)) == {}
+
+
+# --- tags and cover art -----------------------------------------------------
+
+def test_tags_are_on_by_default_for_mp3_and_mp4():
+    assert QualitySelection().tags is True
+    for profile in (MP3_PROFILE, MP4_PROFILE):
+        opts = quality_overlay(profile, QualitySelection())
+        # The profile's own step first, then what yt-dlp's --embed-metadata
+        # --embed-thumbnail --convert-thumbnails jpg add, in the same order.
+        assert _keys(opts) == [profile.postprocessors[0]["key"], *_TAG_KEYS]
+        assert opts["writethumbnail"] is True
+
+
+def test_no_selection_means_the_defaults_tags_included():
+    assert quality_overlay(MP3_PROFILE, None) == quality_overlay(MP3_PROFILE, QualitySelection())
+    assert quality_overlay(MP4_PROFILE, None) == quality_overlay(MP4_PROFILE, QualitySelection())
+
+
+def test_tags_off_adds_no_post_processor_and_no_thumbnail():
+    for profile in (MP3_PROFILE, MP4_PROFILE):
+        opts = quality_overlay(profile, QualitySelection(audio_kbps=320, tags=False))
+        assert not set(_keys(opts)) & set(_TAG_KEYS)
+        assert "writethumbnail" not in opts
+
+
+def test_wav_never_gets_tags():
+    assert quality_overlay(WAV_PROFILE, QualitySelection(tags=True)) == {}
+
+
+def test_tags_keep_the_chosen_mp3_bitrate():
+    opts = quality_overlay(MP3_PROFILE, QualitySelection(audio_kbps=320))
+    assert _keys(opts) == ["FFmpegExtractAudio", *_TAG_KEYS]
+    assert opts["postprocessors"][0]["preferredquality"] == "320"
+
+
+def test_tags_and_cap_combine_on_mp4():
+    opts = quality_overlay(MP4_PROFILE, QualitySelection(max_height=720))
+    assert opts["format_sort"] == ["res:720"]
+    assert _keys(opts) == ["FFmpegVideoConvertor", *_TAG_KEYS]
+
+
+def test_tag_post_processors_are_fresh_copies():
+    opts = quality_overlay(MP4_PROFILE, QualitySelection())
+    opts["postprocessors"][-1]["already_have_thumbnail"] = True  # yt-dlp may mutate its PPs
+    opts["postprocessors"][0]["preferedformat"] = "mkv"
+    assert TAG_POSTPROCESSORS[-1]["already_have_thumbnail"] is False
+    assert MP4_PROFILE.postprocessors[0]["preferedformat"] == "mp4"
+
+
+def test_the_thumbnail_becomes_a_jpg_before_the_download():
+    # A WebP cover isn't shown by most players; yt-dlp converts it before downloading.
+    convertor = TAG_POSTPROCESSORS[0]
+    assert convertor == {"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"}
 
 
 # --- formatting -------------------------------------------------------------

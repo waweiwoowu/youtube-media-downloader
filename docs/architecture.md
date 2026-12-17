@@ -163,14 +163,19 @@ near-duplicate methods in the pre-refactor code — don't reintroduce per-format
 **Quality.** Each profile's `quality_knob` names the user choice it honors: MP4 → `"video"` (a
 resolution cap), MP3 → `"audio"` (the encode bitrate), WAV → `None` (lossless). A `QualitySelection`
 travels from the front-end through `run_downloads` into `_download`, where `core/quality.py`'s pure
-`quality_overlay` turns it into yt-dlp options: `format_sort=["res:N"]` for a cap (sorting, not
-filtering, so `clients.yaml`'s selectors and the ladder's fallbacks still apply on every attempt) and
-the `FFmpegExtractAudio` `preferredquality` for a bitrate. The choices themselves —
+`quality_overlay` turns it into yt-dlp options: `format_sort=["res:N"]` for a cap, with
+`"vcodec:h264"` before it for the compatible MP4 (sorting, not filtering, so `clients.yaml`'s
+selectors and the ladder's fallbacks still apply on every attempt) and
+the `FFmpegExtractAudio` `preferredquality` for a bitrate. Tags and cover art (`tags`, on by default)
+are post-processors appended after a `taggable` profile's own (MP3 and MP4), plus `writethumbnail`;
+the MP4's AAC re-encode arguments are keyed to the merge and convert steps, so the tag steps copy
+streams. The choices themselves —
 `build_quality_options(info)` — are computed during `probe()` from the info dict already fetched,
 mirroring yt-dlp's pick (formats arrive sorted worst → best), so the GUI can show them with size
 estimates as soon as the title appears. The source-audio pick restates `clients.yaml`'s audio
 `primary` selector in Python; `tests/unit/test_audio_selection.py` runs the real selector through
-yt-dlp's own format-selection code and fails if the two disagree.
+yt-dlp's own format-selection code and fails if the two disagree; `test_video_selection.py` does
+the same for the MP4's video stream, codec included.
 
 ## Typed errors
 

@@ -19,3 +19,12 @@ def test_public_download_api_is_preserved():
         "convert_mp3_to_wav",
     ):
         assert callable(getattr(YouTubeMediaDownloader, name))
+
+
+def test_optional_download_arguments_keep_their_defaults():
+    # AGENTS.md section 4: new arguments are optional, so existing calls behave as before.
+    mp3 = inspect.signature(YouTubeMediaDownloader.download_audio_mp3).parameters
+    mp4 = inspect.signature(YouTubeMediaDownloader.download_video_mp4).parameters
+    assert (mp3["bitrate"].default, mp3["tags"].default) == (None, True)
+    assert (mp4["max_height"].default, mp4["tags"].default, mp4["h264"].default) == (
+        None, True, False)

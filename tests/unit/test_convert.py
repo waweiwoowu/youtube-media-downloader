@@ -83,3 +83,28 @@ def test_real_conversion_without_ffprobe(tmp_path, monkeypatch):
     with wave.open(wav_path) as w:
         assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (2, 2, 44100)
         assert 0.9 < w.getnframes() / w.getframerate() < 1.2
+
+
+@pytest.mark.skipif(find_ffmpeg() is None, reason="needs a real ffmpeg binary")
+def test_real_conversion_of_an_mp3_with_tags_and_a_cover(tmp_path, monkeypatch):
+    # MP3 + WAV downloads the MP3 once, with its tags and cover (an attached picture
+    # stream), then converts it. The WAV must hold the audio alone.
+    ffmpeg = find_ffmpeg()
+    monkeypatch.setattr(convert, "find_ffmpeg", lambda: ffmpeg)
+    plain, cover, mp3 = tmp_path / "plain.mp3", tmp_path / "cover.jpg", tmp_path / "song.mp3"
+    for cmd in (
+        ["-f", "lavfi", "-i", "sine=frequency=440:duration=1", "-ac", "2", "-ar", "44100",
+         "-b:a", "128k", str(plain)],
+        ["-f", "lavfi", "-i", "color=c=red:s=64x64:d=1", "-frames:v", "1", str(cover)],
+        # The shape yt-dlp's EmbedThumbnail writes for an MP3.
+        ["-i", str(plain), "-i", str(cover), "-map", "0:0", "-map", "1:0", "-c", "copy",
+         "-id3v2_version", "3", "-metadata", "title=Tone", "-metadata:s:v", "comment=Cover (front)",
+         "-disposition:v", "attached_pic", str(mp3)],
+    ):
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", *cmd], check=True)
+
+    wav_path = convert.mp3_to_wav(str(mp3))
+
+    with wave.open(wav_path) as w:
+        assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (2, 2, 44100)
+        assert 0.9 < w.getnframes() / w.getframerate() < 1.2

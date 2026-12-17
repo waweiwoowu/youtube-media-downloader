@@ -4,20 +4,32 @@ The probe that fills in the title already returns every stream YouTube offers (r
 bitrate, size), so the choices are read from that info dict — no extra network call. Estimates
 mirror yt-dlp's selection: ``info["formats"]`` is sorted worst → best, ``bestvideo`` is the last
 video-only stream, and a ``res:N`` format sort picks the largest resolution ≤ N (or the smallest
-available when nothing fits under it).
+available when nothing fits under it). The compatible choice's ``vcodec:h264`` sort comes first, so
+it narrows the streams to the codec yt-dlp then ranks highest (H.264 when the video has it).
+``tests/unit/test_video_selection.py`` checks this mirror against yt-dlp's own sorting.
 """
 
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass, field
 
-from ytmd.core.formats import MP3_DEFAULT_KBPS, MP4_AUDIO_KBPS
+from ytmd.core.formats import MP3_DEFAULT_KBPS, MP4_AUDIO_KBPS, TAG_POSTPROCESSORS
 
 # MP3 encode bitrates offered to the user (kbps), best first.
 MP3_BITRATES = (320, 256, 192, 128, 96)
 
 _CODEC_NAMES = {"mp4a": "AAC", "opus": "Opus", "vorbis": "Vorbis", "mp3": "MP3", "flac": "FLAC"}
+
+# yt-dlp's video codec ranking, best first (FormatSorter's "vcodec" order). A stream belongs to
+# the first pattern its lower-cased vcodec matches with re.match, as yt-dlp resolves it.
+_VCODEC_ORDER = (
+    r"av0?1", r"vp0?9\.0?2", r"vp0?9", r"[hx]265|he?vc?", r"[hx]264|avc", r"vp0?8", r"mp4v|h263",
+    r"theora",
+)
+_H264 = _VCODEC_ORDER.index(r"[hx]264|avc")
+_VCODEC_NAMES = {0: "AV1", 1: "VP9", 2: "VP9", 3: "H.265", _H264: "H.264", 5: "VP8"}
 _WAV_HEADER_BYTES = 44
 
 
@@ -29,6 +41,7 @@ class VideoQuality:
     fps: int | None = None
     hdr: bool = False
     size: int | None = None   # estimated MP4 bytes: video stream + the AAC audio track
+    codec: str | None = None  # the video codec the MP4 will hold: "AV1", "VP9", "H.264", ...
 
     @property
     def label(self) -> str:
@@ -50,10 +63,13 @@ class AudioQuality:
 
 @dataclass(frozen=True)
 class QualitySelection:
-    """What the user picked. ``None`` keeps the defaults: best video, 192 kbps MP3."""
+    """What the user picked. ``None`` keeps the defaults: best video (in any codec), 192 kbps
+    MP3, and tags and cover art in MP3 and MP4."""
 
     max_height: int | None = None
     audio_kbps: int | None = None
+    tags: bool = True
+    h264: bool = False  # the compatible MP4: prefer H.264 video, which plays nearly anywhere
 
 
 @dataclass
@@ -62,24 +78,30 @@ class QualityOptions:
 
     duration: float | None = None
     video: list = field(default_factory=list)  # list[VideoQuality], best first
+    video_h264: list = field(default_factory=list)  # the same with the compatible choice on
     audio: list = field(default_factory=list)  # list[AudioQuality], best first
     wav_size: int | None = None
     source_audio: str | None = None  # the stream MP3/WAV are made from, e.g. "Opus, 131 kbps"
 
-    def video_for(self, max_height=None):
+    def videos(self, h264=False):
+        """The MP4 resolutions on offer, best first: the compatible ones when ``h264``."""
+        return self.video_h264 if h264 else self.video
+
+    def video_for(self, max_height=None, h264=False):
         """The option a resolution cap resolves to (yt-dlp's ``res:N`` rule); ``None`` = best."""
-        if not self.video:
+        videos = self.videos(h264)
+        if not videos:
             return None
         if max_height is None:
-            return self.video[0]
-        fitting = [v for v in self.video if v.height <= max_height]
-        return fitting[0] if fitting else self.video[-1]
+            return videos[0]
+        fitting = [v for v in videos if v.height <= max_height]
+        return fitting[0] if fitting else videos[-1]
 
     def size_of(self, fmt, selection=None):
         """Estimated bytes for one output format (``mp3`` | ``wav`` | ``mp4``), or ``None``."""
         selection = selection or QualitySelection()
         if fmt == "mp4":
-            option = self.video_for(selection.max_height)
+            option = self.video_for(selection.max_height, selection.h264)
             return option.size if option else None
         if fmt == "mp3":
             return _bitrate_bytes(selection.audio_kbps or MP3_DEFAULT_KBPS, self.duration)
@@ -105,6 +127,7 @@ def build_quality_options(info) -> QualityOptions:
     return QualityOptions(
         duration=duration,
         video=_video_options(formats, duration),
+        video_h264=_video_options(formats, duration, h264=True),
         audio=[AudioQuality(k, _bitrate_bytes(k, duration)) for k in MP3_BITRATES] if source else [],
         wav_size=_wav_size(source, duration) if source else None,
         source_audio=_describe_audio(source) if source else None,
@@ -112,19 +135,33 @@ def build_quality_options(info) -> QualityOptions:
 
 
 def quality_overlay(profile, selection) -> dict:
-    """yt-dlp options applying a :class:`QualitySelection` to one FormatProfile (pure)."""
+    """yt-dlp options applying a :class:`QualitySelection` to one FormatProfile (pure).
+
+    ``None`` means the defaults, as ``QualitySelection()`` does. The result is laid over the
+    attempt's options, so the user's choice holds across every 403 ladder attempt."""
+    selection = selection or QualitySelection()
     opts: dict = {}
-    if selection is None:
-        return opts
-    if profile.quality_knob == "video" and selection.max_height:
+    if profile.quality_knob == "video":
         # Sort, don't filter: clients.yaml's selectors (and the 403 ladder's fallbacks) stay
-        # authoritative, and a cap below every stream still downloads the smallest one.
-        opts["format_sort"] = [f"res:{selection.max_height}"]
+        # authoritative, a cap below every stream still downloads the smallest one, and a video
+        # with no H.264 stream still downloads, in the codec yt-dlp ranks next.
+        format_sort = ["vcodec:h264"] if selection.h264 else []
+        if selection.max_height:
+            format_sort.append(f"res:{selection.max_height}")
+        if format_sort:
+            opts["format_sort"] = format_sort
+    postprocessors = None
     if profile.quality_knob == "audio" and selection.audio_kbps:
         postprocessors = copy.deepcopy(profile.postprocessors)
         for pp in postprocessors:
             if pp.get("key") == "FFmpegExtractAudio":
                 pp["preferredquality"] = str(selection.audio_kbps)
+    if profile.taggable and selection.tags:
+        if postprocessors is None:
+            postprocessors = copy.deepcopy(profile.postprocessors)
+        postprocessors += copy.deepcopy(TAG_POSTPROCESSORS)
+        opts["writethumbnail"] = True  # the cover; EmbedThumbnail deletes the file once embedded
+    if postprocessors is not None:
         opts["postprocessors"] = postprocessors
     return opts
 
@@ -175,10 +212,37 @@ def _stream_size(f, duration):
     return _bitrate_bytes(f.get("tbr"), duration)
 
 
-def _video_options(formats, duration):
+def _vcodec_family(f):
+    """The stream's place in ``_VCODEC_ORDER`` (its length when no pattern matches)."""
+    vcodec = str(f.get("vcodec")).lower()
+    return next(
+        (i for i, pattern in enumerate(_VCODEC_ORDER) if re.match(pattern, vcodec)),
+        len(_VCODEC_ORDER),
+    )
+
+
+def _h264_preference(f):
+    """How yt-dlp's ``vcodec:h264`` sort ranks a stream (higher is better): H.264, then the
+    codecs ranked below it; then those ranked above it, nearest first (H.265, VP9, VP9.2, AV1)."""
+    family = _vcodec_family(f)
+    return (1, -family) if family >= _H264 else (0, family)
+
+
+def _vcodec_name(f):
+    family = _vcodec_family(f)
+    if family in _VCODEC_NAMES:
+        return _VCODEC_NAMES[family]
+    return str(f.get("vcodec")).split(".")[0].upper()
+
+
+def _video_options(formats, duration, h264=False):
     video_only = [f for f in formats if _has(f, "vcodec") and f.get("acodec") == "none" and _res(f)]
     # 'bestvideo+bestaudio/best': with no video-only stream, yt-dlp falls back to a combined one.
     pool = video_only or [f for f in formats if _has(f, "vcodec") and _has(f, "acodec") and _res(f)]
+    if h264 and pool:
+        # vcodec:h264 sorts before the resolution, so only the top-ranked codec can be picked.
+        best = max(_h264_preference(f) for f in pool)
+        pool = [f for f in pool if _h264_preference(f) == best]
     best_at = {}
     for f in pool:  # sorted worst -> best, so the last stream at a resolution is yt-dlp's pick
         best_at[_res(f)] = f
@@ -188,6 +252,7 @@ def _video_options(formats, duration):
             fps=round(best_at[res]["fps"]) if best_at[res].get("fps") else None,
             hdr=best_at[res].get("dynamic_range") not in (None, "SDR"),
             size=_mp4_size(best_at[res], duration),
+            codec=_vcodec_name(best_at[res]),
         )
         for res in sorted(best_at, reverse=True)
     ]

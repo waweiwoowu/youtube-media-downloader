@@ -54,9 +54,9 @@ Construction does **no network I/O**. Extraction is lazy via `probe()`.
 | `safe_title` *(property)* | Sanitized title, safe as a filename (triggers `probe()`). |
 | `available_formats` *(property)* | `{"mp4": bool, "mp3": bool, "wav": bool}` (triggers `probe()`). |
 | `quality_options` *(property)* | A `QualityOptions`: selectable resolutions/bitrates with estimated sizes (triggers `probe()`; see [Quality options](#quality-options)). |
-| `download_audio_mp3(output_dir="./downloads", filename=None, bitrate=None)` | Download MP3 at `bitrate` kbps (default 192). Returns the output path. |
+| `download_audio_mp3(output_dir="./downloads", filename=None, bitrate=None, tags=True)` | Download MP3 at `bitrate` kbps (default 192); `tags` adds the video's tags and its thumbnail as cover art. Returns the output path. |
 | `download_audio_wav(output_dir="./downloads", filename=None)` | Download WAV. Returns the output path. |
-| `download_video_mp4(output_dir="./downloads", filename=None, max_height=None)` | Download MP4 (merged), at most `max_height`p (default: best). Returns the output path. |
+| `download_video_mp4(output_dir="./downloads", filename=None, max_height=None, tags=True, h264=False)` | Download MP4 (merged), at most `max_height`p (default: best); `tags` adds the tags and cover art; `h264` prefers H.264 video, which plays on older devices. Returns the output path. |
 | `convert_mp3_to_wav(mp3_path)` | Convert an existing MP3 to a sibling WAV. Returns the new path. |
 
 `filename` is without extension; it defaults to `safe_title`. Each download applies the
@@ -113,7 +113,9 @@ title = c.fetch_info(url)
 options = c.quality_options                 # or d.quality_options on a YouTubeMediaDownloader
 
 for v in options.video:                     # best first
-    print(v.label, human_size(v.size))      # "1080p 33.9 MB" (size of the finished MP4)
+    print(v.label, human_size(v.size), v.codec)   # "1080p 33.9 MB AV1" (size of the finished MP4)
+for v in options.videos(h264=True):         # the same with the compatible choice on
+    print(v.label, human_size(v.size), v.codec)   # "1080p 30.2 MB H.264"
 for a in options.audio:                     # MP3 bitrates, best first
     print(a.label, human_size(a.size))      # "320 kbps 8.1 MB"
 print(options.source_audio, human_size(options.wav_size))   # "Opus, 131 kbps, 48 kHz" "39.0 MB"
@@ -123,11 +125,18 @@ print(human_size(options.total(["mp4", "mp3"], pick)))      # estimated bytes fo
 c.run_downloads("./out", "song", ["mp4", "mp3"], pick)
 ```
 
-- `QualitySelection(max_height=None, audio_kbps=None)` — `None` keeps the defaults (best video,
-  192 kbps MP3). `max_height` is applied as yt-dlp's `format_sort=["res:N"]`, not a filter: it picks
-  the largest resolution at or under the cap (the smallest if none fits), and the selectors in
-  `clients.yaml` — including the 403 ladder's fallbacks — stay in charge.
-- `QualityOptions.video_for(max_height)` returns the option a cap resolves to;
+- `QualitySelection(max_height=None, audio_kbps=None, tags=True, h264=False)` — `None` keeps the
+  defaults (best video, 192 kbps MP3). `max_height` is applied as yt-dlp's `format_sort=["res:N"]`, not a filter: it
+  picks the largest resolution at or under the cap (the smallest if none fits), and the selectors in
+  `clients.yaml` — including the 403 ladder's fallbacks — stay in charge. `tags` adds the video's
+  tags and its thumbnail as cover art to the MP3 and MP4, never to the WAV
+  ([Tags and cover art](usage.md#tags-and-cover-art)); `QualitySelection(tags=False)` leaves them out.
+  `h264` is the compatible MP4: `vcodec:h264` goes before the cap in `format_sort`, so the MP4 holds
+  H.264 video (YouTube offers it up to about 1080p) instead of the best stream, often AV1. It's a
+  preference: without H.264, yt-dlp takes the codec it ranks next (VP9 before AV1).
+- Each `VideoQuality` has `height`, `fps`, `hdr`, `size`, `codec` (`"AV1"`, `"VP9"`, `"H.264"`, …)
+  and `label`. `QualityOptions.videos(h264=False)` is the list for one choice, and
+  `QualityOptions.video_for(max_height, h264=False)` returns the option a cap resolves to;
   `size_of(fmt, selection)` / `total(formats, selection)` give estimated bytes (`None` when the
   length or a stream size is unknown, e.g. a live stream).
 - Sizes come from each stream's `filesize` / `filesize_approx`, else bitrate × duration.

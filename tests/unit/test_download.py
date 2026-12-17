@@ -3,9 +3,17 @@
 import os
 
 import pytest
+import yt_dlp
+from yt_dlp.postprocessor import (
+    EmbedThumbnailPP,
+    FFmpegMergerPP,
+    FFmpegMetadataPP,
+    FFmpegThumbnailsConvertorPP,
+    FFmpegVideoConvertorPP,
+)
 
 import ytmd.downloader as downloader_mod
-from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE
+from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE, WAV_PROFILE
 from ytmd.core.quality import QualitySelection
 from ytmd.errors import ForbiddenError, NetworkError, PostProcessError
 
@@ -115,11 +123,96 @@ def test_public_downloads_pass_the_quality_through(bare, monkeypatch):
     bare.download_video_mp4("out", "clip", max_height=480)
     bare.download_audio_mp3("out", "song", bitrate=128)
     bare.download_video_mp4("out", "clip")  # the original two-argument call still works
+    bare.download_audio_mp3("out", "song", tags=False)
+    bare.download_video_mp4("out", "clip", tags=False)
+    bare.download_video_mp4("out", "clip", max_height=720, h264=True)
     assert seen == [
         QualitySelection(max_height=480),
         QualitySelection(audio_kbps=128),
         QualitySelection(),
+        QualitySelection(tags=False),
+        QualitySelection(tags=False),
+        QualitySelection(max_height=720, h264=True),
     ]
+
+
+def test_download_prefers_h264_when_asked(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(MP4_PROFILE, "outdir", "clip", quality=QualitySelection(max_height=720, h264=True))
+    assert captured["format_sort"] == ["vcodec:h264", "res:720"]
+    assert captured["format"] == bare._config.video_primary  # selector stays config-driven
+
+
+def _keys(opts):
+    return [pp["key"] for pp in opts["postprocessors"]]
+
+
+def test_download_adds_tags_and_cover_by_default(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    for profile in (MP3_PROFILE, MP4_PROFILE):
+        captured.clear()
+        bare._download(profile, "outdir", "name", quality=QualitySelection())
+        assert _keys(captured)[-2:] == ["FFmpegMetadata", "EmbedThumbnail"]
+        assert captured["writethumbnail"] is True
+
+
+def test_download_leaves_wav_and_tags_off_untagged(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(WAV_PROFILE, "outdir", "name", quality=QualitySelection())
+    assert _keys(captured) == ["FFmpegExtractAudio"]
+    assert "writethumbnail" not in captured
+
+    captured.clear()
+    bare._download(MP4_PROFILE, "outdir", "name", quality=QualitySelection(tags=False))
+    assert _keys(captured) == ["FFmpegVideoConvertor"]
+    assert "writethumbnail" not in captured
+
+
+@pytest.mark.parametrize("tags", [True, False])
+def test_the_tags_choice_holds_across_every_ladder_attempt(bare, monkeypatch, tags):
+    bare._info = {}
+    bare._available_formats = {"mp3": True, "wav": True, "mp4": True}
+    bare.last_download_time = 0
+    bare.min_download_interval = 0
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: "/opt/ffmpeg")
+    monkeypatch.setattr(bare, "_ensure_output_dir", lambda output_dir: True)
+    attempts = []
+
+    def forbidden_then_ok(opts=None):
+        attempts.append(opts)
+        return _FakeYDL(Exception("HTTP Error 403: Forbidden") if len(attempts) < 3 else None)
+
+    monkeypatch.setattr(bare, "_create_ydl", forbidden_then_ok)
+    bare.download_audio_mp3("outdir", "name", bitrate=320, tags=tags)
+    assert len(attempts) == 3
+    for opts in attempts:
+        assert ("EmbedThumbnail" in _keys(opts)) is tags
+        assert opts.get("writethumbnail", False) is tags
+        assert opts["postprocessors"][0]["preferredquality"] == "320"
+
+
+def _ffmpeg_output_args(pp_class, opts):
+    """The extra ffmpeg arguments yt-dlp gives ``pp_class``'s output file (its own lookup)."""
+    pp = pp_class(yt_dlp.YoutubeDL({**opts, "quiet": True}))
+    return pp._configuration_args("ffmpeg", ["_o1", "_o", ""])
+
+
+def test_mp4_audio_re_encode_reaches_only_the_merge_and_convert_steps(bare, monkeypatch):
+    # A plain list of postprocessor_args goes to every ffmpeg step: the cover would be
+    # "converted" to JPEG with -c:v copy, and the tag step would encode the AAC track again.
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(MP4_PROFILE, "outdir", "clip", quality=QualitySelection())
+    reencode = ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k"]
+    for pp_class in (FFmpegMergerPP, FFmpegVideoConvertorPP):
+        assert _ffmpeg_output_args(pp_class, captured) == reencode
+    for pp_class in (FFmpegThumbnailsConvertorPP, FFmpegMetadataPP, EmbedThumbnailPP):
+        assert _ffmpeg_output_args(pp_class, captured) == []
+    # A fresh copy per call: yt-dlp must not see (or change) the shared profile's dict.
+    assert captured["postprocessor_args"] is not MP4_PROFILE.postprocessor_args
 
 
 def test_download_pins_ffmpeg_location_when_found(bare, monkeypatch):
