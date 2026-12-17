@@ -208,6 +208,10 @@ MP3→WAV conversion by running that ffmpeg directly (16-bit PCM, the source's r
 `ffmpeg` is needed — not `ffprobe`, which `scripts/fetch_ffmpeg.py` doesn't fetch (pydub, which
 this replaced, required it). Don't re-implement ffmpeg discovery elsewhere.
 
+yt-dlp's JavaScript runtime is Deno, installed with the app by yt-dlp's `deno` extra (not on Windows
+on ARM); `downloader._get_js_runtimes()` passes the `deno` beside `sys.executable`, plus Node or Bun
+from `PATH`, and the engine update (`engine.engine_package()`) installs the same extras.
+
 ## Engine updates & the launcher
 
 Most 403s are cured by a newer `yt-dlp` — but pip can't hot-reload a module a running process has

@@ -22,7 +22,7 @@ playbook.
 This is the recurring failure. Work through it in order — earlier steps fix the large majority:
 
 1. **Update the engine.** **Help → Update download engine** in the GUI (the app closes, updates, and
-   reopens by itself), `ytmd --update-engine` in a terminal, or `pip install -U "yt-dlp[default]"`.
+   reopens by itself), `ytmd --update-engine` in a terminal, or `pip install -U "yt-dlp[default,deno]"`.
    Most 403s are `yt-dlp` lagging a YouTube player change and are fixed upstream within hours/days — no
    code or config edit needed. **Try this first, every time.** If the newest stable release doesn't fix
    it yet, switch to the **nightly** channel (*Help → Update channel → Nightly*, or
@@ -166,10 +166,19 @@ private video). You'll get a clear message:
 
 ## JS runtime / nsig errors
 
-YouTube requires solving an `n`-signature via JavaScript for many formats. The install pulls
-`yt-dlp-ejs`, and the app auto-detects Node/Deno/Bun on `PATH`. If extraction fails with nsig/JS
-messages, install [Node.js](https://nodejs.org/) and ensure `node` is on `PATH`, then retry (and
-update the engine).
+YouTube requires solving JavaScript challenges (the `n`-signature) for many formats. The install
+puts Deno in the environment, beside Python, through yt-dlp's `deno` extra, and the app passes its
+path to yt-dlp; it also uses Node or Bun from `PATH`. If extraction fails with nsig/JS messages or a
+warning about a missing JavaScript runtime:
+
+- Check that `deno.exe` is in `.venv\Scripts` (`deno` in `.venv/bin` elsewhere). If not, run
+  `install.bat` again (answer Y), or `pip install -e .` in the venv. An engine update
+  (*Help → Update download engine*) also installs it.
+- On **Windows on ARM** there's no Deno package: install [Deno](https://deno.com/) or
+  [Node.js](https://nodejs.org/) 22+ and make sure it's on `PATH`.
+- Run with `YTMD_LOG_LEVEL=DEBUG`: yt-dlp's `[debug] JS runtimes:` line lists what it found.
+
+Then retry, and update the engine.
 
 ## Slow or paused between downloads
 

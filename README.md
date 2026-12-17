@@ -34,7 +34,8 @@ Full guides live in [`docs/`](docs/index.md):
 - Python **3.11+**
 - [`ffmpeg`](https://ffmpeg.org/) on your PATH (or fetched via `scripts/fetch_ffmpeg.py` on Windows)
 
-`yt-dlp` and the rest are installed for you (see Installation).
+`yt-dlp` and the rest are installed for you, including Deno, the JavaScript runtime yt-dlp needs for
+YouTube (on Windows on ARM, install Deno or Node.js 22+ yourself; see Installation).
 
 ## Installation
 

@@ -67,8 +67,8 @@ ladder:
 ```
 
 There is no `engine` section. The oldest yt-dlp the app accepts is its dependency in
-`pyproject.toml` (`yt-dlp[default]>=2026.10.26`), which pip enforces at install; updates come from
-`ytmd --update-engine`. The update **channel** (stable / nightly) is deliberately not configured
+`pyproject.toml` (`yt-dlp[default,deno]>=2026.10.26`; without `deno` on Windows on ARM), which pip
+enforces at install; updates come from `ytmd --update-engine`. The update **channel** (stable / nightly) is deliberately not configured
 here either: it's a per-user choice, stored in the [engine update state](#engine-update-state). An
 older `clients.yaml` that still has an `engine:` block loads as before; the block is ignored.
 

@@ -12,6 +12,8 @@ certifi==2026.11.20
     #   yt-dlp
 charset-normalizer==3.5.3
     # via requests
+deno==2.9.9
+    # via yt-dlp
 idna==3.22
     # via requests
 mutagen==1.48.1
@@ -28,7 +30,7 @@ urllib3==2.8.1
     #   yt-dlp
 websockets==17.4
     # via yt-dlp
-yt-dlp==2026.12.12
+yt-dlp==2026.12.12 ; platform_machine != "ARM64"
     # via ytmd (pyproject.toml)
 yt-dlp-ejs==0.9.0
     # via

@@ -2,6 +2,7 @@ import copy
 import logging
 import os
 import shutil
+import sys
 from time import sleep, time
 
 import yt_dlp
@@ -204,8 +205,13 @@ class YouTubeMediaDownloader:
         Returns a dict passed as the js_runtimes option; use path None to use default/PATH.
         """
         runtimes = {}
-        # Deno is enabled by default; add with path None so it's used if on PATH
-        runtimes["deno"] = {"path": None}
+        # Deno, yt-dlp's default: pip installs it (yt-dlp's `deno` extra) beside the venv's
+        # python, which is on PATH only when the venv is activated. Else None: PATH.
+        deno = os.path.join(
+            os.path.dirname(sys.executable), "deno.exe" if os.name == "nt" else "deno"
+        )
+        deno_path = os.path.normpath(deno).replace("\\", "/") if os.path.isfile(deno) else None
+        runtimes["deno"] = {"path": deno_path}
         # Node: prefer shutil.which, then common Windows path (normalize to forward slashes)
         node_path = shutil.which("node")
         if not node_path and os.name == "nt":

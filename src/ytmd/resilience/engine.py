@@ -16,15 +16,13 @@ stays stateless.
 from __future__ import annotations
 
 import json
+import platform
 import re
 import subprocess
 import sys
 import urllib.request
 from datetime import date
 
-# The package we install/upgrade — keep the [default] extra (brotli/certifi/mutagen/…)
-# that pyproject depends on; never upgrade a bare ``yt-dlp``.
-_PACKAGE = "yt-dlp[default]"
 _PYPI_JSON_URL = "https://pypi.org/pypi/yt-dlp/json"
 DEFAULT_AGE_THRESHOLD_DAYS = 14
 def current_version() -> str:
@@ -74,6 +72,18 @@ def installed_age_days(version=None, today=None):
     return ((today or date.today()) - released).days
 
 
+def engine_package(machine=None):
+    """The requirement an update installs: the same extras as pyproject's yt-dlp lines.
+
+    ``[default]`` (brotli, certifi, mutagen, …) always, never a bare ``yt-dlp``; plus
+    ``deno``, the JavaScript runtime yt-dlp needs for YouTube, except on Windows on ARM
+    (``platform.machine()`` is ``ARM64``), which has no Deno wheel. pip's default upgrade
+    strategy then upgrades Deno only when yt-dlp raises its floor.
+    """
+    machine = platform.machine() if machine is None else machine
+    return "yt-dlp[default]" if machine == "ARM64" else "yt-dlp[default,deno]"
+
+
 def _build_pip_command(channel="stable", proxy=None):
     """Build the pip argv to upgrade the engine (pure; exposed for tests)."""
     cmd = [sys.executable, "-m", "pip", "install", "-U"]
@@ -81,7 +91,7 @@ def _build_pip_command(channel="stable", proxy=None):
         cmd.append("--pre")  # yt-dlp nightly is published as a pre-release
     if proxy:
         cmd += ["--proxy", proxy]
-    cmd.append(_PACKAGE)
+    cmd.append(engine_package())
     return cmd
 
 

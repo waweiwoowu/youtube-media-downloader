@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compatible list when it differs. Library: `download_video_mp4(..., h264=False)` and
   `QualitySelection.h264`.
 
+- **Deno, the JavaScript runtime yt-dlp needs for YouTube, is installed with the app,** through
+  yt-dlp's own `deno` extra (`yt-dlp[default,deno]`), so there's no separate Node.js install. The app
+  finds it beside the environment's Python even when the environment isn't activated, and an engine
+  update installs the same extras, so an existing environment gets Deno at its next update. Not on
+  Windows on ARM, which has no Deno package: install Deno or Node.js 22+ there. `requirements.lock`
+  gains `deno==2.9.9`.
+
 ### Changed
 - **`install.bat` checks for Python 3.11+, downloads ffmpeg when none is found, and installs the app
   without the developer tools.** A missing or too-old Python stops it at once, with one line saying
