@@ -24,6 +24,9 @@ pip install -e ".[dev]"          # app + pytest, pytest-mock, ruff, mypy
 Run the dev tools via the **venv interpreter** so they see the editable install and the deps, e.g.
 `.venv\Scripts\python.exe -m pytest`. See [Installation](installation.md) for ffmpeg.
 
+`start.bat` runs the app on `pythonw`, with no console. To see its output as it happens, start it
+with `.venv\Scripts\python.exe -m ytmd.launcher` instead.
+
 ## Tests
 
 ```bash

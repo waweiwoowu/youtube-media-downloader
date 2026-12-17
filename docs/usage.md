@@ -18,8 +18,9 @@ Two front-ends drive the same engine: a **GUI** and a **CLI**. Both ultimately c
 ## GUI
 
 ```bash
-ytmd-gui                  # the GUI, run under the launcher (what run_gui.bat starts)
-python -m ytmd.launcher   # the same, from a shell
+start.bat                 # Windows: double-click it; the app opens with no console window
+ytmd-gui                  # the GUI, run under the launcher (what start.bat starts)
+python -m ytmd.launcher   # the same, from a shell, with its output in that shell
 python -m ytmd.gui        # the GUI alone — engine updates then need a manual restart
 ```
 
@@ -88,8 +89,9 @@ shows them.
 - **Help → Update channel** switches between **Stable** (default) and **Nightly** — yt-dlp's
   pre-release builds, which often carry a YouTube fix days before stable. The choice is remembered.
 - **Why the app restarts:** a running program can't swap in a new `yt-dlp`, so an update only takes
-  effect in a fresh process. `run_gui.bat` and `ytmd-gui` run the GUI under a small launcher that
-  updates while the window is closed, then reopens it. Started as `python -m ytmd.gui`, the app
+  effect in a fresh process. `start.bat` and `ytmd-gui` run the GUI under a small launcher that
+  updates while the window is closed, then reopens it. A message says so first, because the window
+  is gone for up to a minute. Started as `python -m ytmd.gui`, the app
   updates in place and asks you to restart it yourself.
 - Your channel and the check timestamps live in a small per-user file outside the repo — see
   [Configuration → Engine update state](configuration.md#engine-update-state).
@@ -254,6 +256,10 @@ Pass any proxy URL yt-dlp understands, e.g. `http://host:port`, `https://host:po
 IP-reputation or region issues (see [Troubleshooting](troubleshooting.md)).
 
 ## Logging
+
+`start.bat` has no console: the app's output goes to `%LOCALAPPDATA%\ytmd\logs\ytmd.log`, rewritten
+at each start (the previous run is kept as `ytmd.log.1`). If the app stops unexpectedly, a message
+box points there.
 
 Set `YTMD_LOG_LEVEL` to control verbosity (default `INFO`). `DEBUG` is invaluable when chasing a 403 —
 it logs each extraction/download attempt, which resilience ladder step ran, and the available audio

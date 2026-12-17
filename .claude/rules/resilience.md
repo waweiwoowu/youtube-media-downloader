@@ -44,7 +44,7 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
   `formats.audio.primary` to label the source stream and size the WAV, and yt-dlp's video pick
   (codec included) to list the MP4's choices, so the two must agree.
 - **An engine update needs a fresh process (source/venv installs).** pip can't hot-reload an
-  imported `yt_dlp`. So `run_gui.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
+  imported `yt_dlp`. So `start.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
   child. Every GUI update action (menu, startup notice, 403 prompt) exits with
   `EXIT_UPDATE_REQUESTED` (42), refused while a download runs. The launcher then updates on the
   remembered channel, records the outcome, and relaunches. Check: `tests/unit/test_launcher.py`.

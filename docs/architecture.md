@@ -219,7 +219,7 @@ already imported, so an update only takes effect in a **fresh process**. The GUI
 thin supervisor, `launcher.py`:
 
 ```
-run_gui.bat / ytmd-gui ─▶ python -m ytmd.launcher
+start.bat / ytmd-gui ─▶ python -m ytmd.launcher   (start.bat: pythonw, no console)
     loop:
         code = run the GUI child (python -m ytmd.gui, env YTMD_LAUNCHER=1)
         if code == 42 (EXIT_UPDATE_REQUESTED), at most 3 times:

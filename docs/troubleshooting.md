@@ -5,6 +5,7 @@ playbook.
 
 - [HTTP 403 / Forbidden](#http-403--forbidden) ← the big one
 - ["Couldn't reach YouTube" / `getaddrinfo failed`](#couldnt-reach-youtube--getaddrinfo-failed)
+- [The app doesn't open](#the-app-doesnt-open)
 - [An engine update didn't take effect](#an-engine-update-didnt-take-effect)
 - [The update notice keeps coming back](#the-update-notice-keeps-coming-back)
 - [The engine needs a newer Python](#the-engine-needs-a-newer-python)
@@ -43,7 +44,7 @@ This is the recurring failure. Work through it in order — earlier steps fix th
 The whole point of the design is that steps 2–4 are **config edits**, not code changes — see
 [Configuration](configuration.md). If the entire ladder is exhausted, the error message itself reminds
 you to update the engine — and in the GUI a **403 pops up a prompt to update the download engine on
-the spot**. Answer *Yes*: started via `run_gui.bat` or `ytmd-gui`, the app restarts itself on the new
+the spot**. Answer *Yes*: started via `start.bat` or `ytmd-gui`, the app restarts itself on the new
 engine, so just retry (started as `python -m ytmd.gui`, restart it yourself first).
 
 ## "Couldn't reach YouTube" / `getaddrinfo failed`
@@ -60,16 +61,30 @@ yt-dlp's `Retrying (1/3)...` lines. The GUI shows it as a **Network Error**.
   again; after a failed fetch, edit the URL field to fetch again.
 - It is never retried through the 403 ladder, and updating the engine won't help.
 
+## The app doesn't open
+
+`start.bat` has no console, so its errors go to a log file: `%LOCALAPPDATA%\ytmd\logs\ytmd.log`
+(paste the path into File Explorer's address bar). It holds the last run; the one before is
+`ytmd.log.1`. If the app stopped unexpectedly, a message box names the same file.
+
+- *"The app is not installed yet"*: run `install.bat` first.
+- Nothing at all, or the log ends in an error: run the launcher in a terminal, from the app's
+  folder, to see everything as it happens:
+  `.venv\Scripts\python.exe -m ytmd.launcher`.
+- After *Help → Update download engine*, the window closes for up to a minute while the engine
+  updates, then reopens by itself. Wait for it rather than starting the app again.
+
 ## An engine update didn't take effect
 
 - **Check what's installed.** `ytmd --check-engine` prints the engine version; the GUI logs
   `ytmd GUI starting: interpreter=…, yt-dlp=…` at startup. Every update reports before → after
   (`yt-dlp 2026.07.04 -> 2026.08.19`), so "already up to date" means pip found nothing newer on your
   channel.
-- **Wrong Python.** The update goes into the environment the app runs from. `run_gui.bat` prints
-  `[ytmd] launcher: interpreter …` first — it should be the project's `.venv`. A system Python or an old
+- **Wrong Python.** The update goes into the environment the app runs from. The launcher writes
+  `[ytmd] launcher: interpreter …` first (in the log, when started with `start.bat`) — it should be
+  the project's `.venv`. A system Python or an old
   shortcut runs (and updates) a different copy.
-- **Not restarted.** A running app keeps the engine it started with. `run_gui.bat` / `ytmd-gui` restart
+- **Not restarted.** A running app keeps the engine it started with. `start.bat` / `ytmd-gui` restart
   automatically; after updating from `python -m ytmd.gui` or the CLI, start the app again.
 
 ## The update notice keeps coming back
@@ -110,7 +125,8 @@ The engine you have keeps working until YouTube changes something it can't handl
 
 ## Reading the logs
 
-Run with `DEBUG` to see exactly what happened:
+The app started with `start.bat` writes to `%LOCALAPPDATA%\ytmd\logs\ytmd.log` (the run before:
+`ytmd.log.1`). Run with `DEBUG` to see exactly what happened:
 
 ```bash
 # PowerShell

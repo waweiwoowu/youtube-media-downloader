@@ -84,8 +84,10 @@ From a checkout, without touching the venv yourself:
      ffmpeg (on `PATH` or in the folder). Otherwise it downloads gyan.dev's build (about 120 MB), or
      the same build from gyan.dev's GitHub mirror when gyan.dev fails. When both fail, it prints the
      manual steps, and the installation still finishes.
-- **`run_gui.bat`** — activates the venv and launches the GUI through `python -m ytmd.launcher`, so an
-  engine update (*Help → Update download engine*) can reopen the app by itself.
+- **`start.bat`** — opens the app with no console window: it activates the venv and starts
+  `pythonw -m ytmd.launcher`, so an engine update (*Help → Update download engine*) can reopen the
+  app by itself. The output goes to `%LOCALAPPDATA%\ytmd\logs\ytmd.log`. If the environment is
+  missing, it says to run `install.bat` first.
 
 ## Verify the install
 

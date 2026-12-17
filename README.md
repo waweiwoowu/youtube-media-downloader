@@ -55,14 +55,14 @@ ensure it's on PATH, or on Windows run `python scripts/fetch_ffmpeg.py` to drop 
 repo root.
 
 > Windows quick path: `install.bat` checks Python, creates the venv, installs the app and fetches
-> ffmpeg; `run_gui.bat` launches the GUI.
+> ffmpeg; `start.bat` opens the app, with no console window.
 
 ## Usage
 
 ### GUI
 
 ```bash
-ytmd-gui                 # the GUI, under the launcher (what run_gui.bat starts)
+ytmd-gui                 # the GUI, under the launcher (what start.bat starts)
 python -m ytmd.gui       # the GUI alone (engine updates then need a manual restart)
 ```
 

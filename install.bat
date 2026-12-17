@@ -66,7 +66,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Done. Start the app with run_gui.bat.
+echo Done. Start the app with start.bat.
 echo.
 
 pause

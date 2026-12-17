@@ -498,7 +498,7 @@ class YouTubeDownloaderApp:
         engine_state.save_state(state)
 
     def _request_engine_update(self):
-        """Request an engine update. Under the supervisor (``run_gui.bat`` -> launcher),
+        """Request an engine update. Under the supervisor (``start.bat`` -> launcher),
         exit with ``EXIT_UPDATE_REQUESTED`` so it updates with the GUI closed and
         relaunches; run directly (``python -m ytmd.gui``), fall back to an in-process
         update + restart hint. Refused while a download is in flight, and replaced by
@@ -515,6 +515,13 @@ class YouTubeDownloaderApp:
             messagebox.showinfo("Update download engine", python_notice)
             return
         if os.environ.get("YTMD_LAUNCHER") == "1":
+            # Without this, the window would just vanish for up to a minute (no console says
+            # "Updating..." any more), and a second start could race pip.
+            messagebox.showinfo(
+                "Update download engine",
+                "The app will close, update its download engine and reopen by itself, "
+                "usually within a minute.",
+            )
             self.exit_code = EXIT_UPDATE_REQUESTED
             self.root.destroy()  # ends mainloop; main() returns the code -> launcher updates
             return

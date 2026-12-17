@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gains `deno==2.9.9`.
 
 ### Changed
+- **`run_gui.bat` is now `start.bat`, and the app starts without a console window.** It runs the
+  launcher on `pythonw`; the launcher's lines and the app's output go to
+  `%LOCALAPPDATA%\ytmd\logs\ytmd.log`, rewritten at each start (the previous run is kept as
+  `ytmd.log.1`), and a message box points there if the app stops unexpectedly. *Update download
+  engine* now says first that the window will close and reopen by itself. Started from a terminal
+  (`python -m ytmd.launcher`), nothing changes. `start.bat` also starts in its own folder, and says
+  to run `install.bat` first when there's no environment.
 - **`install.bat` checks for Python 3.11+, downloads ffmpeg when none is found, and installs the app
   without the developer tools.** A missing or too-old Python stops it at once, with one line saying
   what to install, before it touches an existing environment. ffmpeg comes from gyan.dev or, when
