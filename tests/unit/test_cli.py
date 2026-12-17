@@ -119,6 +119,9 @@ class _FakeController:
         self.fetched = (url, proxy)
         return "My Title"
 
+    def existing_outputs(self, output_dir, filename, formats):
+        return []
+
     def run_downloads(self, output_dir, filename, formats, quality=None):
         self.ran = (output_dir, filename, formats)
         self.quality = quality
@@ -209,6 +212,16 @@ def test_extract_only_skips_the_compatible_list_when_it_is_the_same(monkeypatch,
     out = capsys.readouterr().out
     assert "H.264" in out  # the only 720p stream is H.264 already
     assert "--h264" not in out
+
+
+def test_download_names_the_files_it_replaces(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(
+        _FakeController, "existing_outputs", lambda self, out, name, formats: [f"{out}/{name}.mp4"]
+    )
+    assert cli.main(["https://youtu.be/x", "--mp4", "-o", "OUT", "--name", "clip"]) == 0
+    assert "Replacing the existing file: OUT/clip.mp4" in capsys.readouterr().out
 
 
 def test_no_tags_turns_tags_and_cover_art_off(monkeypatch):

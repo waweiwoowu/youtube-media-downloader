@@ -100,6 +100,31 @@ def test_the_tags_choice_reaches_the_downloads():
     assert c.downloader.tags == {"mp3": False, "mp4": False}
 
 
+def test_existing_outputs_lists_the_files_a_download_would_replace(tmp_path):
+    c = _controller()
+    (tmp_path / "song.mp3").write_bytes(b"x")
+    (tmp_path / "song.mp4").write_bytes(b"x")
+    (tmp_path / "other.wav").write_bytes(b"x")
+    assert c.existing_outputs(str(tmp_path), "song", ["wav", "mp3", "mp4"]) == [
+        str(tmp_path / "song.mp3"), str(tmp_path / "song.mp4")]
+    assert c.existing_outputs(str(tmp_path), "song", ["wav"]) == []
+    assert c.existing_outputs(str(tmp_path / "missing"), "song", ["mp3"]) == []
+
+
+def test_existing_outputs_counts_the_wav_an_mp3_converts_to(tmp_path):
+    # MP3 + WAV writes the WAV by converting the MP3: that WAV is replaced too.
+    c = _controller()
+    (tmp_path / "song.wav").write_bytes(b"x")
+    assert c.existing_outputs(str(tmp_path), "song", ["mp3", "wav"]) == [str(tmp_path / "song.wav")]
+
+
+def test_existing_outputs_without_a_filename_uses_the_title(tmp_path):
+    c = _controller()
+    c.downloader.safe_title = "Title"
+    (tmp_path / "Title.mp4").write_bytes(b"x")
+    assert c.existing_outputs(str(tmp_path), None, ["mp4"]) == [str(tmp_path / "Title.mp4")]
+
+
 def test_fetch_info_keeps_the_quality_options(monkeypatch):
     import ytmd.downloader as downloader_mod
 

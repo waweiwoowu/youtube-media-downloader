@@ -107,6 +107,18 @@ def test_download_applies_the_quality_selection(bare, monkeypatch):
     assert "format_sort" not in captured
 
 
+def test_download_replaces_a_file_of_the_same_name(bare, monkeypatch):
+    # yt-dlp's default keeps an existing video file and only post-processes it again, so a
+    # repeat MP4 download (say, with the compatible choice now on) changed nothing.
+    for profile in (MP3_PROFILE, WAV_PROFILE, MP4_PROFILE):
+        captured = {}
+        monkeypatch.setattr(
+            bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL()
+        )
+        bare._download(profile, "outdir", "clip")
+        assert captured["overwrites"] is True
+
+
 def test_download_without_quality_keeps_the_defaults(bare, monkeypatch):
     captured = {}
     monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 # Format selectors. Audio takes yt-dlp's best-ranked audio-only stream (YouTube's
@@ -97,6 +98,11 @@ MP4_PROFILE = FormatProfile(
 )
 
 PROFILES = {p.key: p for p in (MP3_PROFILE, WAV_PROFILE, MP4_PROFILE)}
+
+
+def output_path(output_dir, name, fmt):
+    """Where a download of ``fmt`` (``mp3`` | ``wav`` | ``mp4``) named ``name`` is saved."""
+    return os.path.join(output_dir, f"{name}.{PROFILES[fmt].ext}")
 
 
 def get_available_formats(info):
