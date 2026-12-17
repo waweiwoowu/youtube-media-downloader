@@ -163,11 +163,10 @@ YTMD_LOG_LEVEL=DEBUG ytmd "<url>" --mp3
 
 ## Where the file is read from
 
-The packaged `clients.yaml` is loaded via `importlib.resources` and **cached** for the process, so it
-works the same in a checkout and inside the PyInstaller bundle (the build copies it in as package
-data). `resilience.config.load_config(path=...)` can load an alternate file, but the GUI/CLI use the
-packaged one. To change behavior, edit the packaged file in your checkout (or in the bundle's
-`ytmd/resilience/clients.yaml`).
+The packaged `clients.yaml` is loaded via `importlib.resources` and **cached** for the process.
+`resilience.config.load_config(path=...)` can load an alternate file, but the GUI/CLI use the
+packaged one. To change behavior, edit the packaged file in your checkout
+(`src/ytmd/resilience/clients.yaml`).
 
 ## Engine update state
 

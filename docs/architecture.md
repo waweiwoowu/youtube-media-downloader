@@ -78,7 +78,7 @@ src/ytmd/
     ├── app.py           # Tk view (widgets + UI state only)
     └── __main__.py      # `python -m ytmd.gui`
 tests/                   # pytest (unit/), conftest.py
-scripts/                 # fetch_ffmpeg.py, build_exe.py, launch_gui.py
+scripts/                 # fetch_ffmpeg.py, check_guides.py
 docs/                    # human-facing guides (start at docs/index.md)
 pyproject.toml           # packaging + tool config; requirements.lock is the pinned set
 ```
@@ -205,8 +205,8 @@ that merely mentions "403" never walks the ladder. `friendly_message(e)` maps kn
 `configure_ffmpeg` prepends its directory to `PATH`, and the CLI and GUI entry points call it once at
 startup. yt-dlp gets the path explicitly (`ffmpeg_location`). `postprocess/convert.py` does the
 MP3→WAV conversion by running that ffmpeg directly (16-bit PCM, the source's rate and channels). Only
-`ffmpeg` is needed — not `ffprobe`, which `scripts/fetch_ffmpeg.py` and the frozen build don't ship
-(pydub, which this replaced, required it). Don't re-implement ffmpeg discovery elsewhere.
+`ffmpeg` is needed — not `ffprobe`, which `scripts/fetch_ffmpeg.py` doesn't fetch (pydub, which
+this replaced, required it). Don't re-implement ffmpeg discovery elsewhere.
 
 ## Engine updates & the launcher
 
@@ -245,8 +245,6 @@ run_gui.bat / ytmd-gui ─▶ python -m ytmd.launcher
   `%LOCALAPPDATA%\ytmd\engine_state.json`), so a routine update changes no git-tracked file; a missing
   or corrupt file falls back to defaults. See
   [Configuration → Engine update state](configuration.md#engine-update-state).
-- **A frozen build can't update itself** (`engine.can_self_update()` is `False`): the GUI skips the
-  check and explains that engine updates need a source install.
 
 Design record: [`.tasks/analysis/20260828_auto-update-engine/`](../.tasks/analysis/20260828_auto-update-engine/).
 

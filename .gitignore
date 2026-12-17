@@ -33,10 +33,6 @@ ENV/
 env.bak/
 venv.bak/
 
-# PyInstaller
-*.manifest
-*.spec
-
 # Unit test / coverage reports
 htmlcov/
 .tox/
@@ -89,7 +85,7 @@ coverage.xml
 *.sublime-project
 
 # ffmpeg binary — fetched per-OS (scripts/fetch_ffmpeg.py) or taken from PATH;
-# never committed to the repo. Bundled into the PyInstaller artifact at build time.
+# never committed to the repo.
 /ffmpeg.exe
 /ffmpeg
 

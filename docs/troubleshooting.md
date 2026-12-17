@@ -71,8 +71,6 @@ yt-dlp's `Retrying (1/3)...` lines. The GUI shows it as a **Network Error**.
   shortcut runs (and updates) a different copy.
 - **Not restarted.** A running app keeps the engine it started with. `run_gui.bat` / `ytmd-gui` restart
   automatically; after updating from `python -m ytmd.gui` or the CLI, start the app again.
-- **Standalone `.exe`.** It bundles a fixed `yt-dlp` and can't update it — the GUI says so. Run from
-  source (`install.bat`, then `run_gui.bat`) to get engine updates.
 
 ## The update notice keeps coming back
 
@@ -135,7 +133,7 @@ Conversion (MP3/WAV/MP4 post-processing) needs `ffmpeg`. If you see an ffmpeg/co
 - Confirm it's discoverable: `ffmpeg -version` from the same shell.
 - On Windows, run `python scripts/fetch_ffmpeg.py` to place `ffmpeg.exe` at the repo root, or add it to
   `PATH`.
-- The app searches: PyInstaller bundle → `PATH` → repo-root copy. See
+- The app searches `PATH`, then the repo root. See
   [Installation → ffmpeg](installation.md#ffmpeg).
 
 ## "Sign in to confirm you're not a bot"

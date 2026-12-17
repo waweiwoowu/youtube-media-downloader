@@ -27,7 +27,7 @@ Full guides live in [`docs/`](docs/index.md):
 | [Troubleshooting](docs/troubleshooting.md) | the HTTP 403 playbook and common errors |
 | [Library API](docs/library.md) | using `ytmd` from Python |
 | [Architecture](docs/architecture.md) | how the code is organized and how a download flows |
-| [Contributing & Building](docs/contributing.md) | dev setup, tests/lint/types, CI, the standalone `.exe` |
+| [Contributing](docs/contributing.md) | dev setup, tests/lint/types, CI |
 
 ## Requirements
 
@@ -102,20 +102,8 @@ pre-commit install      # run ruff + mypy on every commit
 ```
 
 The codebase is an installable `ytmd` package under `src/`. See
-[Contributing & Building](docs/contributing.md) for the full workflow, [Architecture](docs/architecture.md)
+[Contributing](docs/contributing.md) for the full workflow, [Architecture](docs/architecture.md)
 for the design, and `AGENTS.md` for the authoritative engineering conventions.
-
-## Building a standalone Windows executable
-
-```bash
-python scripts/fetch_ffmpeg.py     # ensure ffmpeg.exe is at the repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
-
-`build.bat` is a thin wrapper around `scripts/build_exe.py`. The single `.exe` bundles ffmpeg and
-needs no Python install on the target machine — but it can't update its download engine, so share the
-source checkout (`install.bat` + `run_gui.bat`) if you want engine updates. Details:
-[Contributing & Building](docs/contributing.md#building-the-standalone-exe).
 
 ## License
 

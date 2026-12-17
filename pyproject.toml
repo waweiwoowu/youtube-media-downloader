@@ -33,7 +33,6 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
 ]
-build = ["pyinstaller>=6.16"]
 
 [project.scripts]
 ytmd = "ytmd.cli:main"            # CLI: bare `ytmd <url>` is extract-only; --mp3/--wav/--mp4 download

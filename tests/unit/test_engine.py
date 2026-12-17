@@ -71,14 +71,6 @@ def test_update_engine_success_reports_before_after(monkeypatch):
     assert "--pre" in calls[1][1]  # nightly channel propagated to pip
 
 
-def test_update_engine_refuses_in_frozen_build(monkeypatch):
-    monkeypatch.setattr(engine.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(engine.subprocess, "run", lambda *a, **k: pytest.fail("spawned a process"))
-    assert engine.can_self_update() is False
-    ok, msg = engine.update_engine()
-    assert not ok and msg == engine.FROZEN_UPDATE_NOTICE
-
-
 def test_update_engine_no_op_is_visible(monkeypatch):
     monkeypatch.setattr(engine.subprocess, "run", lambda cmd, **kw: _Proc(0))
     monkeypatch.setattr(engine, "_installed_version_fresh", lambda **kw: "2026.8.19")

@@ -113,7 +113,7 @@ RULES: tuple[tuple[str, str, str], ...] = (
     ("*.md", NONE, "Markdown"),
     # Files no check reads: nothing.
     ("*.bat", NONE, "Windows shim (not run in CI)"),
-    ("*.ico", NONE, "app icon (only the local .exe build reads it)"),
+    ("*.ico", NONE, "app icon, read by the GUI window"),
     (".claude/*", NONE, "Claude Code settings"),
     (".pre-commit-config.yaml", NONE, "pre-commit config (CI runs the tools directly)"),
     (".github/dependabot.yml", NONE, "Dependabot config"),

@@ -17,7 +17,7 @@ when changing the code) see [`AGENTS.md`](../AGENTS.md); for a quick project ove
 | Tune the 403 recovery, cookies, proxy, logging | [Configuration](configuration.md) |
 | Use `ytmd` as a Python library | [Library API](library.md) |
 | Understand how the code is organized | [Architecture](architecture.md) |
-| Set up a dev environment / build the `.exe` | [Contributing & Building](contributing.md) |
+| Set up a dev environment | [Contributing](contributing.md) |
 | See the current release, where CI runs, and what's next | [Status](status.md) |
 | Cut a release (version bump, changelog, tag) | [Releasing](releasing.md) |
 
@@ -58,6 +58,6 @@ set YTMD_LOG_LEVEL=DEBUG                    # verbose logs (PowerShell: $env:YTM
 - [troubleshooting.md](troubleshooting.md) — the 403 playbook, engine-update problems, common errors, and how to read the logs.
 - [architecture.md](architecture.md) — package layout, the download/extraction flow, the resilience policy, engine updates & the launcher, typed errors.
 - [library.md](library.md) — `YouTubeMediaDownloader` and `DownloadController` for use from Python.
-- [contributing.md](contributing.md) — dev setup, tests/lint/types, pre-commit, CI, the standalone build, and conventions.
+- [contributing.md](contributing.md) — dev setup, tests/lint/types, pre-commit, CI, and conventions.
 - [status.md](status.md) — the current release, the hosts (CI, GitHub, the development machine), the gates, the switches, and what's next; each fact dated and sourced.
-- [releasing.md](releasing.md) — the release runbook: what a release branch prepares, and the owner's merge, tag, GitHub release and `.exe` steps.
+- [releasing.md](releasing.md) — the release runbook: what a release branch prepares, and the owner's merge, tag and GitHub release steps.

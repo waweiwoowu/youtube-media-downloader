@@ -27,22 +27,6 @@ from datetime import date
 _PACKAGE = "yt-dlp[default]"
 _PYPI_JSON_URL = "https://pypi.org/pypi/yt-dlp/json"
 DEFAULT_AGE_THRESHOLD_DAYS = 14
-FROZEN_UPDATE_NOTICE = (
-    "This standalone build can't update its download engine. "
-    "Run the app from source (run_gui.bat) to get engine updates."
-)
-
-
-def can_self_update() -> bool:
-    """Whether this runtime can update its own engine.
-
-    A frozen (PyInstaller) build can't: yt-dlp is baked into the bundle, and
-    ``sys.executable`` is the app itself rather than a Python that can run pip — running
-    ``<app>.exe -m pip …`` would just open another app window.
-    """
-    return not getattr(sys, "frozen", False)
-
-
 def current_version() -> str:
     """Return the installed yt-dlp version string (or 'unknown').
 
@@ -126,15 +110,12 @@ def update_engine(channel="stable", proxy=None, timeout=600):
     """Update yt-dlp to the latest release on ``channel`` in the current environment.
 
     Returns ``(success: bool, message: str)``. Uses pip against the running interpreter,
-    so it works for a venv install (the supported case); a frozen build can't, and gets
-    :data:`FROZEN_UPDATE_NOTICE` instead. ``channel`` is ``'stable'`` or ``'nightly'``
+    so it updates the environment the app runs from. ``channel`` is ``'stable'`` or ``'nightly'``
     (nightly adds ``--pre``); ``proxy`` reuses the app's proxy when set. Both versions are
     probed in a fresh process: "after" because an importing process still holds the old
     module (so a no-op update is visible, not hidden), and "before" so this never imports
     yt-dlp itself — the launcher must not hold its files open while pip replaces them.
     """
-    if not can_self_update():
-        return False, FROZEN_UPDATE_NOTICE
     before = _installed_version_fresh() or "unknown"
     cmd = _build_pip_command(channel, proxy)
     try:

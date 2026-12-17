@@ -8,7 +8,9 @@
 - [ffmpeg](#ffmpeg)
 - [Windows quick path (.bat)](#windows-quick-path-bat)
 - [Verify the install](#verify-the-install)
-- [Standalone .exe (no Python needed)](#standalone-exe-no-python-needed)
+
+The app runs from source only: there is no standalone `.exe`, because only a source install can
+update its download engine.
 
 ## Prerequisites
 
@@ -43,8 +45,8 @@ run under a launcher that can update the download engine and reopen the app).
 
 ## ffmpeg
 
-Pick whichever is convenient — the app discovers ffmpeg in this order: a PyInstaller bundle → `PATH`
-→ a copy at the repo root.
+Pick whichever is convenient — the app discovers ffmpeg in this order: `PATH`, then a copy at the
+repo root.
 
 - **Package manager (recommended on Linux/macOS):**
   ```bash
@@ -70,7 +72,6 @@ From a checkout, without touching the venv yourself:
 - **`install.bat`** — creates `.venv` and runs `pip install -e .[dev]`.
 - **`run_gui.bat`** — activates the venv and launches the GUI through `python -m ytmd.launcher`, so an
   engine update (*Help → Update download engine*) can reopen the app by itself.
-- **`build.bat`** — thin shim over `python scripts/build_exe.py` (see [the build](#standalone-exe-no-python-needed)).
 
 You still need ffmpeg (run `python scripts/fetch_ffmpeg.py` once).
 
@@ -84,18 +85,3 @@ python -c "import yt_dlp, ytmd; print('ytmd', ytmd.__version__, '| yt-dlp', yt_d
 
 A bare `ytmd <url>` (no format flags) prints the title and available formats without downloading — a
 good end-to-end smoke test.
-
-## Standalone .exe (no Python needed)
-
-To build a single Windows executable that bundles ffmpeg and needs no Python on the target machine:
-
-```bash
-python scripts/fetch_ffmpeg.py     # ensure ffmpeg.exe is at the repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
-
-Details and options are in [Contributing & Building](contributing.md#building-the-standalone-exe).
-
-> The `.exe` bundles a fixed `yt-dlp` and **can't update its download engine** — when YouTube changes,
-> you'd have to rebuild it. To get engine updates, share the source checkout instead (`install.bat`,
-> then `run_gui.bat`).

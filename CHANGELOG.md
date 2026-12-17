@@ -66,6 +66,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `python_notice_for`; an older file still loads, and its next startup check runs at once.
 
 ### Removed
+- **The PyInstaller `.exe` build** (`build.bat`, `scripts/build_exe.py`, `scripts/launch_gui.py`, the
+  `build` extra), with the code that ran only inside it: the bundle lookup for ffmpeg,
+  `engine.can_self_update()` and `FROZEN_UPDATE_NOTICE`. No release ever shipped one. Run the app
+  from source, which updates its own engine. The window icon is now found at the root of the
+  checkout, not in the working folder.
 - **`engine.min_version` in `clients.yaml`.** It was informational: loaded, never acted on. The
   dependency floor above replaces it, and an older `clients.yaml` that still has the key loads as
   before.
