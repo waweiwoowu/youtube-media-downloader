@@ -372,6 +372,9 @@ class YouTubeDownloaderApp:
         if not selected_formats:
             messagebox.showwarning("No Format Selected", "Please select at least one format to download.")
             return
+        existing = self.controller.existing_outputs(self.output_dir, filename, selected_formats)
+        if existing and not self._confirm_replace(existing):
+            return
 
         self.set_ui_state(False)
         self._download_active = True
@@ -385,6 +388,21 @@ class YouTubeDownloaderApp:
             on_success=lambda results, mp3: self.root.after(0, self._on_download_success, results, mp3),
             on_error=lambda error: self.root.after(0, self._on_download_error, error),
             quality=self._selected_quality(),
+        )
+
+    def _confirm_replace(self, paths):
+        """Ask before a download replaces files of the same name; the default answer is No."""
+        names = "\n".join(f"  {os.path.basename(path)}" for path in paths)
+        one = len(paths) == 1
+        return messagebox.askyesno(
+            "Replace existing file?" if one else "Replace existing files?",
+            f"{'This file already exists' if one else 'These files already exist'} in "
+            f"{os.path.dirname(paths[0])}:\n\n{names}\n\n"
+            f"Replace {'it' if one else 'them'} with this download? The current "
+            f"{'file' if one else 'files'} can't be recovered.\n\n"
+            "To keep both, choose No and change the filename.",
+            icon="warning",
+            default="no",
         )
 
     def _on_download_success(self, results, mp3_path):

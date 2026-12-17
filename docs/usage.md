@@ -241,6 +241,11 @@ pass `--no-tags`, for files without them.
 - `--name` / the GUI filename box overrides the title. Don't include an extension — it's added per
   format.
 - The output directory is created if missing; the app verifies it's writable before downloading.
+- **A file of the same name is replaced.** Downloading a video again (say, with *Compatible* ticked
+  this time) writes over the earlier MP3, WAV or MP4 of the same name. The GUI asks first, listing
+  the files, and **No** is the default; to keep both, answer No and change the filename. The CLI
+  doesn't ask: it prints `Replacing the existing file: <path>` for each one. A replaced file can't be
+  recovered, even if the new download then fails.
 
 ## Proxies
 

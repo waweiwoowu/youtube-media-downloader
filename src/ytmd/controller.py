@@ -10,10 +10,12 @@ duplicated across the GUI and CLI.
 
 from __future__ import annotations
 
+import os
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from ytmd.core.formats import output_path
 from ytmd.core.quality import QualitySelection
 from ytmd.resilience import engine, engine_state
 
@@ -55,6 +57,14 @@ class DownloadController:
         self.downloader.probe()
         self.quality_options = self.downloader.quality_options
         return self.downloader.safe_title
+
+    def existing_outputs(self, output_dir, filename, formats):
+        """The files a download of ``formats`` would replace: those already in ``output_dir``
+        under the same name (``filename``, else the video's title), in MP3, WAV, MP4 order.
+        A download replaces them, so a front-end asks or says so first. No network."""
+        name = filename or self.downloader.safe_title
+        paths = [output_path(output_dir, name, fmt) for fmt in ("mp3", "wav", "mp4") if fmt in formats]
+        return [path for path in paths if os.path.exists(path)]
 
     def run_downloads(self, output_dir, filename, formats, quality=None):
         """Download the selected formats. Returns ``(messages, mp3_path)``.

@@ -11,6 +11,7 @@ from ytmd.core.formats import (
     MP4_PROFILE,
     WAV_PROFILE,
     get_available_formats,
+    output_path,
 )
 from ytmd.core.quality import QualitySelection, build_quality_options, quality_overlay
 from ytmd.core.sanitize import sanitize_title
@@ -287,7 +288,7 @@ class YouTubeMediaDownloader:
         the user's choice and holds across every attempt. Raises ForbiddenError on 403."""
         params = params or self._base_params()
         filename = filename or self.safe_title
-        output_path = os.path.join(output_dir, f"{filename}.%(ext)s")
+        template = os.path.join(output_dir, f"{filename}.%(ext)s")
         format_str = params.format_spec or self._primary_selector(profile)
         self.logger.debug(
             "%s download (step=%s) using format spec: %s", profile.key, params.name, format_str
@@ -299,7 +300,11 @@ class YouTubeMediaDownloader:
         if self.progress_hook:
             opts["progress_hooks"] = [self.progress_hook]
         opts["format"] = format_str
-        opts["outtmpl"] = output_path
+        opts["outtmpl"] = template
+        # A file of the same name is replaced, as the MP3 and WAV conversions always did. By
+        # default yt-dlp keeps an existing video file and only post-processes it again, so a
+        # repeat MP4 download changed nothing. Front-ends ask first (controller.existing_outputs).
+        opts["overwrites"] = True
         # Fresh copies per call (yt-dlp may mutate postprocessor dicts).
         opts["postprocessors"] = copy.deepcopy(profile.postprocessors)
         if profile.merge_output_format:
@@ -317,7 +322,7 @@ class YouTubeMediaDownloader:
             if is_forbidden(e):
                 raise ForbiddenError(str(e)) from e
             raise
-        return os.path.join(output_dir, f"{filename}.{profile.ext}")
+        return output_path(output_dir, filename, profile.key)
 
     def _download_format(self, profile, output_dir, filename, quality=None):
         """Public-facing download: availability check, rate limit, output dir check,

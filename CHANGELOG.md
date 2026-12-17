@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pycryptodomex 3.24.2, charset-normalizer 3.5.3, idna 3.22, PyYAML 6.0.5 and brotli 1.2.1.
 
 ### Fixed
+- **Downloading an MP4 again now replaces the earlier file, after asking.** yt-dlp kept an existing
+  MP4 of the same name and only re-tagged it, so ticking *Compatible* and downloading again still
+  left the AV1 file. A download now replaces a file of the same name, as MP3 and WAV already did.
+  The GUI first lists the files it would replace and asks, with No as the default; the CLI prints
+  `Replacing the existing file: <path>` for each. Library: the download methods replace such a file,
+  and `DownloadController.existing_outputs()` lists the files a download would replace.
 - **The window keeps its width whatever formats are ticked.** The summary under the quality pickers
   grew with what was ticked (the MP4's codec, a longer total) and widened the window. It is now two
   lines, always reserved, that wrap at the width of the URL box: the video's length and source

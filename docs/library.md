@@ -59,7 +59,8 @@ Construction does **no network I/O**. Extraction is lazy via `probe()`.
 | `download_video_mp4(output_dir="./downloads", filename=None, max_height=None, tags=True, h264=False)` | Download MP4 (merged), at most `max_height`p (default: best); `tags` adds the tags and cover art; `h264` prefers H.264 video, which plays on older devices. Returns the output path. |
 | `convert_mp3_to_wav(mp3_path)` | Convert an existing MP3 to a sibling WAV. Returns the new path. |
 
-`filename` is without extension; it defaults to `safe_title`. Each download applies the
+`filename` is without extension; it defaults to `safe_title`. A download replaces a file of the
+same name in `output_dir`. Each download applies the
 [403 resilience policy](architecture.md#the-403-resilience-policy) and the 30-second rate limit.
 
 ```python
@@ -89,6 +90,9 @@ for line in results:                                   # ["MP3 saved at: …", "
 - `run_downloads(output_dir, filename, formats, quality=None) -> (messages, mp3_path)` — `formats` is
   any subset of `["mp3", "wav", "mp4"]`; `quality` is an optional `QualitySelection`. Returns
   human-readable result lines and the MP3 path (or `None`).
+- `existing_outputs(output_dir, filename, formats) -> list[str]` — the files that `run_downloads`
+  with the same arguments would replace (same name, already in `output_dir`), in MP3, WAV, MP4
+  order. No network; the GUI asks before replacing them, and the CLI names them.
 
 ### Threaded helpers (for GUIs)
 

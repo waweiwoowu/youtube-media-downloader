@@ -159,6 +159,8 @@ def main(argv=None):
     )
     if options is not None:
         print(f"Estimated size: ~{human_size(options.total(formats, quality))}")
+    for path in controller.existing_outputs(args.output_dir, args.name, formats):
+        print(f"Replacing the existing file: {path}")
     results, _ = controller.run_downloads(args.output_dir, args.name, formats, quality)
     for line in results:
         print(line)
