@@ -1,8 +1,14 @@
 # Status
 
-Last checked **2026-11-27**, after `v0.3.0-alpha.2` was published. Each fact names where it was read; re-read it before relying on it.
+Last checked **2026-12-18**, before `v0.3.0`. Each fact names where it was read; re-read it before relying on it.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
+
+**The project is complete.** `v0.3.0` is its final release: no new features follow it. The app keeps
+working by updating its download engine (yt-dlp), which needs no new release. The plan for the end,
+release, publishing and archive, is
+[`20261210_v0.3.0-final-release`](../.tasks/analysis/20261210_v0.3.0-final-release/00_overview.md)
+(Phase F).
 
 ## Release
 
@@ -10,18 +16,17 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   GitHub release is still marked Latest. Read from `git for-each-ref refs/tags` and
   `gh api repos/{owner}/{repo}/releases/latest`.
 - **Latest pre-release:** `v0.3.0-alpha.2`, an annotated tag on `d910792` (the merge of PR #22,
-  2026-11-27). Its GitHub release, published 2026-11-27, is marked pre-release and has no assets.
-  The version files at the tag say `0.3.0a2` (Python's form; [Releasing](releasing.md)), and its
-  notes are `## [0.3.0-alpha.2]` in [`CHANGELOG.md`](../CHANGELOG.md), which covers PRs #6–#21.
-  The tag's CI run passed pytest on 3.10–3.14 (210 passed, 1 skipped for want of ffmpeg). Read
-  from `gh api repos/{owner}/{repo}/releases`, `git show v0.3.0-alpha.2:pyproject.toml` and
-  `gh run view` of the tag's run.
-- **Older pre-release tag:** `v0.3.0-alpha.1`, a lightweight tag on `22b6fce` (the merge of PR #6,
-  2026-09-16), kept as it is. It has no GitHub release, and its version files say `0.2.1`; its
-  changes are listed under `[0.3.0-alpha.2]`. Read from `git show v0.3.0-alpha.1:pyproject.toml`.
-- **Open cycle:** `## [Unreleased]` is empty. `main` is at `d910792`, the `v0.3.0-alpha.2` tag, and
-  its version files say `0.3.0a2`. Read from
-  `git log --merges --first-parent v0.3.0-alpha.2..origin/main` (no merges yet).
+  2026-11-27). Its GitHub release is marked pre-release and has no assets. Its notes are
+  `## [0.3.0-alpha.2]` in [`CHANGELOG.md`](../CHANGELOG.md). Read from
+  `gh api repos/{owner}/{repo}/releases`.
+- **Older tags:** `v0.1.0`, `v0.2.0` and the lightweight `v0.3.0-alpha.1` (no GitHub release; its
+  changes are listed under `[0.3.0-alpha.2]`). No release has ever carried an asset.
+- **The final release, `v0.3.0`:** not yet cut. `## [Unreleased]` holds what PRs #25–#30 merged
+  (2026-12-16 and 2026-12-17): the Python 3.11 floor, tags and cover art, the compatible MP4, typed
+  errors, the Windows install and start, and two smaller fixes. The version files still say
+  `0.3.0a2`. Its release branch follows [Releasing](releasing.md) steps 1–5, after a few days of
+  normal use. Read from
+  `git log --merges --first-parent v0.3.0-alpha.2..origin/main` and `pyproject.toml`.
 
 ## Hosts
 
@@ -29,23 +34,31 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   pushes to `main`; 3.11–3.15 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
   no run. Read from [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`PYTHONS_CHECK`,
   `PYTHONS_FULL`, the `paths` filters).
-- **GitHub:** a private repository on the Free plan. Branch protection and rulesets answer HTTP 403
-  ("Upgrade to GitHub Pro or make this repository public"), so no check can be required. Only merge
-  commits are allowed (squash and rebase merges are off), and head branches are deleted on merge.
-  Read from `gh api repos/{owner}/{repo}`, its `branches/main/protection` and `rulesets`, and
-  `gh api user` (`plan.name`).
-- **No standalone `.exe`:** `[Unreleased]` removes the PyInstaller build, which no GitHub release
-  ever carried (every release's `assets` list is empty). The app runs from source only. Read from
-  `gh api repos/{owner}/{repo}/releases`.
-- **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.332 (the CLI); Node 24.22.2;
-  gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook is installed (pre-commit 4.7.0, in the
-  venv; 2026-11-27): `.git/hooks/pre-commit` runs ruff, mypy and, on Markdown changes, the guide
-  check. Read from each tool's `--version`, `git config core.autocrlf` and `ls .git/hooks`.
+- **GitHub, today:** a private repository on the Free plan. Branch protection and rulesets answer
+  HTTP 403 ("Upgrade to GitHub Pro or make this repository public"), so no check can be required.
+  Only merge commits are allowed (squash and rebase merges are off), and head branches are deleted
+  on merge. Read from `gh api repos/{owner}/{repo}`, its `branches/main/protection` and
+  `rulesets`.
+- **GitHub, after `v0.3.0`:** a new **public** repository under the same name, made from a copy of
+  the history without the old `ffmpeg.exe` and with every author mapped to one no-reply address.
+  This repository is renamed, stays private, and is archived. Issues, wiki, projects and
+  discussions are off. **No check will be required**, so the `paths` filters in `ci.yml` stay safe.
+  The public repository is archived two weeks after the release, if nothing critical comes up.
+  The steps: [`03_going_public.md`](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md).
+  This section is rewritten once it's done.
+- **No standalone `.exe`:** `[Unreleased]` removes the PyInstaller build. The app runs from source
+  only.
+- **Development machine:** Windows 11; a Python 3.12.10 venv, rebuilt by `install.bat` on
+  2026-12-17 and given the dev tools again; Claude Code 2.1.332 (the CLI); Node 24.22.2; gh 2.103.3;
+  git 2.51.2 with `core.autocrlf=true`. The pre-commit hook is installed (pre-commit 4.7.0, in the
+  venv): `.git/hooks/pre-commit` runs ruff, mypy and, on Markdown changes, the guide check. Read
+  from each tool's `--version`, `git config core.autocrlf` and `ls .git/hooks`.
 
 ## Gates
 
 - **ruff, mypy and pytest (offline)** must pass ([`AGENTS.md` §10](../AGENTS.md#10--tooling--ci)).
   CI runs the ones its planner picks from the changed files.
+- **The network test**, `pytest -m network`, runs locally only: one real MP3 download.
 - **The guard tests**, `node --test ".claude/hooks/*.test.mjs"`, run locally only: `.claude/`
   changes start no CI run.
 - **The guide check**, `python scripts/check_guides.py`, runs locally only, after a Markdown change.
@@ -59,19 +72,31 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **Engine update channel:** per user, outside the repo: `%LOCALAPPDATA%\ytmd\engine_state.json`
   on Windows, the XDG state directory elsewhere. It is not a `clients.yaml` setting. Read from
   `src/ytmd/resilience/engine_state.py`.
+- **The log under `start.bat`:** `%LOCALAPPDATA%\ytmd\logs\ytmd.log`, the previous run's in
+  `ytmd.log.1`. Read from `src/ytmd/launcher.py`.
 - **`clients.yaml`:** `user_agents.enabled: false`. It has no `engine` block: the yt-dlp floor is
   the dependency in `pyproject.toml`. Read from `src/ytmd/resilience/clients.yaml` and
   `src/ytmd/resilience/config.py`.
-- **Claude Code:** `CLAUDE.md` imports `AGENTS.md`, so both load in every session. The development
-  machine's user settings also set `instructionFiles: claude-md-and-agents-md`, which the import
-  makes irrelevant for this repo.
+- **Claude Code:** `CLAUDE.md` imports `AGENTS.md`, so both load in every session.
+
+## Never built
+
+Each was reasonable, and none belongs in a final release
+([`02_changes.md` §6](../.tasks/analysis/20261210_v0.3.0-final-release/02_changes.md#6-out-of-scope)):
+
+- playlists, batch downloads and job lists;
+- an HTTP service, Docker, Telegram or an MCP server;
+- other sites than YouTube;
+- the PO-token provider (Phase 4 of
+  [`20260828_auto-update-engine`](../.tasks/analysis/20260828_auto-update-engine/00_overview.md)):
+  PO-token 403s never recurred;
+- a single-instance guard and a shared logging helper;
+- the four dry reads of
+  [`20261124_agent-guides-and-git-grant`](../.tasks/analysis/20261124_agent-guides-and-git-grant/00_overview.md);
+- a Chinese window or Chinese `docs/` (only [`README_zh.md`](../README_zh.md) is in Chinese);
+- a desktop shortcut made by `install.bat`, an installer (`.msi`), code signing.
 
 ## Next
 
-- **The agent-guides plan:**
-  [`08_implementation_plan.md`](../.tasks/analysis/20261124_agent-guides-and-git-grant/08_implementation_plan.md)
-  is built and measured, and the guard's live tries passed (2026-11-27). What is left is optional:
-  the four dry reads, by a session that has read only the guides ([the Phase D record](../.tasks/analysis/20261124_agent-guides-and-git-grant/records/D_verification.md#step-7-what-wasnt-verified-and-what-was-seen-in-the-first-session)).
-- **The 0.3.0 cycle:** the planned features go under `[Unreleased]`. Then comes another
-  pre-release (`alpha` while features are still coming, `beta` once they aren't) or `v0.3.0`
-  itself, which lists only what came after `0.3.0-alpha.2`. The steps: [Releasing](releasing.md).
+[Phase F](../.tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md#phase-f--release-publish-archive-pr-6-and-the-owner):
+a few days of normal use, then the `v0.3.0` release, publishing, and the archive two weeks later.

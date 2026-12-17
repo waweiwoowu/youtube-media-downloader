@@ -1,5 +1,8 @@
 # Contributing
 
+**The project is complete; issues and pull requests are closed. Forks are welcome under the MIT
+license.** This page stays for them, and for anyone reading the code.
+
 How to set up a dev environment, run the gates, and the conventions to follow. The authoritative
 engineering rules are in [`AGENTS.md`](../AGENTS.md); this is the practical how-to.
 
