@@ -61,7 +61,8 @@ class DownloadController:
 
         Mirrors the original orchestration: when both MP3 and WAV are requested the
         MP3 is downloaded once and converted to WAV (rather than downloaded twice).
-        ``quality`` (a QualitySelection) caps the MP4 resolution and sets the MP3 bitrate.
+        ``quality`` (a QualitySelection) caps the MP4 resolution, sets the MP3 bitrate, and
+        turns tags and cover art on or off for the MP3 and MP4 (the WAV never carries them).
         """
         if self.downloader is None:
             raise RuntimeError("fetch_info() must be called before downloading")
@@ -75,14 +76,14 @@ class DownloadController:
 
         if want_mp3 and want_wav:
             mp3_path = self.downloader.download_audio_mp3(
-                output_dir, filename, bitrate=quality.audio_kbps
+                output_dir, filename, bitrate=quality.audio_kbps, tags=quality.tags
             )
             wav_path = self.downloader.convert_mp3_to_wav(mp3_path)
             results.append(f"MP3 saved at: {mp3_path}")
             results.append(f"WAV saved at: {wav_path}")
         elif want_mp3:
             mp3_path = self.downloader.download_audio_mp3(
-                output_dir, filename, bitrate=quality.audio_kbps
+                output_dir, filename, bitrate=quality.audio_kbps, tags=quality.tags
             )
             results.append(f"MP3 saved at: {mp3_path}")
         elif want_wav:
@@ -91,7 +92,7 @@ class DownloadController:
 
         if want_mp4:
             mp4_path = self.downloader.download_video_mp4(
-                output_dir, filename, max_height=quality.max_height
+                output_dir, filename, max_height=quality.max_height, tags=quality.tags
             )
             results.append(f"MP4 saved at: {mp4_path}")
 

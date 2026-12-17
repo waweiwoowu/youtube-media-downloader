@@ -4,6 +4,7 @@
     ytmd <url> --mp3 --wav --mp4     download the selected formats
     ytmd <url> --mp3 -o DIR --name N  to a directory / filename
     ytmd <url> --mp4 --video-quality 720 --mp3 --audio-quality 320   choose the quality
+    ytmd <url> --mp3 --no-tags       without tags and cover art
     ytmd --update-engine             update yt-dlp (the #1 fix for YouTube 403s)
 
 Downloads go through the same DownloadController the GUI uses.
@@ -51,6 +52,11 @@ def _build_parser():
         choices=MP3_BITRATES,
         default=None,
         help=f"MP3 bitrate in kbps: {', '.join(map(str, MP3_BITRATES))} (default: 192)",
+    )
+    parser.add_argument(
+        "--no-tags",
+        action="store_true",
+        help="don't add tags and the thumbnail as cover art to MP3 and MP4 (added by default)",
     )
     parser.add_argument("--proxy", default=None, help="proxy URL, e.g. socks5://127.0.0.1:1080")
     parser.add_argument(
@@ -140,7 +146,9 @@ def main(argv=None):
         print("(no format selected — pass --mp3/--wav/--mp4 to download)")
         return 0
 
-    quality = QualitySelection(max_height=args.video_quality, audio_kbps=args.audio_quality)
+    quality = QualitySelection(
+        max_height=args.video_quality, audio_kbps=args.audio_quality, tags=not args.no_tags
+    )
     if options is not None:
         print(f"Estimated size: ~{human_size(options.total(formats, quality))}")
     results, _ = controller.run_downloads(args.output_dir, args.name, formats, quality)

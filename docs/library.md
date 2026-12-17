@@ -54,9 +54,9 @@ Construction does **no network I/O**. Extraction is lazy via `probe()`.
 | `safe_title` *(property)* | Sanitized title, safe as a filename (triggers `probe()`). |
 | `available_formats` *(property)* | `{"mp4": bool, "mp3": bool, "wav": bool}` (triggers `probe()`). |
 | `quality_options` *(property)* | A `QualityOptions`: selectable resolutions/bitrates with estimated sizes (triggers `probe()`; see [Quality options](#quality-options)). |
-| `download_audio_mp3(output_dir="./downloads", filename=None, bitrate=None)` | Download MP3 at `bitrate` kbps (default 192). Returns the output path. |
+| `download_audio_mp3(output_dir="./downloads", filename=None, bitrate=None, tags=True)` | Download MP3 at `bitrate` kbps (default 192); `tags` adds the video's tags and its thumbnail as cover art. Returns the output path. |
 | `download_audio_wav(output_dir="./downloads", filename=None)` | Download WAV. Returns the output path. |
-| `download_video_mp4(output_dir="./downloads", filename=None, max_height=None)` | Download MP4 (merged), at most `max_height`p (default: best). Returns the output path. |
+| `download_video_mp4(output_dir="./downloads", filename=None, max_height=None, tags=True)` | Download MP4 (merged), at most `max_height`p (default: best); `tags` adds the tags and cover art. Returns the output path. |
 | `convert_mp3_to_wav(mp3_path)` | Convert an existing MP3 to a sibling WAV. Returns the new path. |
 
 `filename` is without extension; it defaults to `safe_title`. Each download applies the
@@ -123,10 +123,12 @@ print(human_size(options.total(["mp4", "mp3"], pick)))      # estimated bytes fo
 c.run_downloads("./out", "song", ["mp4", "mp3"], pick)
 ```
 
-- `QualitySelection(max_height=None, audio_kbps=None)` — `None` keeps the defaults (best video,
-  192 kbps MP3). `max_height` is applied as yt-dlp's `format_sort=["res:N"]`, not a filter: it picks
-  the largest resolution at or under the cap (the smallest if none fits), and the selectors in
-  `clients.yaml` — including the 403 ladder's fallbacks — stay in charge.
+- `QualitySelection(max_height=None, audio_kbps=None, tags=True)` — `None` keeps the defaults (best
+  video, 192 kbps MP3). `max_height` is applied as yt-dlp's `format_sort=["res:N"]`, not a filter: it
+  picks the largest resolution at or under the cap (the smallest if none fits), and the selectors in
+  `clients.yaml` — including the 403 ladder's fallbacks — stay in charge. `tags` adds the video's
+  tags and its thumbnail as cover art to the MP3 and MP4, never to the WAV
+  ([Tags and cover art](usage.md#tags-and-cover-art)); `QualitySelection(tags=False)` leaves them out.
 - `QualityOptions.video_for(max_height)` returns the option a cap resolves to;
   `size_of(fmt, selection)` / `total(formats, selection)` give estimated bytes (`None` when the
   length or a stream size is unknown, e.g. a live stream).
