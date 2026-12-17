@@ -300,6 +300,19 @@ D5 `66d5d69`):
       dialog, and of an update from the GUI under `pythonw`;
     - anything on Windows on ARM: the `ARM64` marker and `engine_package("ARM64")` rest on Python's documentation
       and the tests (`06` §10).
+- **After the PR** (recorded on 2026-12-18 by Phase E's session): PR #30's CI run passed, and it merged on
+  2026-12-17 as `aa78be9`, whose push run passed too. **The owner's check passed** on this PC on 2026-12-17:
+  - Steps 1–3: `install.bat` built the environment on Python 3.12.10 with Deno 2.9.9. gyan.dev answered 503, so
+    ffmpeg came from the GitHub mirror. The second run, with Y, rebuilt it and skipped ffmpeg.
+  - Steps 4–5: `start.bat` opened the window with no console; an MP3 and an MP4 downloaded.
+  - Steps 6–7: the update's message came first, then the window closed and reopened ("already up to date",
+    yt-dlp 2026.12.12). The logs held both runs (`ytmd.log.1` the downloads, rotated by the second start;
+    `ytmd.log` the update and relaunch), with *"Solving JS challenges using deno"* and no runtime warning.
+  - Step 8: `.venv.old` deleted.
+  - **Seen, not changed:** the log holds every yt-dlp `[download]` progress line; *Download Complete* appears
+    while the status line still says *"Processing..."*. The rebuilt `.venv` has the app only, as designed, so the
+    dev tools and pre-commit were installed again (`pip install -e ".[dev]" pre-commit`).
+  - The crash dialog was not seen on the real window; it was checked only with a stand-in child (D5 above).
 
 ## Phase E — ready for the public (PR 5, docs only)
 
@@ -325,6 +338,37 @@ D5 `66d5d69`):
      (Code → Download ZIP on the branch's page) and follow `README_zh.md` exactly. It is the only test of `01`
      F20, Windows' handling of downloaded `.bat` files.
 - **Done when:** CI and the guide check pass, both READMEs read well on GitHub's preview, and every link resolves.
+
+**As built** (2026-12-18, `docs/public-release`: E1 `08d238a`, E2 `243c36a`, E3 `eeb3a9e`, E4 `ba43a30`, E5 the
+commit that adds this note):
+- **E1** as designed in `03` §4, with these choices:
+  - **`.gitignore`:** its `images/` rule, from `v0.1.0`, matched a folder of that name anywhere, so it hid the
+    screenshot. It now reads `/images/` (the root only; no such folder exists). Not in the plan's file list.
+  - The language line moved to E2, so that E1 links nothing that doesn't exist yet.
+  - The old *Installation*, *Usage* and *403* sections became one short *"Other systems, and the command line"*
+    block under the quick start, linking the guides. The 403 steps are in the features and in Troubleshooting.
+  - The credits name yt-dlp-ejs's license as installed: Unlicense, with MIT and ISC parts.
+  - The screenshot is the owner's, 978 × 944, taken from the window on `main` after Phase D.
+- **E2:** `07`'s draft, copied, then checked against the merged code. Changed: the H.264 checkbox is *Compatible
+  (H.264, up to 1080p)*, and the channels are *Stable (default)* and *Nightly (latest fixes)*. Checked and kept:
+  *Add tags and cover art*, the other labels, `install.bat`'s last line and *Recreate it [Y,N]?*, the default
+  `downloads` folder (`start.bat` runs in the app's folder), the log path, the crash and update messages, and the
+  ffmpeg size (the mirror's 9.1 essentials ZIP is 119,467,219 bytes).
+- **E3:** `docs/status.md` describes today and the plan for after the release; Phase F rewrites *Release* and
+  *Hosts* once it's done. Its *Never built* list is `02` §6.
+- **E4:** comments only, as planned. The same text in `docs/contributing.md`'s CI section and
+  `.claude/rules/ci.md` changed with it, beyond the plan's file list, so the three agree. `ci_plan.py`'s
+  "a billed minute" stays: true until publishing, and editing it adds nothing.
+- **E5:** as planned, plus Phase D's record of the owner's check (above).
+- **Verification:** the gate before E4 (dev venv, Python 3.12.10): 327 passed, 1 deselected; ruff and mypy clean.
+  The guide check passed at every commit, with 0 failures and the same 95 notes in `.tasks/` history. `ci.yml`
+  still parses, and its diff changes comment lines only.
+  - **Not run:** CI (the PR's run; everything runs, because `README.md` and `ci.yml` changed); both READMEs on
+    GitHub's preview; the beginner's test on another account or PC.
+  - **Not verified here:** what python.org's install manager asks on its first run, and the traditional
+    installer's *Add python.exe to PATH* label (`06` §10). With the manager and no Python yet, `install.bat`'s
+    first `python` call installs one (`automatic_install`) while its output is hidden, so that window may stay
+    silent for a while; the beginner's test shows whether `README_zh.md` needs a line about it.
 
 ## Phase F — release, publish, archive (PR 6 and the owner)
 
