@@ -125,13 +125,23 @@ def test_public_downloads_pass_the_quality_through(bare, monkeypatch):
     bare.download_video_mp4("out", "clip")  # the original two-argument call still works
     bare.download_audio_mp3("out", "song", tags=False)
     bare.download_video_mp4("out", "clip", tags=False)
+    bare.download_video_mp4("out", "clip", max_height=720, h264=True)
     assert seen == [
         QualitySelection(max_height=480),
         QualitySelection(audio_kbps=128),
         QualitySelection(),
         QualitySelection(tags=False),
         QualitySelection(tags=False),
+        QualitySelection(max_height=720, h264=True),
     ]
+
+
+def test_download_prefers_h264_when_asked(bare, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(bare, "_create_ydl", lambda opts=None: captured.update(opts) or _FakeYDL())
+    bare._download(MP4_PROFILE, "outdir", "clip", quality=QualitySelection(max_height=720, h264=True))
+    assert captured["format_sort"] == ["vcodec:h264", "res:720"]
+    assert captured["format"] == bare._config.video_primary  # selector stays config-driven
 
 
 def _keys(opts):

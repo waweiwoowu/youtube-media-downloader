@@ -26,4 +26,5 @@ def test_optional_download_arguments_keep_their_defaults():
     mp3 = inspect.signature(YouTubeMediaDownloader.download_audio_mp3).parameters
     mp4 = inspect.signature(YouTubeMediaDownloader.download_video_mp4).parameters
     assert (mp3["bitrate"].default, mp3["tags"].default) == (None, True)
-    assert (mp4["max_height"].default, mp4["tags"].default) == (None, True)
+    assert (mp4["max_height"].default, mp4["tags"].default, mp4["h264"].default) == (
+        None, True, False)

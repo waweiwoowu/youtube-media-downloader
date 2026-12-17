@@ -26,10 +26,11 @@ class _FakeDownloader:
         self.calls.append("wav")
         return f"{output_dir}/{filename}.wav"
 
-    def download_video_mp4(self, output_dir, filename, max_height=None, tags=True):
+    def download_video_mp4(self, output_dir, filename, max_height=None, tags=True, h264=False):
         self.calls.append("mp4")
         self.quality["mp4"] = max_height
         self.tags["mp4"] = tags
+        self.h264 = h264
         return f"{output_dir}/{filename}.mp4"
 
     def convert_mp3_to_wav(self, mp3_path):
@@ -82,6 +83,14 @@ def test_no_quality_selection_keeps_the_defaults():
     c.run_downloads("out", "x", ["mp3", "mp4"])
     assert c.downloader.quality == {"mp3": None, "mp4": None}
     assert c.downloader.tags == {"mp3": True, "mp4": True}
+
+
+def test_the_compatible_choice_reaches_the_mp4():
+    c = _controller()
+    c.run_downloads("out", "x", ["mp4"], QualitySelection(max_height=720, h264=True))
+    assert (c.downloader.quality["mp4"], c.downloader.h264) == (720, True)
+    c.run_downloads("out", "x", ["mp4"])
+    assert c.downloader.h264 is False
 
 
 def test_the_tags_choice_reaches_the_downloads():

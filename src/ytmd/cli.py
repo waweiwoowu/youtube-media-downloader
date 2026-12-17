@@ -5,6 +5,7 @@
     ytmd <url> --mp3 -o DIR --name N  to a directory / filename
     ytmd <url> --mp4 --video-quality 720 --mp3 --audio-quality 320   choose the quality
     ytmd <url> --mp3 --no-tags       without tags and cover art
+    ytmd <url> --mp4 --h264          a compatible MP4: H.264 video, which plays nearly anywhere
     ytmd --update-engine             update yt-dlp (the #1 fix for YouTube 403s)
 
 Downloads go through the same DownloadController the GUI uses.
@@ -52,6 +53,12 @@ def _build_parser():
         choices=MP3_BITRATES,
         default=None,
         help=f"MP3 bitrate in kbps: {', '.join(map(str, MP3_BITRATES))} (default: 192)",
+    )
+    parser.add_argument(
+        "--h264",
+        action="store_true",
+        help="compatible MP4: prefer H.264 video (up to about 1080p), which plays on older "
+        "phones, TVs and editors (default: the best stream, often AV1)",
     )
     parser.add_argument(
         "--no-tags",
@@ -147,7 +154,8 @@ def main(argv=None):
         return 0
 
     quality = QualitySelection(
-        max_height=args.video_quality, audio_kbps=args.audio_quality, tags=not args.no_tags
+        max_height=args.video_quality, audio_kbps=args.audio_quality, tags=not args.no_tags,
+        h264=args.h264,
     )
     if options is not None:
         print(f"Estimated size: ~{human_size(options.total(formats, quality))}")
@@ -163,13 +171,21 @@ def _print_quality_options(options):
         print(f"Duration: {format_duration(options.duration)}")
     if options.video:
         print("Video quality (MP4; --video-quality HEIGHT):")
-        for v in options.video:
-            print(f"  {v.label:<12} ~{human_size(v.size)}")
+        _print_videos(options.video)
+        if options.videos(h264=True) != options.video:
+            print("Compatible (H.264; --h264):")
+            _print_videos(options.videos(h264=True))
     if options.audio:
         print(f"Audio quality (MP3; --audio-quality KBPS), from {options.source_audio}:")
         for a in options.audio:
             print(f"  {a.label:<12} ~{human_size(a.size)}")
         print(f"WAV (lossless):  ~{human_size(options.wav_size)}")
+
+
+def _print_videos(videos):
+    for v in videos:
+        size = f"~{human_size(v.size)}"
+        print(f"  {v.label:<12} {size:<11} {v.codec or ''}".rstrip())
 
 
 if __name__ == "__main__":

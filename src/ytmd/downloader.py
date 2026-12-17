@@ -52,8 +52,8 @@ class YouTubeMediaDownloader:
     ``YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)``,
     ``.safe_title``, ``.available_formats``, ``.download_audio_mp3/wav(out, name)``,
     ``.download_video_mp4(out, name)``, ``.convert_mp3_to_wav(path)``. Additive since:
-    ``.quality_options`` and the optional ``bitrate=`` / ``max_height=`` / ``tags=`` download
-    arguments.
+    ``.quality_options`` and the optional ``bitrate=`` / ``max_height=`` / ``tags=`` / ``h264=``
+    download arguments.
 
     Extraction is lazy (``probe()`` runs on first use). 403 recovery is driven by
     ``resilience/clients.yaml`` via a pure, ordered policy — no instance-state
@@ -371,13 +371,14 @@ class YouTubeMediaDownloader:
         return self._download_format(WAV_PROFILE, output_dir, filename)
 
     def download_video_mp4(
-        self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, max_height=None, tags=True
+        self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, max_height=None, tags=True,
+        h264=False,
     ):
         """Download video in MP4 format, at most ``max_height``p (e.g. 720; default: best).
-        ``tags`` adds the video's tags and its thumbnail as cover art."""
-        return self._download_format(
-            MP4_PROFILE, output_dir, filename, QualitySelection(max_height=max_height, tags=tags)
-        )
+        ``tags`` adds the video's tags and its thumbnail as cover art. ``h264`` prefers H.264
+        video, which plays nearly anywhere (YouTube offers it up to about 1080p)."""
+        selection = QualitySelection(max_height=max_height, tags=tags, h264=h264)
+        return self._download_format(MP4_PROFILE, output_dir, filename, selection)
 
     def convert_mp3_to_wav(self, mp3_path):
         """Convert MP3 to WAV format."""

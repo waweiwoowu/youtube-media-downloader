@@ -50,12 +50,13 @@ The package layout: `docs/architecture.md#package-layout`.
   `YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)`, `.safe_title`,
   `.available_formats`, `.download_audio_mp3/wav(out, name)`, `.download_video_mp4(out, name)`,
   `.convert_mp3_to_wav(path)`. Also public: `.quality_options`, and the optional
-  `download_audio_mp3(..., bitrate=, tags=)` / `download_video_mp4(..., max_height=, tags=)`
+  `download_audio_mp3(..., bitrate=, tags=)` / `download_video_mp4(..., max_height=, tags=, h264=)`
   arguments. Check: `tests/unit/test_api.py`.
 - **Quality is a user choice, not a 403 knob.** A `QualitySelection` (`core/quality.py`) rides
-  through `_download` unchanged across every ladder attempt; the MP4 cap is a yt-dlp `format_sort`
-  (`res:N`), never a rewritten selector, and tags and cover art are post-processors appended to the
-  profile's own. Why: `clients.yaml` stays authoritative.
+  through `_download` unchanged across every ladder attempt; the MP4 cap and the H.264 preference
+  are a yt-dlp `format_sort` (`vcodec:h264`, `res:N`), never a rewritten selector, and tags and
+  cover art are post-processors appended to the profile's own. Why: `clients.yaml` stays
+  authoritative.
 - **Construction does no network I/O;** `probe()` runs once, on first access to `.info` /
   `.safe_title` / `.available_formats` (all properties) or the first download. Check:
   `tests/unit/test_probe.py`.

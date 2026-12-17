@@ -53,6 +53,12 @@ every stream YouTube offers for that video, so there's no extra wait or network 
 - **Video quality (MP4)** lists the resolutions this video actually has (e.g. `2160p`, `1080p60`,
   `720p`), each with the estimated MP4 size. The top entry is the default — the best available. A
   lower pick caps the resolution; it never blocks a download.
+- **Compatible (H.264, up to 1080p)**, under the video picker, is off by default. The best stream is
+  often **AV1**, a newer codec that older phones, many TVs, editing apps and some upload pages can't
+  play. With this ticked, the MP4 holds **H.264** video, which plays nearly anywhere; YouTube offers it
+  up to about 1080p, so the list then shows only those resolutions (with their sizes). A video with
+  no H.264 stream still downloads, in the codec yt-dlp ranks next (VP9 before AV1). The line under
+  the pickers names the codec the MP4 will hold (`MP4 video: AV1`, `MP4 video: H.264`).
 - **Audio quality (MP3)** sets the MP3 bitrate: 320 / 256 / 192 (default) / 128 / 96 kbps, each with
   its estimated size. The line underneath shows the source stream it's made from (e.g.
   `Opus, 131 kbps, 48 kHz`) — a bitrate above the source makes a bigger file, not a better one.
@@ -89,7 +95,7 @@ shows them.
 ## CLI
 
 ```bash
-ytmd <url> [--mp3] [--wav] [--mp4] [--video-quality HEIGHT] [--audio-quality KBPS]
+ytmd <url> [--mp3] [--wav] [--mp4] [--video-quality HEIGHT] [--h264] [--audio-quality KBPS]
            [--no-tags] [-o DIR] [--name NAME] [--proxy URL]
 ytmd <url>                      # no format flags -> extract-only (lists qualities + sizes)
 ytmd --check-engine [--proxy URL]
@@ -103,6 +109,7 @@ ytmd --update-engine [--channel stable|nightly] [--proxy URL]
 | `--wav` | download audio as WAV | off |
 | `--mp4` | download video as MP4 | off |
 | `--video-quality HEIGHT` | cap the MP4 resolution, e.g. `1080`, `720` (the largest available at or under it; the smallest if none fits) | best available |
+| `--h264` | compatible MP4: prefer H.264 video, which plays on older devices (up to about 1080p; see [Choosing quality](#choosing-quality)) | the best stream, often AV1 |
 | `--audio-quality KBPS` | MP3 bitrate: `320`, `256`, `192`, `128`, `96` | `192` |
 | `--no-tags` | leave out the tags and cover art ([Tags and cover art](#tags-and-cover-art)) | tags and cover added to MP3 and MP4 |
 | `-o`, `--output-dir DIR` | output directory | `./downloads` |
@@ -150,6 +157,9 @@ ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --wav -o ./out --name song
 # A 720p MP4 and a 320 kbps MP3
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --video-quality 720 --mp3 --audio-quality 320
 
+# An MP4 that plays on an older TV or phone (H.264), at most 720p
+ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --h264 --video-quality 720
+
 # An MP3 without tags or cover art
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp3 --no-tags
 
@@ -166,20 +176,25 @@ ytmd --update-engine
 ytmd --update-engine --channel nightly
 ```
 
-Extract-only lists what `--video-quality` / `--audio-quality` can pick:
+Extract-only lists what `--video-quality` / `--audio-quality` can pick, with each resolution's
+video codec. When `--h264` would give a different list, it follows (a 4K HDR video here):
 
 ```text
-Duration: 3:33
+Duration: 5:14
 Video quality (MP4; --video-quality HEIGHT):
-  2160p        ~234.1 MB
-  1080p        ~33.9 MB
-  720p         ~21.7 MB
+  2160p60 HDR  ~928.6 MB   AV1
+  1080p60 HDR  ~198.0 MB   AV1
+  720p60 HDR   ~125.5 MB   AV1
+  360p60 HDR   ~28.3 MB    AV1
+Compatible (H.264; --h264):
+  1080p60      ~165.4 MB   H.264
+  720p60       ~97.0 MB    H.264
+  360p         ~19.2 MB    H.264
+Audio quality (MP3; --audio-quality KBPS), from Opus, 133 kbps, 48 kHz:
+  320 kbps     ~12.0 MB
+  192 kbps     ~7.2 MB
   …
-Audio quality (MP3; --audio-quality KBPS), from Opus, 131 kbps, 48 kHz:
-  320 kbps     ~8.1 MB
-  192 kbps     ~4.9 MB
-  …
-WAV (lossless):  ~39.0 MB
+WAV (lossless):  ~57.5 MB
 ```
 
 A download prints an `Estimated size: ~…` line first, then a `Downloading: NN.N%` line during the
@@ -191,7 +206,7 @@ transfer and one `… saved at: <path>` line per produced file.
 |--------|--------------|-------|
 | **MP3** | audio, MP3 @ 192 kbps (or the chosen bitrate) | made from the best-ranked audio-only stream (Opus on YouTube today; AAC `m4a` if that one 403s), re-encoded to MP3 via ffmpeg at the source's sample rate |
 | **WAV** | audio, WAV | uncompressed 16-bit PCM at the source's sample rate |
-| **MP4** | video + audio, MP4 | merges the best video (or the chosen resolution) + audio; video copied, audio normalized to AAC 192 kbps |
+| **MP4** | video + audio, MP4 | merges the best video (or the chosen resolution) + audio; video copied, audio normalized to AAC 192 kbps. The video is often AV1; *Compatible* / `--h264` makes it H.264 ([Choosing quality](#choosing-quality)) |
 
 **MP3 + WAV together is special:** the MP3 is downloaded once and then *converted* to WAV (rather than
 downloaded a second time). This is handled by the controller and applies to both the GUI and CLI. The

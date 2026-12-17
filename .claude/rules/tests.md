@@ -16,6 +16,7 @@ in seconds, on every change to `src/` or `tests/`. Read this before you add or c
 | `tests/unit/test_<module>.py` | One file per module or concern: `test_policy.py`, `test_strategies.py`, `test_download.py` (with a fake `yt_dlp.YoutubeDL`), … |
 | `tests/unit/test_launcher.py` | The launcher loop, and the guard that the launcher and the CLI never load `yt_dlp` (`AGENTS.md` §3) |
 | `tests/unit/test_audio_selection.py` | Runs the packaged selectors through yt-dlp's own format selection, offline |
+| `tests/unit/test_video_selection.py` | The same for the MP4's video stream: yt-dlp's own sorting, with the overlay's `format_sort`, on a measured 4K probe |
 | `tests/unit/test_convert.py` | MP3 → WAV; one test needs a real ffmpeg and skips without it |
 | `tests/unit/test_check_guides.py` | `scripts/check_guides.py`, loaded by path (so it's in `TEST_INPUTS`); builds its own checkouts in `tmp_path` and never reads the repo's Markdown |
 

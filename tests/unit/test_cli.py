@@ -166,6 +166,51 @@ def test_quality_defaults_when_no_flags(monkeypatch):
     assert _FakeController.last.quality == QualitySelection()
 
 
+def test_h264_flag_asks_for_the_compatible_mp4(monkeypatch):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    assert cli.main(["https://youtu.be/x", "--mp4", "--h264", "--video-quality", "720"]) == 0
+    assert _FakeController.last.quality == QualitySelection(max_height=720, h264=True)
+
+
+def test_extract_only_names_each_codec_and_the_compatible_list(monkeypatch, capsys):
+    mixed = build_quality_options({
+        "duration": 100,
+        "formats": [
+            {"vcodec": "none", "acodec": "opus", "ext": "webm", "abr": 130, "asr": 48000},
+            {"vcodec": "avc1.64002A", "acodec": "none", "height": 1080, "width": 1920,
+             "filesize": 20_000_000},
+            {"vcodec": "av01.0.09M.08", "acodec": "none", "height": 1080, "width": 1920,
+             "filesize": 15_000_000},
+            {"vcodec": "av01.0.13M.08", "acodec": "none", "height": 2160, "width": 3840,
+             "filesize": 60_000_000},
+        ],
+    })
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    original_init = _FakeController.__init__
+
+    def init(self, progress_hook=None):
+        original_init(self, progress_hook)
+        self.quality_options = mixed
+
+    monkeypatch.setattr(_FakeController, "__init__", init)
+    assert cli.main(["https://youtu.be/x"]) == 0
+    out = capsys.readouterr().out
+    default, compatible = out.split("Compatible (H.264; --h264):")
+    assert "2160p" in default and "AV1" in default and "H.264" not in default
+    assert "1080p" in compatible and "H.264" in compatible and "2160p" not in compatible
+
+
+def test_extract_only_skips_the_compatible_list_when_it_is_the_same(monkeypatch, capsys):
+    monkeypatch.setattr(cli, "DownloadController", _FakeController)
+    monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
+    assert cli.main(["https://youtu.be/x"]) == 0
+    out = capsys.readouterr().out
+    assert "H.264" in out  # the only 720p stream is H.264 already
+    assert "--h264" not in out
+
+
 def test_no_tags_turns_tags_and_cover_art_off(monkeypatch):
     monkeypatch.setattr(cli, "DownloadController", _FakeController)
     monkeypatch.setattr(cli, "configure_ffmpeg", lambda: "ffmpeg")
