@@ -20,6 +20,18 @@ VIDEO_FALLBACK_SINGLE = "best[height<=720]/best"
 MP3_DEFAULT_KBPS = 192  # MP3 encode bitrate when the user doesn't choose one
 MP4_AUDIO_KBPS = 192    # an MP4's audio track is re-encoded to AAC at this bitrate
 
+# Tags and cover art: the post-processors yt-dlp's own ``--embed-metadata --embed-thumbnail
+# --convert-thumbnails jpg`` add, in the same order. core/quality.py appends them after a
+# taggable profile's own steps when the user's choice has tags on (the default), and sets
+# ``writethumbnail``. ffmpeg writes an MP3's tags and cover; mutagen (installed with
+# yt-dlp[default]) writes an MP4's cover. Neither needs ffprobe.
+TAG_POSTPROCESSORS = [
+    {"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"},
+    {"key": "FFmpegMetadata", "add_chapters": True, "add_metadata": True,
+     "add_infojson": "if_exists"},
+    {"key": "EmbedThumbnail", "already_have_thumbnail": False},
+]
+
 
 @dataclass
 class FormatProfile:
@@ -34,10 +46,14 @@ class FormatProfile:
     postprocessors: list                  # yt-dlp postprocessors list
     ext: str                              # final file extension
     merge_output_format: str | None = None
-    postprocessor_args: list | None = None
+    # yt-dlp's postprocessor_args, keyed by "<post-processor>+ffmpeg" so each step gets only
+    # its own arguments (a plain list would reach every ffmpeg step, the tag steps included).
+    postprocessor_args: dict | None = None
     # Which user quality choice applies (core/quality.py): "video" (resolution cap),
     # "audio" (encode bitrate), or None (lossless — nothing to choose).
     quality_knob: str | None = None
+    # Whether tags and cover art can be added (TAG_POSTPROCESSORS); WAV's tag support is poor.
+    taggable: bool = False
 
 
 MP3_PROFILE = FormatProfile(
@@ -52,6 +68,7 @@ MP3_PROFILE = FormatProfile(
     ],
     ext="mp3",
     quality_knob="audio",
+    taggable=True,
 )
 
 WAV_PROFILE = FormatProfile(
@@ -69,8 +86,14 @@ MP4_PROFILE = FormatProfile(
     postprocessors=[{"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}],
     ext="mp4",
     merge_output_format="mp4",
-    postprocessor_args=["-c:v", "copy", "-c:a", "aac", "-b:a", f"{MP4_AUDIO_KBPS}k"],
+    # Copy the video, re-encode the audio to AAC: when the merge joins the two streams, or,
+    # for a single non-MP4 stream, when it is converted. Not in the tag steps that follow.
+    postprocessor_args={
+        key: ["-c:v", "copy", "-c:a", "aac", "-b:a", f"{MP4_AUDIO_KBPS}k"]
+        for key in ("merger+ffmpeg", "videoconvertor+ffmpeg")
+    },
     quality_knob="video",
+    taggable=True,
 )
 
 PROFILES = {p.key: p for p in (MP3_PROFILE, WAV_PROFILE, MP4_PROFILE)}

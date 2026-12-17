@@ -52,7 +52,8 @@ class YouTubeMediaDownloader:
     ``YouTubeMediaDownloader(url, cookies_from_browser=, progress_hook=, proxy=)``,
     ``.safe_title``, ``.available_formats``, ``.download_audio_mp3/wav(out, name)``,
     ``.download_video_mp4(out, name)``, ``.convert_mp3_to_wav(path)``. Additive since:
-    ``.quality_options`` and the optional ``bitrate=`` / ``max_height=`` download arguments.
+    ``.quality_options`` and the optional ``bitrate=`` / ``max_height=`` / ``tags=`` download
+    arguments.
 
     Extraction is lazy (``probe()`` runs on first use). 403 recovery is driven by
     ``resilience/clients.yaml`` via a pure, ordered policy — no instance-state
@@ -304,7 +305,7 @@ class YouTubeMediaDownloader:
         if profile.merge_output_format:
             opts["merge_output_format"] = profile.merge_output_format
         if profile.postprocessor_args is not None:
-            opts["postprocessor_args"] = list(profile.postprocessor_args)
+            opts["postprocessor_args"] = copy.deepcopy(profile.postprocessor_args)
         opts.update(quality_overlay(profile, quality))
 
         try:
@@ -356,20 +357,26 @@ class YouTubeMediaDownloader:
         except Exception as e:
             raise Exception(friendly_message(e)) from e
 
-    def download_audio_mp3(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, bitrate=None):
-        """Download audio in MP3 format at ``bitrate`` kbps (default 192)."""
+    def download_audio_mp3(
+        self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, bitrate=None, tags=True
+    ):
+        """Download audio in MP3 format at ``bitrate`` kbps (default 192). ``tags`` adds the
+        video's tags and its thumbnail as cover art."""
         return self._download_format(
-            MP3_PROFILE, output_dir, filename, QualitySelection(audio_kbps=bitrate)
+            MP3_PROFILE, output_dir, filename, QualitySelection(audio_kbps=bitrate, tags=tags)
         )
 
     def download_audio_wav(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None):
         """Download audio in WAV format."""
         return self._download_format(WAV_PROFILE, output_dir, filename)
 
-    def download_video_mp4(self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, max_height=None):
-        """Download video in MP4 format, at most ``max_height``p (e.g. 720; default: best)."""
+    def download_video_mp4(
+        self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, max_height=None, tags=True
+    ):
+        """Download video in MP4 format, at most ``max_height``p (e.g. 720; default: best).
+        ``tags`` adds the video's tags and its thumbnail as cover art."""
         return self._download_format(
-            MP4_PROFILE, output_dir, filename, QualitySelection(max_height=max_height)
+            MP4_PROFILE, output_dir, filename, QualitySelection(max_height=max_height, tags=tags)
         )
 
     def convert_mp3_to_wav(self, mp3_path):

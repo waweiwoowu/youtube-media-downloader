@@ -12,7 +12,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 
-from ytmd.core.formats import MP3_DEFAULT_KBPS, MP4_AUDIO_KBPS
+from ytmd.core.formats import MP3_DEFAULT_KBPS, MP4_AUDIO_KBPS, TAG_POSTPROCESSORS
 
 # MP3 encode bitrates offered to the user (kbps), best first.
 MP3_BITRATES = (320, 256, 192, 128, 96)
@@ -50,10 +50,12 @@ class AudioQuality:
 
 @dataclass(frozen=True)
 class QualitySelection:
-    """What the user picked. ``None`` keeps the defaults: best video, 192 kbps MP3."""
+    """What the user picked. ``None`` keeps the defaults: best video, 192 kbps MP3, and
+    tags and cover art in MP3 and MP4."""
 
     max_height: int | None = None
     audio_kbps: int | None = None
+    tags: bool = True
 
 
 @dataclass
@@ -112,19 +114,28 @@ def build_quality_options(info) -> QualityOptions:
 
 
 def quality_overlay(profile, selection) -> dict:
-    """yt-dlp options applying a :class:`QualitySelection` to one FormatProfile (pure)."""
+    """yt-dlp options applying a :class:`QualitySelection` to one FormatProfile (pure).
+
+    ``None`` means the defaults, as ``QualitySelection()`` does. The result is laid over the
+    attempt's options, so the user's choice holds across every 403 ladder attempt."""
+    selection = selection or QualitySelection()
     opts: dict = {}
-    if selection is None:
-        return opts
     if profile.quality_knob == "video" and selection.max_height:
         # Sort, don't filter: clients.yaml's selectors (and the 403 ladder's fallbacks) stay
         # authoritative, and a cap below every stream still downloads the smallest one.
         opts["format_sort"] = [f"res:{selection.max_height}"]
+    postprocessors = None
     if profile.quality_knob == "audio" and selection.audio_kbps:
         postprocessors = copy.deepcopy(profile.postprocessors)
         for pp in postprocessors:
             if pp.get("key") == "FFmpegExtractAudio":
                 pp["preferredquality"] = str(selection.audio_kbps)
+    if profile.taggable and selection.tags:
+        if postprocessors is None:
+            postprocessors = copy.deepcopy(profile.postprocessors)
+        postprocessors += copy.deepcopy(TAG_POSTPROCESSORS)
+        opts["writethumbnail"] = True  # the cover; EmbedThumbnail deletes the file once embedded
+    if postprocessors is not None:
         opts["postprocessors"] = postprocessors
     return opts
 

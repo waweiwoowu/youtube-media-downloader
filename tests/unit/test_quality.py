@@ -1,6 +1,6 @@
 """Tests for core.quality: quality options, size estimates, and the yt-dlp overlay."""
 
-from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE, WAV_PROFILE
+from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE, TAG_POSTPROCESSORS, WAV_PROFILE
 from ytmd.core.quality import (
     MP3_BITRATES,
     QualitySelection,
@@ -160,8 +160,15 @@ def test_default_selection_sizes_the_192k_mp3():
 
 # --- applying a selection -------------------------------------------------
 
+def _keys(opts):
+    return [pp["key"] for pp in opts.get("postprocessors", [])]
+
+
+_TAG_KEYS = ["FFmpegThumbnailsConvertor", "FFmpegMetadata", "EmbedThumbnail"]
+
+
 def test_overlay_caps_mp4_with_a_format_sort():
-    assert quality_overlay(MP4_PROFILE, QualitySelection(max_height=720)) == {
+    assert quality_overlay(MP4_PROFILE, QualitySelection(max_height=720, tags=False)) == {
         "format_sort": ["res:720"]
     }
 
@@ -172,11 +179,64 @@ def test_overlay_sets_the_mp3_bitrate_without_mutating_the_profile():
     assert MP3_PROFILE.postprocessors[0]["preferredquality"] == "192"
 
 
-def test_overlay_is_empty_for_defaults_and_lossless_wav():
-    assert quality_overlay(MP4_PROFILE, None) == {}
-    assert quality_overlay(MP4_PROFILE, QualitySelection()) == {}
-    assert quality_overlay(MP3_PROFILE, QualitySelection(max_height=720)) == {}
+def test_overlay_is_empty_without_tags_and_for_lossless_wav():
+    assert quality_overlay(MP4_PROFILE, QualitySelection(tags=False)) == {}
+    assert quality_overlay(MP3_PROFILE, QualitySelection(max_height=720, tags=False)) == {}
     assert quality_overlay(WAV_PROFILE, QualitySelection(max_height=720, audio_kbps=320)) == {}
+
+
+# --- tags and cover art -----------------------------------------------------
+
+def test_tags_are_on_by_default_for_mp3_and_mp4():
+    assert QualitySelection().tags is True
+    for profile in (MP3_PROFILE, MP4_PROFILE):
+        opts = quality_overlay(profile, QualitySelection())
+        # The profile's own step first, then what yt-dlp's --embed-metadata
+        # --embed-thumbnail --convert-thumbnails jpg add, in the same order.
+        assert _keys(opts) == [profile.postprocessors[0]["key"], *_TAG_KEYS]
+        assert opts["writethumbnail"] is True
+
+
+def test_no_selection_means_the_defaults_tags_included():
+    assert quality_overlay(MP3_PROFILE, None) == quality_overlay(MP3_PROFILE, QualitySelection())
+    assert quality_overlay(MP4_PROFILE, None) == quality_overlay(MP4_PROFILE, QualitySelection())
+
+
+def test_tags_off_adds_no_post_processor_and_no_thumbnail():
+    for profile in (MP3_PROFILE, MP4_PROFILE):
+        opts = quality_overlay(profile, QualitySelection(audio_kbps=320, tags=False))
+        assert not set(_keys(opts)) & set(_TAG_KEYS)
+        assert "writethumbnail" not in opts
+
+
+def test_wav_never_gets_tags():
+    assert quality_overlay(WAV_PROFILE, QualitySelection(tags=True)) == {}
+
+
+def test_tags_keep_the_chosen_mp3_bitrate():
+    opts = quality_overlay(MP3_PROFILE, QualitySelection(audio_kbps=320))
+    assert _keys(opts) == ["FFmpegExtractAudio", *_TAG_KEYS]
+    assert opts["postprocessors"][0]["preferredquality"] == "320"
+
+
+def test_tags_and_cap_combine_on_mp4():
+    opts = quality_overlay(MP4_PROFILE, QualitySelection(max_height=720))
+    assert opts["format_sort"] == ["res:720"]
+    assert _keys(opts) == ["FFmpegVideoConvertor", *_TAG_KEYS]
+
+
+def test_tag_post_processors_are_fresh_copies():
+    opts = quality_overlay(MP4_PROFILE, QualitySelection())
+    opts["postprocessors"][-1]["already_have_thumbnail"] = True  # yt-dlp may mutate its PPs
+    opts["postprocessors"][0]["preferedformat"] = "mkv"
+    assert TAG_POSTPROCESSORS[-1]["already_have_thumbnail"] is False
+    assert MP4_PROFILE.postprocessors[0]["preferedformat"] == "mp4"
+
+
+def test_the_thumbnail_becomes_a_jpg_before_the_download():
+    # A WebP cover isn't shown by most players; yt-dlp converts it before downloading.
+    convertor = TAG_POSTPROCESSORS[0]
+    assert convertor == {"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"}
 
 
 # --- formatting -------------------------------------------------------------
