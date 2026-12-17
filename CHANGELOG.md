@@ -22,7 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   about 1080p (on that video, 1080p60). It's a preference, not a filter: a video without H.264
   still downloads, in the codec yt-dlp ranks next (VP9 before AV1). Off by default. Each video
   quality now names its codec, and the resolution list and size estimates follow the choice.
-  Library: `download_video_mp4(..., h264=False)` and `QualitySelection.h264`.
+  GUI: a *Compatible (H.264, up to 1080p)* checkbox under *Video quality*, and the summary line
+  names the MP4's video codec. CLI: `--h264`; `ytmd <url>` shows each resolution's codec, and the
+  compatible list when it differs. Library: `download_video_mp4(..., h264=False)` and
+  `QualitySelection.h264`.
 
 ### Changed
 - **Python 3.11 or newer is now required.** yt-dlp needs it since 2026.10.26, and on 3.10 the
