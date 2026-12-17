@@ -2,8 +2,8 @@
 
 How a version goes from `[Unreleased]` to a tag. A session (or the owner) prepares the release on a
 branch; **the owner** merges, tags and publishes, because
-[`AGENTS.md` §12](../AGENTS.md#12--working-agreements) keeps merges, tags, GitHub releases and `.exe`
-publishing for the owner. The current release is on the [status page](status.md#release).
+[`AGENTS.md` §12](../AGENTS.md#12--working-agreements) keeps merges, tags and GitHub releases for the
+owner. The current release is on the [status page](status.md#release).
 
 ## Prepare, on `release/vX.Y.Z`
 
@@ -43,11 +43,8 @@ publishing for the owner. The current release is on the [status page](status.md#
    changelog" compare link, e.g. `gh release create vX.Y.Z --title vX.Y.Z --notes-file <notes.md>`.
    Mark a `-alpha`, `-beta` or `-rc` tag as a pre-release (`--prerelease`), so the last stable
    release stays marked Latest.
-9. Optional: build the `.exe` ([Building](contributing.md#building-the-standalone-exe)), smoke-test
-   it, and attach it with `gh release upload vX.Y.Z dist/YouTubeMediaDownloader.exe`. No release
-   has carried one so far.
 
 ## Afterwards
 
-10. Re-read the facts on the [status page](status.md) and update it, on a docs-only branch (CI
-    doesn't start).
+9. Re-read the facts on the [status page](status.md) and update it, on a docs-only branch (CI
+   doesn't start).

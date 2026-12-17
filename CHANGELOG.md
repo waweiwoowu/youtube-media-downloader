@@ -27,7 +27,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compatible list when it differs. Library: `download_video_mp4(..., h264=False)` and
   `QualitySelection.h264`.
 
+- **Deno, the JavaScript runtime yt-dlp needs for YouTube, is installed with the app,** through
+  yt-dlp's own `deno` extra (`yt-dlp[default,deno]`), so there's no separate Node.js install. The app
+  finds it beside the environment's Python even when the environment isn't activated, and an engine
+  update installs the same extras, so an existing environment gets Deno at its next update. Not on
+  Windows on ARM, which has no Deno package: install Deno or Node.js 22+ there. `requirements.lock`
+  gains `deno==2.9.9`.
+
 ### Changed
+- **`run_gui.bat` is now `start.bat`, and the app starts without a console window.** It runs the
+  launcher on `pythonw`; the launcher's lines and the app's output go to
+  `%LOCALAPPDATA%\ytmd\logs\ytmd.log`, rewritten at each start (the previous run is kept as
+  `ytmd.log.1`), and a message box points there if the app stops unexpectedly. *Update download
+  engine* now says first that the window will close and reopen by itself. Started from a terminal
+  (`python -m ytmd.launcher`), nothing changes. `start.bat` also starts in its own folder, and says
+  to run `install.bat` first when there's no environment.
+- **`install.bat` checks for Python 3.11+, downloads ffmpeg when none is found, and installs the app
+  without the developer tools.** A missing or too-old Python stops it at once, with one line saying
+  what to install, before it touches an existing environment. ffmpeg comes from gyan.dev or, when
+  that fails, from gyan.dev's GitHub mirror (`scripts/fetch_ffmpeg.py`, which now also skips the
+  download when the app already finds an ffmpeg on `PATH`). When both fail, it prints the manual
+  steps and the installation still finishes. It installs `pip install -e .`; developers install
+  `".[dev]"` themselves.
 - **Python 3.11 or newer is now required.** yt-dlp needs it since 2026.10.26, and on 3.10 the
   engine could no longer update. CI now tests 3.11 and 3.15 on pull requests and `main`, and
   3.11–3.15 on tags.
@@ -43,6 +64,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   messages are unchanged, so the GUI and CLI show the same text.
 
 ### Fixed
+- **`install.bat`: answering Y to "recreate it?" now rebuilds the environment;** it used to cancel.
+  cmd read the answer before the question was asked. `install.bat` also starts in its own folder,
+  so running it as administrator (which starts in `System32`) uses the app's folder.
 - **A failure that merely mentions "403" no longer walks the 403 recovery ladder.** The 403 check
   now reads the HTTP status yt-dlp's error carries, and falls back to the message text only when
   there is none, so a 404 for a video titled "Error 403" fails at once with its own message.
@@ -66,6 +90,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `python_notice_for`; an older file still loads, and its next startup check runs at once.
 
 ### Removed
+- **The PyInstaller `.exe` build** (`build.bat`, `scripts/build_exe.py`, `scripts/launch_gui.py`, the
+  `build` extra), with the code that ran only inside it: the bundle lookup for ffmpeg,
+  `engine.can_self_update()` and `FROZEN_UPDATE_NOTICE`. No release ever shipped one. Run the app
+  from source, which updates its own engine. The window icon is now found at the root of the
+  checkout, not in the working folder.
 - **`engine.min_version` in `clients.yaml`.** It was informational: loaded, never acted on. The
   dependency floor above replaces it, and an older `clients.yaml` that still has the key loads as
   before.

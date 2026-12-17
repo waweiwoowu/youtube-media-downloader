@@ -1,43 +1,33 @@
 """Locate the ffmpeg binary.
 
 yt-dlp and the MP3 -> WAV conversion both shell out to ffmpeg. ``ffmpeg.exe`` is not committed to the
-repo (see .gitignore); this resolves it for both the developer checkout and the
-PyInstaller bundle.
+repo (see .gitignore); this finds it on PATH or at the root of the checkout.
 """
 
 import os
 import shutil
-import sys
 
 
 def find_ffmpeg() -> str | None:
     """Return an absolute path to a real ffmpeg executable, or ``None`` if none
     is found.
 
-    Resolution order: PyInstaller bundle → anything on PATH → a copy at the repo
-    root (developer checkout). Unlike :func:`locate_ffmpeg`, this does **not**
-    fall back to the bare executable name — callers use the ``None`` result to
-    decide whether ffmpeg is actually present (to fail fast with a clear message,
+    Resolution order: anything on PATH → a copy at the repo root, where
+    ``scripts/fetch_ffmpeg.py`` puts it. Unlike :func:`locate_ffmpeg`, this does
+    **not** fall back to the bare executable name — callers use the ``None`` result
+    to decide whether ffmpeg is actually present (to fail fast with a clear message,
     or to set yt-dlp's ``ffmpeg_location``).
     """
     exe = "ffmpeg.exe" if os.name == "nt" else "ffmpeg"
 
-    # 1. PyInstaller one-file / one-dir bundle.
-    if getattr(sys, "frozen", False):
-        for base in (getattr(sys, "_MEIPASS", None), os.path.dirname(sys.executable)):
-            if base:
-                candidate = os.path.join(base, exe)
-                if os.path.exists(candidate):
-                    return candidate
-
-    # 2. Anything already on PATH. (On Windows shutil.which also searches the
+    # 1. Anything already on PATH. (On Windows shutil.which also searches the
     # current directory and may return a relative path — resolve to absolute so
     # it survives a later os.chdir.)
     found = shutil.which("ffmpeg")
     if found:
         return os.path.abspath(found)
 
-    # 3. A copy at the repo root (developer checkout). src/ytmd/postprocess/ffmpeg.py -> root.
+    # 2. A copy at the repo root. src/ytmd/postprocess/ffmpeg.py -> root.
     repo_root = os.path.dirname(
         os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     )

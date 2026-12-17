@@ -16,7 +16,7 @@ Read this before you change a widget, a callback, or how the GUI asks for an eng
 | `gui/__main__.py` | `python -m ytmd.gui`: hands `main()`'s exit code to `sys.exit`, so the launcher sees 42 |
 | `gui/__init__.py` | Re-exports `main` |
 
-`ytmd-gui` and `run_gui.bat` start `ytmd.launcher`, not this package: the launcher runs
+`ytmd-gui` and `start.bat` start `ytmd.launcher`, not this package: the launcher runs
 `python -m ytmd.gui` as its child.
 
 ## Rules
@@ -45,15 +45,14 @@ Read this before you change a widget, a callback, or how the GUI asks for an eng
 - **`main()` returns the exit code; it doesn't call `sys.exit`.** `__main__.py` passes it on.
   Symptom, if that chain breaks: *Update download engine* closes the window and the launcher just
   exits, because it saw 0.
-- **A frozen build shows `FROZEN_UPDATE_NOTICE` for every update action** (`can_self_update()` is
-  `False`), so there is no update flow to test in the `.exe`.
 
 ## Tests
 
 No test drives Tk. The logic behind the view is tested in `tests/unit/test_controller.py` and
 `tests/unit/test_launcher.py` (`.venv\Scripts\python.exe -m pytest tests/unit/test_controller.py
-tests/unit/test_launcher.py`, offline). Check a GUI change by hand: `run_gui.bat`, fetch a URL,
-then download one format. That needs the network.
+tests/unit/test_launcher.py`, offline). Check a GUI change by hand: `start.bat`, fetch a URL,
+then download one format. That needs the network. `start.bat` has no console: to see the output,
+run `.venv\Scripts\python.exe -m ytmd.launcher`, or read `%LOCALAPPDATA%\ytmd\logs\ytmd.log`.
 
 ## Read more
 

@@ -25,9 +25,9 @@ Setup and commands: `docs/installation.md`, `docs/usage.md`, `docs/contributing.
 
 - **Python 3.11 is the floor.** Check: `requires-python`; CI tests 3.11. Why: yt-dlp 2026.10.26 and
   later require it.
-- **The `.bat` files (`install.bat`, `run_gui.bat`, `build.bat`) only create or find the venv and
-  run one Python command;** all behavior lives in Python. Why: batch is Windows-only and untested. "`run_gui.bat`" means the Python it launches
-  (`ytmd.launcher`, which supervises the GUI).
+- **The `.bat` files (`install.bat`, `start.bat`) only find Python, create or find the venv,
+  and run Python commands;** all logic lives in Python. Why: batch is Windows-only and untested.
+  "`start.bat`" means the Python it launches (`ytmd.launcher` on `pythonw`, which supervises the GUI).
 
 ---
 
@@ -112,10 +112,10 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
 - **ffmpeg discovery lives only in `postprocess/ffmpeg.py`** (`find_ffmpeg`, `locate_ffmpeg`,
   `configure_ffmpeg`); the CLI/GUI entry points call `configure_ffmpeg()` once at startup. yt-dlp and
   `postprocess/convert.py` both shell out to ffmpeg. Check: no other module searches for it.
-- **Only `ffmpeg` is required — never `ffprobe`:** `scripts/fetch_ffmpeg.py` and the frozen build
-  ship `ffmpeg.exe` alone. Check: no dependency needs ffprobe (pydub was dropped for this).
-- **`ffmpeg.exe` is not committed:** fetch it (`scripts/fetch_ffmpeg.py`) or rely on PATH; the
-  PyInstaller build bundles the local copy. Check: `.gitignore` lists it.
+- **Only `ffmpeg` is required — never `ffprobe`:** `scripts/fetch_ffmpeg.py` fetches `ffmpeg.exe`
+  alone. Check: no dependency needs ffprobe (pydub was dropped for this).
+- **`ffmpeg.exe` is not committed:** fetch it (`scripts/fetch_ffmpeg.py`) or rely on PATH.
+  Check: `.gitignore` lists it.
 
 ---
 
@@ -127,13 +127,10 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
 
 ---
 
-## §9 — Build (standalone `.exe`)
+## §9 — No standalone `.exe`
 
-Build steps: `docs/contributing.md#building-the-standalone-exe`.
-
-- **Engine self-update is a source/venv feature.** The frozen build can't update its download engine
-  (`engine.can_self_update()` is `False`; the GUI shows a "run from source" notice). Why: yt-dlp is
-  baked into the `.exe`, with no pip beside it.
+- **The app runs from source only** (`install.bat`, or `pip install -e .`). Why: only a source
+  install can update its engine; v0.3.0 removed the `.exe` build.
 
 ---
 

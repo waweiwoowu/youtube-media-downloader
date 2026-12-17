@@ -5,6 +5,7 @@ playbook.
 
 - [HTTP 403 / Forbidden](#http-403--forbidden) ← the big one
 - ["Couldn't reach YouTube" / `getaddrinfo failed`](#couldnt-reach-youtube--getaddrinfo-failed)
+- [The app doesn't open](#the-app-doesnt-open)
 - [An engine update didn't take effect](#an-engine-update-didnt-take-effect)
 - [The update notice keeps coming back](#the-update-notice-keeps-coming-back)
 - [The engine needs a newer Python](#the-engine-needs-a-newer-python)
@@ -22,7 +23,7 @@ playbook.
 This is the recurring failure. Work through it in order — earlier steps fix the large majority:
 
 1. **Update the engine.** **Help → Update download engine** in the GUI (the app closes, updates, and
-   reopens by itself), `ytmd --update-engine` in a terminal, or `pip install -U "yt-dlp[default]"`.
+   reopens by itself), `ytmd --update-engine` in a terminal, or `pip install -U "yt-dlp[default,deno]"`.
    Most 403s are `yt-dlp` lagging a YouTube player change and are fixed upstream within hours/days — no
    code or config edit needed. **Try this first, every time.** If the newest stable release doesn't fix
    it yet, switch to the **nightly** channel (*Help → Update channel → Nightly*, or
@@ -43,7 +44,7 @@ This is the recurring failure. Work through it in order — earlier steps fix th
 The whole point of the design is that steps 2–4 are **config edits**, not code changes — see
 [Configuration](configuration.md). If the entire ladder is exhausted, the error message itself reminds
 you to update the engine — and in the GUI a **403 pops up a prompt to update the download engine on
-the spot**. Answer *Yes*: started via `run_gui.bat` or `ytmd-gui`, the app restarts itself on the new
+the spot**. Answer *Yes*: started via `start.bat` or `ytmd-gui`, the app restarts itself on the new
 engine, so just retry (started as `python -m ytmd.gui`, restart it yourself first).
 
 ## "Couldn't reach YouTube" / `getaddrinfo failed`
@@ -60,19 +61,31 @@ yt-dlp's `Retrying (1/3)...` lines. The GUI shows it as a **Network Error**.
   again; after a failed fetch, edit the URL field to fetch again.
 - It is never retried through the 403 ladder, and updating the engine won't help.
 
+## The app doesn't open
+
+`start.bat` has no console, so its errors go to a log file: `%LOCALAPPDATA%\ytmd\logs\ytmd.log`
+(paste the path into File Explorer's address bar). It holds the last run; the one before is
+`ytmd.log.1`. If the app stopped unexpectedly, a message box names the same file.
+
+- *"The app is not installed yet"*: run `install.bat` first.
+- Nothing at all, or the log ends in an error: run the launcher in a terminal, from the app's
+  folder, to see everything as it happens:
+  `.venv\Scripts\python.exe -m ytmd.launcher`.
+- After *Help → Update download engine*, the window closes for up to a minute while the engine
+  updates, then reopens by itself. Wait for it rather than starting the app again.
+
 ## An engine update didn't take effect
 
 - **Check what's installed.** `ytmd --check-engine` prints the engine version; the GUI logs
   `ytmd GUI starting: interpreter=…, yt-dlp=…` at startup. Every update reports before → after
   (`yt-dlp 2026.07.04 -> 2026.08.19`), so "already up to date" means pip found nothing newer on your
   channel.
-- **Wrong Python.** The update goes into the environment the app runs from. `run_gui.bat` prints
-  `[ytmd] launcher: interpreter …` first — it should be the project's `.venv`. A system Python or an old
+- **Wrong Python.** The update goes into the environment the app runs from. The launcher writes
+  `[ytmd] launcher: interpreter …` first (in the log, when started with `start.bat`) — it should be
+  the project's `.venv`. A system Python or an old
   shortcut runs (and updates) a different copy.
-- **Not restarted.** A running app keeps the engine it started with. `run_gui.bat` / `ytmd-gui` restart
+- **Not restarted.** A running app keeps the engine it started with. `start.bat` / `ytmd-gui` restart
   automatically; after updating from `python -m ytmd.gui` or the CLI, start the app again.
-- **Standalone `.exe`.** It bundles a fixed `yt-dlp` and can't update it — the GUI says so. Run from
-  source (`install.bat`, then `run_gui.bat`) to get engine updates.
 
 ## The update notice keeps coming back
 
@@ -112,7 +125,8 @@ The engine you have keeps working until YouTube changes something it can't handl
 
 ## Reading the logs
 
-Run with `DEBUG` to see exactly what happened:
+The app started with `start.bat` writes to `%LOCALAPPDATA%\ytmd\logs\ytmd.log` (the run before:
+`ytmd.log.1`). Run with `DEBUG` to see exactly what happened:
 
 ```bash
 # PowerShell
@@ -133,9 +147,12 @@ Look for:
 Conversion (MP3/WAV/MP4 post-processing) needs `ffmpeg`. If you see an ffmpeg/converter error:
 
 - Confirm it's discoverable: `ffmpeg -version` from the same shell.
-- On Windows, run `python scripts/fetch_ffmpeg.py` to place `ffmpeg.exe` at the repo root, or add it to
-  `PATH`.
-- The app searches: PyInstaller bundle → `PATH` → repo-root copy. See
+- On Windows, run `install.bat` again, or `python scripts/fetch_ffmpeg.py` in the venv: it places
+  `ffmpeg.exe` at the repo root, from gyan.dev or, when gyan.dev fails, its GitHub mirror. When both
+  fail it prints the manual steps: download `ffmpeg-release-essentials.zip` from
+  [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and copy its `bin\ffmpeg.exe` into the app's
+  folder, or add ffmpeg to `PATH`.
+- The app searches `PATH`, then the repo root. See
   [Installation → ffmpeg](installation.md#ffmpeg).
 
 ## "Sign in to confirm you're not a bot"
@@ -165,10 +182,19 @@ private video). You'll get a clear message:
 
 ## JS runtime / nsig errors
 
-YouTube requires solving an `n`-signature via JavaScript for many formats. The install pulls
-`yt-dlp-ejs`, and the app auto-detects Node/Deno/Bun on `PATH`. If extraction fails with nsig/JS
-messages, install [Node.js](https://nodejs.org/) and ensure `node` is on `PATH`, then retry (and
-update the engine).
+YouTube requires solving JavaScript challenges (the `n`-signature) for many formats. The install
+puts Deno in the environment, beside Python, through yt-dlp's `deno` extra, and the app passes its
+path to yt-dlp; it also uses Node or Bun from `PATH`. If extraction fails with nsig/JS messages or a
+warning about a missing JavaScript runtime:
+
+- Check that `deno.exe` is in `.venv\Scripts` (`deno` in `.venv/bin` elsewhere). If not, run
+  `install.bat` again (answer Y), or `pip install -e .` in the venv. An engine update
+  (*Help → Update download engine*) also installs it.
+- On **Windows on ARM** there's no Deno package: install [Deno](https://deno.com/) or
+  [Node.js](https://nodejs.org/) 22+ and make sure it's on `PATH`.
+- Run with `YTMD_LOG_LEVEL=DEBUG`: yt-dlp's `[debug] JS runtimes:` line lists what it found.
+
+Then retry, and update the engine.
 
 ## Slow or paused between downloads
 

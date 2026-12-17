@@ -327,3 +327,16 @@ def test_download_format_raises_typed_error_for_any_other_failure(bare, monkeypa
     assert isinstance(raised.value, YtmdError)
     assert str(raised.value) == "This video is private and cannot be downloaded."
     assert isinstance(raised.value.__cause__, RuntimeError)
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_js_runtimes_find_deno_beside_the_interpreter(bare, monkeypatch, tmp_path, present):
+    # pip installs Deno (yt-dlp's `deno` extra) into the venv's Scripts (or bin) folder, beside
+    # python.exe, which isn't on PATH unless the venv is activated.
+    deno = tmp_path / ("deno.exe" if os.name == "nt" else "deno")
+    if present:
+        deno.write_bytes(b"")
+    monkeypatch.setattr(downloader_mod.sys, "executable", str(tmp_path / "python.exe"))
+    runtimes = bare._get_js_runtimes()
+    expected = os.path.normpath(deno).replace("\\", "/") if present else None
+    assert runtimes["deno"] == {"path": expected}

@@ -27,14 +27,15 @@ Full guides live in [`docs/`](docs/index.md):
 | [Troubleshooting](docs/troubleshooting.md) | the HTTP 403 playbook and common errors |
 | [Library API](docs/library.md) | using `ytmd` from Python |
 | [Architecture](docs/architecture.md) | how the code is organized and how a download flows |
-| [Contributing & Building](docs/contributing.md) | dev setup, tests/lint/types, CI, the standalone `.exe` |
+| [Contributing](docs/contributing.md) | dev setup, tests/lint/types, CI |
 
 ## Requirements
 
 - Python **3.11+**
 - [`ffmpeg`](https://ffmpeg.org/) on your PATH (or fetched via `scripts/fetch_ffmpeg.py` on Windows)
 
-`yt-dlp` and the rest are installed for you (see Installation).
+`yt-dlp` and the rest are installed for you, including Deno, the JavaScript runtime yt-dlp needs for
+YouTube (on Windows on ARM, install Deno or Node.js 22+ yourself; see Installation).
 
 ## Installation
 
@@ -53,14 +54,15 @@ pip install -e ".[dev]"          # the app + dev tooling (drop [dev] for runtime
 ensure it's on PATH, or on Windows run `python scripts/fetch_ffmpeg.py` to drop `ffmpeg.exe` at the
 repo root.
 
-> Windows quick path: `install.bat` creates the venv and installs everything; `run_gui.bat` launches the GUI.
+> Windows quick path: `install.bat` checks Python, creates the venv, installs the app and fetches
+> ffmpeg; `start.bat` opens the app, with no console window.
 
 ## Usage
 
 ### GUI
 
 ```bash
-ytmd-gui                 # the GUI, under the launcher (what run_gui.bat starts)
+ytmd-gui                 # the GUI, under the launcher (what start.bat starts)
 python -m ytmd.gui       # the GUI alone (engine updates then need a manual restart)
 ```
 
@@ -102,20 +104,8 @@ pre-commit install      # run ruff + mypy on every commit
 ```
 
 The codebase is an installable `ytmd` package under `src/`. See
-[Contributing & Building](docs/contributing.md) for the full workflow, [Architecture](docs/architecture.md)
+[Contributing](docs/contributing.md) for the full workflow, [Architecture](docs/architecture.md)
 for the design, and `AGENTS.md` for the authoritative engineering conventions.
-
-## Building a standalone Windows executable
-
-```bash
-python scripts/fetch_ffmpeg.py     # ensure ffmpeg.exe is at the repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
-
-`build.bat` is a thin wrapper around `scripts/build_exe.py`. The single `.exe` bundles ffmpeg and
-needs no Python install on the target machine — but it can't update its download engine, so share the
-source checkout (`install.bat` + `run_gui.bat`) if you want engine updates. Details:
-[Contributing & Building](docs/contributing.md#building-the-standalone-exe).
 
 ## License
 

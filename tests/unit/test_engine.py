@@ -29,15 +29,32 @@ def test_installed_age_days(monkeypatch):
     assert engine.installed_age_days(today=date(2026, 8, 15)) is None
 
 
-def test_build_pip_command_channels_and_proxy():
+@pytest.mark.parametrize(
+    "machine,package",
+    [
+        ("AMD64", "yt-dlp[default,deno]"),    # Windows x64
+        ("x86_64", "yt-dlp[default,deno]"),   # Linux, macOS Intel
+        ("aarch64", "yt-dlp[default,deno]"),  # Linux ARM has a Deno wheel
+        ("arm64", "yt-dlp[default,deno]"),    # macOS Apple silicon too
+        ("ARM64", "yt-dlp[default]"),         # Windows on ARM: no Deno wheel
+    ],
+)
+def test_engine_package_matches_pyproject_dependency(machine, package):
+    # The update installs the same extras as pyproject's two yt-dlp lines, so an update
+    # never drops Deno, and installs it for an older environment that lacks it.
+    assert engine.engine_package(machine) == package
+
+
+def test_build_pip_command_channels_and_proxy(monkeypatch):
+    monkeypatch.setattr(engine.platform, "machine", lambda: "AMD64")
     stable = engine._build_pip_command("stable")
     assert stable[0] == sys.executable
     assert stable[1:5] == ["-m", "pip", "install", "-U"]
-    assert stable[-1] == "yt-dlp[default]"
+    assert stable[-1] == "yt-dlp[default,deno]"
     assert "--pre" not in stable
 
     nightly = engine._build_pip_command("nightly")
-    assert "--pre" in nightly and nightly[-1] == "yt-dlp[default]"
+    assert "--pre" in nightly and nightly[-1] == "yt-dlp[default,deno]"
 
     proxied = engine._build_pip_command("stable", proxy="http://p:8080")
     assert proxied[proxied.index("--proxy") + 1] == "http://p:8080"
@@ -69,14 +86,6 @@ def test_update_engine_success_reports_before_after(monkeypatch):
     assert "2026.07.04 -> 2026.08.19" in msg
     assert [c if c == "probe" else c[0] for c in calls] == ["probe", "pip", "probe"]
     assert "--pre" in calls[1][1]  # nightly channel propagated to pip
-
-
-def test_update_engine_refuses_in_frozen_build(monkeypatch):
-    monkeypatch.setattr(engine.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(engine.subprocess, "run", lambda *a, **k: pytest.fail("spawned a process"))
-    assert engine.can_self_update() is False
-    ok, msg = engine.update_engine()
-    assert not ok and msg == engine.FROZEN_UPDATE_NOTICE
 
 
 def test_update_engine_no_op_is_visible(monkeypatch):

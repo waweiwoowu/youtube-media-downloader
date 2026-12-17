@@ -20,7 +20,7 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
 | `resilience/config.py` | `config.py` loads `clients.yaml` into a `ResilienceConfig` with its `LadderStep`s, and caches it for the process |
 | `resilience/strategies.py` | `strategies.py` turns an `AttemptParams` into a yt-dlp options overlay (pure — no instance mutation), and resolves the ladder into attempts (`build_attempts`) |
 | `resilience/policy.py` | `policy.py`'s `run_with_resilience` runs the base attempt and, on `ForbiddenError`, walks the ladder (fail-fast on a non-403 first attempt; tolerant of per-step failures) |
-| `resilience/engine.py` | `engine.py` checks and updates yt-dlp (`update_engine`, `latest_release`, `python_satisfies`, `can_self_update`) |
+| `resilience/engine.py` | `engine.py` checks and updates yt-dlp (`update_engine`, `latest_release`, `python_satisfies`) |
 | `resilience/engine_state.py` | The per-user state file, outside the repo |
 | `resilience/headers.py` | The UA pool, used only when `user_agents.enabled` is on |
 | `launcher.py` | `ytmd.launcher`: runs the GUI as a child, and updates the engine between runs |
@@ -44,7 +44,7 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
   `formats.audio.primary` to label the source stream and size the WAV, and yt-dlp's video pick
   (codec included) to list the MP4's choices, so the two must agree.
 - **An engine update needs a fresh process (source/venv installs).** pip can't hot-reload an
-  imported `yt_dlp`. So `run_gui.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
+  imported `yt_dlp`. So `start.bat` / `ytmd-gui` start `ytmd.launcher`, which runs the GUI as a
   child. Every GUI update action (menu, startup notice, 403 prompt) exits with
   `EXIT_UPDATE_REQUESTED` (42), refused while a download runs. The launcher then updates on the
   remembered channel, records the outcome, and relaunches. Check: `tests/unit/test_launcher.py`.
@@ -72,8 +72,6 @@ the update flow. The order of a 403 fix (engine first, then `clients.yaml`, then
   `probe()`). Symptom: a 403 while fetching the title never reaches the progressive fallback.
 - **A 403 after the whole ladder usually means a stale engine, not a missing step.** Run with
   `YTMD_LOG_LEVEL=DEBUG` to see each step fail before you reorder anything.
-- **A frozen build can't self-update** (`engine.can_self_update()` is `False`): every update action
-  shows `FROZEN_UPDATE_NOTICE` instead (`AGENTS.md` §9).
 
 ## Tests
 

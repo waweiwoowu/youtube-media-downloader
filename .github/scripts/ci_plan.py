@@ -40,8 +40,9 @@ Rules
   the "Record the verified tree" steps in ci.yml.
 * **Single component.** The package is one component, so there is no dependency graph to walk.
   The cross-file coupling that matters is a test reading a file outside ``src/`` and ``tests/``:
-  register such a file in TEST_INPUTS, or a change to it alone won't run pytest. Today that is
-  ``scripts/check_guides.py``, which ``tests/unit/test_check_guides.py`` loads by path. The only
+  register such a file in TEST_INPUTS, or a change to it alone won't run pytest. Today those are
+  ``scripts/check_guides.py`` and ``scripts/fetch_ffmpeg.py``, which their tests in
+  ``tests/unit/`` load by path. The only
   non-Python file the tests read is ``src/ytmd/resilience/clients.yaml``, already under ``src/``.
 
 ci.yml's workflow-level ``paths`` filter skips a run entirely for docs and files no check reads.
@@ -70,6 +71,7 @@ PYTHON_SUFFIXES = (".py", ".pyi", ".ipynb")  # what ruff lints
 # pattern, re-include it in ci.yml's `paths` filter too (`**/*.py` already is).
 TEST_INPUTS: tuple[str, ...] = (
     "scripts/check_guides.py",  # tests/unit/test_check_guides.py
+    "scripts/fetch_ffmpeg.py",  # tests/unit/test_fetch_ffmpeg.py
 )
 
 # (fnmatch pattern, kind, why). First match wins. `*` also matches `/`, so `docs/*` is the whole
@@ -113,7 +115,7 @@ RULES: tuple[tuple[str, str, str], ...] = (
     ("*.md", NONE, "Markdown"),
     # Files no check reads: nothing.
     ("*.bat", NONE, "Windows shim (not run in CI)"),
-    ("*.ico", NONE, "app icon (only the local .exe build reads it)"),
+    ("*.ico", NONE, "app icon, read by the GUI window"),
     (".claude/*", NONE, "Claude Code settings"),
     (".pre-commit-config.yaml", NONE, "pre-commit config (CI runs the tools directly)"),
     (".github/dependabot.yml", NONE, "Dependabot config"),

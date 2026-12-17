@@ -34,9 +34,9 @@ design folder is in the [design index](../.tasks/analysis/README.md).
   commits are allowed (squash and rebase merges are off), and head branches are deleted on merge.
   Read from `gh api repos/{owner}/{repo}`, its `branches/main/protection` and `rulesets`, and
   `gh api user` (`plan.name`).
-- **Standalone `.exe`:** built locally with `scripts/build_exe.py`. CI doesn't build it, and no
-  GitHub release carries one: every release's `assets` list is empty. It can't update its own
-  engine (`engine.can_self_update()`). Read from `gh api repos/{owner}/{repo}/releases`.
+- **No standalone `.exe`:** `[Unreleased]` removes the PyInstaller build, which no GitHub release
+  ever carried (every release's `assets` list is empty). The app runs from source only. Read from
+  `gh api repos/{owner}/{repo}/releases`.
 - **Development machine:** Windows 11; a Python 3.14.2 venv; Claude Code 2.1.332 (the CLI); Node 24.22.2;
   gh 2.103.3; git 2.51.2 with `core.autocrlf=true`. The pre-commit hook is installed (pre-commit 4.7.0, in the
   venv; 2026-11-27): `.git/hooks/pre-commit` runs ruff, mypy and, on Markdown changes, the guide
@@ -75,5 +75,3 @@ design folder is in the [design index](../.tasks/analysis/README.md).
 - **The 0.3.0 cycle:** the planned features go under `[Unreleased]`. Then comes another
   pre-release (`alpha` while features are still coming, `beta` once they aren't) or `v0.3.0`
   itself, which lists only what came after `0.3.0-alpha.2`. The steps: [Releasing](releasing.md).
-- **Optional, the owner's:** build the `.exe` and attach it to the `v0.3.0-alpha.2` release
-  ([Releasing](releasing.md), step 9). No release has carried one so far.

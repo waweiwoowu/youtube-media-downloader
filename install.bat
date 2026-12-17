@@ -1,19 +1,30 @@
 @echo off
+cd /d "%~dp0"
 echo YouTube Media Downloader - Installation Script
 echo ==============================================
+
+REM Python 3.11 or newer. Checked before anything else, so a too-old Python never removes a
+REM working environment. A missing python also fails here.
+python -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>&1
+if errorlevel 1 (
+    echo This app needs Python 3.11 or newer. Install it ^(see README^), then run install.bat again.
+    pause
+    exit /b 1
+)
 
 REM Check if virtual environment already exists
 if exist ".venv" (
     echo Virtual environment already exists.
-    set /p choice="Do you want to recreate it? (y/n): "
-    if /i "%choice%"=="y" (
-        echo Removing existing virtual environment...
-        rmdir /s /q .venv
-    ) else (
+    REM choice sets ERRORLEVEL, which is read when each line runs. A variable set by set /p
+    REM inside this block would be read before the question was asked.
+    choice /c YN /m "Recreate it"
+    if errorlevel 2 (
         echo Installation cancelled.
         pause
         exit /b 0
     )
+    echo Removing existing virtual environment...
+    rmdir /s /q .venv
 )
 
 echo.
@@ -21,7 +32,7 @@ echo Creating virtual environment...
 python -m venv .venv
 
 if errorlevel 1 (
-    echo Error: Failed to create virtual environment. Please ensure Python is installed.
+    echo Error: Failed to create virtual environment.
     pause
     exit /b 1
 )
@@ -37,8 +48,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo Installing Python dependencies...
-pip install -e .[dev]
+echo Installing the app and its dependencies...
+python -m pip install -e .
 
 if errorlevel 1 (
     echo Error: Failed to install dependencies.
@@ -47,18 +58,15 @@ if errorlevel 1 (
 )
 
 echo.
-echo =============================================
-echo Installation completed successfully!
+echo Checking for ffmpeg...
+python scripts\fetch_ffmpeg.py
+
+if errorlevel 1 (
+    echo Warning: the ffmpeg step failed. The app will start, and will say how to add ffmpeg.
+)
+
 echo.
-echo IMPORTANT: You still need to install ffmpeg manually:
-echo.
-echo 1. Download ffmpeg from: https://ffmpeg.org/download.html
-echo 2. Or get Windows binaries from: https://www.gyan.dev/ffmpeg/builds/
-echo 3. Add ffmpeg.exe to your system PATH
-echo 4. Or place ffmpeg.exe in the project directory for standalone builds
-echo.
-echo After installing ffmpeg, you can run the application with: run_gui.bat
-echo =============================================
+echo Done. Start the app with start.bat.
 echo.
 
 pause

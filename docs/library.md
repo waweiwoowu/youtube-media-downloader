@@ -223,11 +223,11 @@ print(message)   # "Download engine updated: yt-dlp 2026.07.04 -> 2026.08.19." /
 ```
 
 - `update_engine(channel="stable", proxy=None, timeout=600) -> (bool, str)` runs
-  `pip install -U "yt-dlp[default]"` against the running interpreter and reports the before → after
+  `pip install -U "yt-dlp[default,deno]"` (`yt-dlp[default]` on Windows on ARM, which has no Deno
+  package) against the running interpreter and reports the before → after
   version, both probed in a child process (so a no-op update is visible, and the caller never imports
   `yt_dlp` itself). **A process that has already imported `yt_dlp` keeps the old version until it
-  restarts** — pip can't hot-reload a loaded module. In a frozen build (`can_self_update()` is `False`)
-  it returns `(False, FROZEN_UPDATE_NOTICE)` without running anything.
+  restarts** — pip can't hot-reload a loaded module.
 - `is_update_recommended(installed, latest, age_days, channel="stable", python_ok=None) -> (bool, reason)`
   is the pure decision behind the GUI's update notice: a newer PyPI release → yes; the newest already
   installed → no; the 14-day age heuristic only when `latest` is `None` or on the nightly channel.

@@ -240,6 +240,67 @@ The designs are in `02` §4. Commit in this order: D1 first, so later commits do
 - **Done when:** the gate is green, D2's reproduction prints *"Removing existing virtual environment..."*, and the
   owner's check passes.
 
+**As built** (2026-12-17, `feat/windows-install-and-start`: D1 `7601eb8`, D2 `656244e`, D3 `9cfcb9a`, D4 `44ca82b`,
+D5 `66d5d69`):
+- **D1** as designed in `02` §4. The plan's `git grep` check finds only the new "No standalone `.exe`" wording.
+  **Beyond the plan:**
+  - `docs/status.md`: "Standalone `.exe`" became "No standalone `.exe`", and the owner's optional `.exe` step went,
+    since the merged code makes both false (as A3 did with "Switches").
+  - `docs/contributing.md` is now titled "Contributing", and the README and `docs/index.md` call it that.
+  - `docs/architecture.md`'s `scripts/` line now names `check_guides.py`.
+  - The icon path is a module constant in `gui/app.py`, computed from `__file__` the way `ffmpeg.py` finds the root.
+- **D2** as designed. `06` §9's reproduction against the fixed lines, run on 2026-12-17 (`rmdir` swapped for an
+  `echo`), from outside the folder, so it also tests `cd /d "%~dp0"`:
+  - answer Y: *"Recreate it [Y,N]?Y"*, *"Removing existing virtual environment..."*, `WOULD-RECREATE`, `REACHED-END`;
+  - answer N: *"Installation cancelled."*
+- **D3** as designed, with these choices:
+  - The Python check comes before the "recreate" question, so a too-old Python never removes a working environment.
+    It was run three ways: with the dev venv's 3.14 it passes; with no Python on `PATH` it prints the one line and
+    exits 1; the test itself, given `(3, 10, 12)`, exits 1.
+  - `fetch_ffmpeg.py` uses the app's own `find_ffmpeg()` (adding `src/` to the path when the package isn't
+    installed), prints a percentage while it downloads, and writes `ffmpeg.exe` through a `.part` file.
+  - **A real download, 2026-12-17:** gyan.dev answered **503** again, and the mirror served FFmpeg 9.1's
+    `essentials_build.zip`; the extracted `ffmpeg.exe` was 110,590,976 bytes. The skip path ran on this machine
+    (*"ffmpeg found at …\ffmpeg.exe; nothing to download."*).
+  - **Beyond the plan's file list:** `.claude/rules/tests.md` (the new test in the map), the `ci_plan.py` docstring,
+    `docs/contributing.md`'s CI table (`TEST_INPUTS`), and the README's quick-path line.
+- **D4** as designed, with these choices:
+  - The pip package function is public, `engine.engine_package(machine=None)`. `pyproject.toml`'s comment on
+    `yt-dlp-ejs` now says what it is: the challenge-solver scripts, not a runtime.
+  - **The lock:** `pip-compile --output-file=requirements.lock --strip-extras pyproject.toml` (the lock's own
+    command, **without** A4's `--upgrade`, so only `deno==2.9.9` was added), pip-tools 7.7.0, Python 3.14.2.
+    **A pip-tools quirk:** it writes the first yt-dlp line's marker onto the pin,
+    `yt-dlp==2026.12.12 ; platform_machine != "ARM64"`. So on Windows on ARM the lock alone installs no yt-dlp.
+    `docs/installation.md` says to use `pip install -e .` there. The lock wasn't hand-edited.
+  - **Checked in a fresh venv built from the lock**, not activated: `pip check` clean, `deno.exe` (101,419,296
+    bytes) beside `python.exe`, and yt-dlp's verbose probe of `jNQXAC9IVRw` reported `JS runtimes: deno-2.9.9,
+    node-24.22.2` and *"Solving JS challenges using deno"*, running the venv's `deno.exe`. pytest (320 passed) and
+    `pytest -m network` (1 passed) ran there too.
+  - **Beyond the plan's file list:** `docs/configuration.md` and `docs/library.md` (the requirement an update
+    installs), and the troubleshooting page's `pip install -U` line.
+- **D5** as designed, with these choices:
+  - `launcher.log_path()` is `engine_state.state_dir() / "logs" / "ytmd.log"`. When another instance still holds
+    the log, it is appended to rather than rotated.
+  - The GUI child gets `PYTHONIOENCODING=utf-8` and `PYTHONUNBUFFERED=1` when it writes to the log, so the file has
+    one encoding and loses nothing on a crash.
+  - An exception in the launcher itself is logged and treated as a crash (exit 1, the message box).
+  - **Checked under a real detached `pythonw`** (`Start-Process`), with a stand-in child that prints, logs
+    Traditional Chinese text and exits 3: `sys.stdout` was `None`, and the log held the launcher's line, the
+    child's stdout and its log line intact. The crash message was called with the log's path; it was patched,
+    so no dialog opened. `start.bat`'s "not installed" branch was run in an empty folder.
+  - **Beyond the plan's file list:** `docs/troubleshooting.md` gained *"The app doesn't open"* and the log's place in
+    *"Reading the logs"*; `docs/usage.md`'s *Logging* section names the log file.
+- **Verification:**
+  - The gate on the branch (dev venv, Python 3.14.2, yt-dlp 2026.12.12): 327 passed, 1 deselected; ruff and mypy
+    clean; the guide check had 0 failures. Its notes rose from 87 to 95, all in `.tasks/`: history that links the
+    deleted build files. The launch set is 14,059 characters, 1,559 over its budget (reported, not failed).
+  - **Not run:**
+    - CI (the PR's run; everything runs, because `pyproject.toml`, `requirements.lock` and the planner changed);
+    - the owner's check above, which is the only run of the real window under `start.bat`, of the real crash
+      dialog, and of an update from the GUI under `pythonw`;
+    - anything on Windows on ARM: the `ARM64` marker and `engine_package("ARM64")` rest on Python's documentation
+      and the tests (`06` §10).
+
 ## Phase E — ready for the public (PR 5, docs only)
 
 | # | Commit | Files |

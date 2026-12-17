@@ -1,8 +1,7 @@
-# Contributing & Building
+# Contributing
 
-How to set up a dev environment, run the gates, build the standalone executable, and the conventions to
-follow. The authoritative engineering rules are in [`AGENTS.md`](../AGENTS.md); this is the practical
-how-to.
+How to set up a dev environment, run the gates, and the conventions to follow. The authoritative
+engineering rules are in [`AGENTS.md`](../AGENTS.md); this is the practical how-to.
 
 - [Dev setup](#dev-setup)
 - [Tests](#tests)
@@ -13,7 +12,6 @@ how-to.
 - [Project layout](#project-layout)
 - [Conventions](#conventions)
 - [Agent git guard](#agent-git-guard)
-- [Building the standalone .exe](#building-the-standalone-exe)
 
 ## Dev setup
 
@@ -25,6 +23,9 @@ pip install -e ".[dev]"          # app + pytest, pytest-mock, ruff, mypy
 
 Run the dev tools via the **venv interpreter** so they see the editable install and the deps, e.g.
 `.venv\Scripts\python.exe -m pytest`. See [Installation](installation.md) for ffmpeg.
+
+`start.bat` runs the app on `pythonw`, with no console. To see its output as it happens, start it
+with `.venv\Scripts\python.exe -m ytmd.launcher` instead.
 
 ## Tests
 
@@ -107,7 +108,7 @@ files what the rest of the job runs. Keep it green. Network tests never run in C
 | Change | What runs |
 | --- | --- |
 | `src/**` (code or package data such as `clients.yaml`) | ruff on the changed files, mypy, pytest |
-| `tests/**`, and the files a test reads (`TEST_INPUTS`: `scripts/check_guides.py`) | ruff on the changed files, pytest |
+| `tests/**`, and the files a test reads (`TEST_INPUTS`: `scripts/check_guides.py`, `scripts/fetch_ffmpeg.py`) | ruff on the changed files, pytest |
 | Other Python files (`scripts/*.py`, …) | ruff on the changed files |
 | `.gitignore`, `.gitattributes`, `.editorconfig`, a ruff config | ruff over every file |
 | `pyproject.toml`, `requirements.lock`, `README.md`, `LICENSE`, the CI workflow or its scripts, any file the planner doesn't recognise | everything |
@@ -218,25 +219,3 @@ Personal allow rules (one-off commands, paths on your machine) go in an untracke
 `.claude/settings.local.json`, never in the committed file. Let Claude Code create it (it adds the
 file to your global git excludes), or exclude it yourself. Don't add it to `.gitignore`, which would
 trigger a full CI lint run.
-
-## Building the standalone .exe
-
-Produces a single Windows executable that bundles ffmpeg and `clients.yaml` and needs no Python on the
-target machine.
-
-```bash
-python scripts/fetch_ffmpeg.py     # ensure ffmpeg.exe is at the repo root
-python scripts/build_exe.py        # -> dist/YouTubeMediaDownloader.exe
-```
-
-- [`scripts/build_exe.py`](../scripts/build_exe.py) wraps PyInstaller (`--onefile --windowed`),
-  collects all `ytmd` submodules, and bundles `ffmpeg.exe`, the icon, and
-  `resilience/clients.yaml` as package data. It installs the `build` extra (PyInstaller) if missing.
-- [`build.bat`](../build.bat) is a thin shim over it (activates the venv, runs the script).
-- The PyInstaller entry script is [`scripts/launch_gui.py`](../scripts/launch_gui.py) (trivial — it
-  just imports `ytmd.gui.main`).
-- The `.exe` **can't update its download engine** (`yt-dlp` is baked in, and there's no pip or
-  launcher); the GUI shows a "run from source" notice instead. Rebuild to pick up a newer engine.
-
-> After building, smoke-test the `.exe`: launch it, fetch a URL, and do one download to confirm ffmpeg
-> and `clients.yaml` resolve inside the bundle.

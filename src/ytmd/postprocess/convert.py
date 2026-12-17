@@ -14,8 +14,8 @@ def mp3_to_wav(mp3_path):
     """Convert an MP3 file to a 16-bit PCM WAV alongside it; returns the new ``.wav`` path.
 
     Runs ffmpeg itself rather than going through pydub, which first probes the file with
-    ``ffprobe`` — a binary that ``scripts/fetch_ffmpeg.py`` and the frozen build don't ship,
-    so MP3 + WAV downloads failed at this step. Decoding needs only ffmpeg.
+    ``ffprobe`` — a binary that ``scripts/fetch_ffmpeg.py`` doesn't fetch, so MP3 + WAV
+    downloads failed at this step. Decoding needs only ffmpeg.
     """
     ffmpeg = find_ffmpeg()
     if ffmpeg is None:
