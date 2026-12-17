@@ -88,14 +88,24 @@ class YouTubeDownloaderApp:
         self.var_wav = tk.BooleanVar()
         self.var_mp3 = tk.BooleanVar(value=True)  # MP3 is ticked by default
         self.var_mp4 = tk.BooleanVar()
+        # Tags and cover art for MP3/MP4: on by default; like the other picks, the choice
+        # carries over to the next video.
+        self.var_tags = tk.BooleanVar(value=True)
         format_frame = tk.Frame(root)
         format_frame.grid(row=2, column=1, sticky="w", padx=5, pady=5)
-        self.wav_cb = tk.Checkbutton(format_frame, text="WAV", variable=self.var_wav, state="disabled", command=self._on_format_toggled)
-        self.mp3_cb = tk.Checkbutton(format_frame, text="MP3", variable=self.var_mp3, state="disabled", command=self._on_format_toggled)
-        self.mp4_cb = tk.Checkbutton(format_frame, text="MP4", variable=self.var_mp4, state="disabled", command=self._on_format_toggled)
+        toggles = tk.Frame(format_frame)
+        toggles.pack(anchor="w")
+        self.wav_cb = tk.Checkbutton(toggles, text="WAV", variable=self.var_wav, state="disabled", command=self._on_format_toggled)
+        self.mp3_cb = tk.Checkbutton(toggles, text="MP3", variable=self.var_mp3, state="disabled", command=self._on_format_toggled)
+        self.mp4_cb = tk.Checkbutton(toggles, text="MP4", variable=self.var_mp4, state="disabled", command=self._on_format_toggled)
         self.wav_cb.pack(side="left")
         self.mp3_cb.pack(side="left")
         self.mp4_cb.pack(side="left")
+        tags_row = tk.Frame(format_frame)  # a second line, so the window keeps its width
+        tags_row.pack(anchor="w")
+        self.tags_cb = tk.Checkbutton(tags_row, text="Add tags and cover art", variable=self.var_tags, state="disabled")
+        self.tags_cb.pack(side="left")
+        tk.Label(tags_row, text="(MP3, MP4: title, artist, thumbnail)", fg="gray", font=('Arial', 8)).pack(side="left", padx=5)
 
         # --- Quality pickers (rows 3-5) ---
         # Filled from the fetched video's streams — the same fetch that sets the filename, so
@@ -229,6 +239,7 @@ class YouTubeDownloaderApp:
         self.wav_cb.config(state=state)
         self.mp3_cb.config(state=state)
         self.mp4_cb.config(state=state)
+        self.tags_cb.config(state=state)
         self._sync_quality_widgets(enabled)
         filename_not_empty = self.filename_entry.get().strip() != ""
         self.convert_btn.config(state=state if enabled and filename_not_empty else "disabled")
@@ -271,12 +282,13 @@ class YouTubeDownloaderApp:
     def _selected_quality(self):
         """The pickers' current values as a QualitySelection (the top video entry = no cap)."""
         if self._quality is None:
-            return QualitySelection(audio_kbps=self._audio_kbps)
+            return QualitySelection(audio_kbps=self._audio_kbps, tags=self.var_tags.get())
         v = self.video_quality_cb.current()
         a = self.audio_quality_cb.current()
         return QualitySelection(
             max_height=self._quality.video[v].height if v > 0 else None,
             audio_kbps=self._quality.audio[a].kbps if a >= 0 else None,
+            tags=self.var_tags.get(),
         )
 
     def _sync_quality_widgets(self, enabled):
@@ -390,6 +402,7 @@ class YouTubeDownloaderApp:
         self.wav_cb.config(state="disabled")
         self.mp3_cb.config(state="disabled")
         self.mp4_cb.config(state="disabled")
+        self.tags_cb.config(state="disabled")
         self._show_quality_options(None)
         self._sync_quality_widgets(False)
         self.convert_btn.config(state="disabled")
