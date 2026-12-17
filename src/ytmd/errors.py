@@ -66,8 +66,24 @@ def friendly_message(error):
     return text
 
 
+def _http_status(error):
+    """The HTTP status an exception carries: ``status`` on yt-dlp's ``HTTPError`` (and on
+    :class:`ForbiddenError`), ``code`` on urllib's. ``None`` when it has none."""
+    for attr in ("status", "code"):
+        value = getattr(error, attr, None)
+        if isinstance(value, int) and not isinstance(value, bool) and 100 <= value <= 599:
+            return value
+    return None
+
+
 def is_forbidden(error):
-    """Heuristic: does this error look like an HTTP 403 / Forbidden?"""
+    """Is this an HTTP 403 / Forbidden? The first HTTP status in the cause chain decides;
+    only when no link carries one does the message text ("403", "Forbidden") decide, so a
+    404 for a video titled "Error 403" doesn't walk the 403 ladder."""
+    for link in _cause_chain(error):
+        status = _http_status(link)
+        if status is not None:
+            return status == 403
     text = str(error)
     return "403" in text or "Forbidden" in text
 

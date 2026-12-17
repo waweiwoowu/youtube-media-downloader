@@ -4,12 +4,17 @@ Also pins the duplicate-"Video unavailable"-key fix: the value that wins is the
 one kept after the redundant entry was removed in Phase 0.
 """
 
+import io
+import urllib.error
+
 import pytest
-from yt_dlp.networking.exceptions import TransportError
-from yt_dlp.utils import DownloadError
+from yt_dlp.networking import Response
+from yt_dlp.networking.exceptions import HTTPError, TransportError
+from yt_dlp.utils import DownloadError, ExtractorError
 
 from ytmd.errors import (
     DownloadFailedError,
+    ForbiddenError,
     OutputDirectoryError,
     YtmdError,
     friendly_message,
@@ -70,7 +75,45 @@ def test_unknown_error_returned_verbatim():
     ],
 )
 def test_is_forbidden_detects_403(err, forbidden):
+    # No HTTP status anywhere in the chain: the message text decides, as before.
     assert is_forbidden(Exception(err)) is forbidden
+
+
+def _yt_dlp_http_failure(status, reason, message):
+    """What yt-dlp raises for an HTTP failure: DownloadError -> ExtractorError -> HTTPError."""
+    response = Response(io.BytesIO(b""), "https://www.youtube.com/", {}, status=status, reason=reason)
+    cause = ExtractorError(message, cause=HTTPError(response))
+    return DownloadError(f"ERROR: {cause}", (ExtractorError, cause, None))
+
+
+def test_is_forbidden_reads_the_http_status_of_a_403():
+    error = _yt_dlp_http_failure(403, "Forbidden", "Unable to download webpage")
+    assert is_forbidden(error) is True
+
+
+def test_is_forbidden_ignores_403_in_the_text_of_another_http_status():
+    # A 404 whose message happens to say "403" (here, a video titled "Error 403").
+    error = _yt_dlp_http_failure(404, "Not Found", "Unable to download 'Error 403 explained'")
+    assert "403" in str(error)
+    assert is_forbidden(error) is False
+
+
+def test_is_forbidden_ignores_forbidden_in_the_text_of_another_http_status():
+    error = _yt_dlp_http_failure(429, "Too Many Requests", "Forbidden fruit: the movie")
+    assert is_forbidden(error) is False
+
+
+@pytest.mark.parametrize("code,forbidden", [(403, True), (404, False)])
+def test_is_forbidden_reads_the_code_of_a_urllib_http_error(code, forbidden):
+    error = urllib.error.HTTPError("https://www.youtube.com/", code, "reason", None, None)
+    try:
+        raise RuntimeError("download failed") from error
+    except RuntimeError as wrapped:
+        assert is_forbidden(wrapped) is forbidden
+
+
+def test_is_forbidden_recognises_a_forbidden_error():
+    assert is_forbidden(ForbiddenError("blocked")) is True
 
 
 @pytest.mark.parametrize(

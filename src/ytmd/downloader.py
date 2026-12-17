@@ -152,7 +152,7 @@ class YouTubeMediaDownloader:
                 return result
         except Exception as e:
             self.logger.error(f"Video info extraction failed: {str(e)}")
-            # Network first: its checks are specific; is_forbidden matches "403" anywhere.
+            # Network first: is_forbidden falls back to the text, where "403" may appear anywhere.
             if is_network_error(e):
                 raise NetworkError(network_message(e)) from e
             if is_forbidden(e):

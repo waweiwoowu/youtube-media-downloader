@@ -193,7 +193,10 @@ YtmdError
 ```
 
 `is_network_error(e)` and `is_forbidden(e)` classify yt-dlp errors at the boundary (network first —
-it inspects the exception's cause chain, so it works with localized Windows messages too); `friendly_message(e)` maps known failures
+it inspects the exception's cause chain, so it works with localized Windows messages too).
+`is_forbidden` answers from the first HTTP status in the cause chain (`status` on yt-dlp's
+`HTTPError`), and reads the text for "403" / "Forbidden" only when no link carries one, so a 404
+that merely mentions "403" never walks the ladder. `friendly_message(e)` maps known failures
 ("Sign in to confirm…", "Private video", "Copyright", …) to user-facing text.
 
 ## ffmpeg & post-processing
