@@ -9,6 +9,7 @@ Two front-ends drive the same engine: a **GUI** and a **CLI**. Both ultimately c
   - [Keeping the download engine current](#keeping-the-download-engine-current)
 - [CLI](#cli)
 - [Output formats](#output-formats)
+  - [Tags and cover art](#tags-and-cover-art)
 - [Filenames & output folder](#filenames--output-folder)
 - [Proxies](#proxies)
 - [Logging](#logging)
@@ -33,6 +34,9 @@ Workflow:
 5. **Tick one or more formats** (WAV / MP3 / MP4; **MP3** is ticked by default) — each shows its
    estimated file size — **pick a quality** if you want something other than the default (see
    [Choosing quality](#choosing-quality)), and click **Download**. Progress shows in the bar.
+   **Add tags and cover art**, under the formats, is ticked by default: the MP3 and MP4 get the
+   video's title, artist and thumbnail ([Tags and cover art](#tags-and-cover-art)). Untick it for
+   bare files; like the other picks, the choice carries over to the next video.
 6. **Help → Update download engine** updates `yt-dlp` — the first thing to try when downloads start
    failing with 403 (see [Troubleshooting](troubleshooting.md)). The window closes, the engine updates,
    and the app reopens by itself and reports the result (e.g. `yt-dlp 2026.07.04 -> 2026.08.19`). If a
@@ -86,7 +90,7 @@ shows them.
 
 ```bash
 ytmd <url> [--mp3] [--wav] [--mp4] [--video-quality HEIGHT] [--audio-quality KBPS]
-           [-o DIR] [--name NAME] [--proxy URL]
+           [--no-tags] [-o DIR] [--name NAME] [--proxy URL]
 ytmd <url>                      # no format flags -> extract-only (lists qualities + sizes)
 ytmd --check-engine [--proxy URL]
 ytmd --update-engine [--channel stable|nightly] [--proxy URL]
@@ -100,6 +104,7 @@ ytmd --update-engine [--channel stable|nightly] [--proxy URL]
 | `--mp4` | download video as MP4 | off |
 | `--video-quality HEIGHT` | cap the MP4 resolution, e.g. `1080`, `720` (the largest available at or under it; the smallest if none fits) | best available |
 | `--audio-quality KBPS` | MP3 bitrate: `320`, `256`, `192`, `128`, `96` | `192` |
+| `--no-tags` | leave out the tags and cover art ([Tags and cover art](#tags-and-cover-art)) | tags and cover added to MP3 and MP4 |
 | `-o`, `--output-dir DIR` | output directory | `./downloads` |
 | `--name NAME` | output filename without extension | the video title |
 | `--proxy URL` | proxy for yt-dlp; also used by `--check-engine` / `--update-engine` | none |
@@ -144,6 +149,9 @@ ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --wav -o ./out --name song
 
 # A 720p MP4 and a 320 kbps MP3
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp4 --video-quality 720 --mp3 --audio-quality 320
+
+# An MP3 without tags or cover art
+ytmd "https://youtu.be/dQw4w9WgXcQ" --mp3 --no-tags
 
 # Through a SOCKS proxy
 ytmd "https://youtu.be/dQw4w9WgXcQ" --mp3 --proxy socks5://127.0.0.1:1080
@@ -192,6 +200,22 @@ its own for a WAV straight from the source.
 
 A format is only offered/attempted if it's actually available for that video (e.g. an audio-only
 upload won't offer MP4).
+
+### Tags and cover art
+
+By default the MP3 and the MP4 carry the video's **tags** (title, artist or uploader, upload date, the
+video's address and its description) and its **thumbnail as cover art**, so a music player or phone
+shows a name and a picture instead of a file name. Untick **Add tags and cover art** in the GUI, or
+pass `--no-tags`, for files without them.
+
+- These are the same steps as yt-dlp's `--embed-metadata --embed-thumbnail --convert-thumbnails jpg`:
+  the thumbnail is converted to JPEG, ffmpeg writes the tags, and the cover goes in with ffmpeg (MP3)
+  or mutagen (MP4, installed with yt-dlp). They add a few seconds and about the size of the picture.
+- **The WAV is never tagged:** WAV's tag support is poor. MP3 + WAV still downloads the MP3 once,
+  cover included, and the converted WAV holds the audio alone.
+- **On YouTube "Topic" uploads** (auto-generated music channels), the artist tag also lists the
+  songwriters, because that is what yt-dlp reads from YouTube.
+- If the thumbnail can't be fetched, the download still succeeds, without a cover.
 
 ## Filenames & output folder
 
