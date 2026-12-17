@@ -37,8 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pinned dependencies refreshed** in `requirements.lock`: yt-dlp 2026.12.12 (from 2026.3.17),
   yt-dlp-ejs 0.9.0, websockets 17.4, urllib3 2.8.1, certifi 2026.11.20, mutagen 1.48.1,
   pycryptodomex 3.24.2, charset-normalizer 3.5.3, idna 3.22, PyYAML 6.0.5 and brotli 1.2.1.
+- **Library: every download failure is now a `YtmdError`.** An output directory that can't be
+  written raises `OutputDirectoryError`, and a failure no other type names raises
+  `DownloadFailedError` (its `__cause__` is the raw error); both were a bare `Exception`. The
+  messages are unchanged, so the GUI and CLI show the same text.
 
 ### Fixed
+- **A failure that merely mentions "403" no longer walks the 403 recovery ladder.** The 403 check
+  now reads the HTTP status yt-dlp's error carries, and falls back to the message text only when
+  there is none, so a 404 for a video titled "Error 403" fails at once with its own message.
 - **Downloading an MP4 again now replaces the earlier file, after asking.** yt-dlp kept an existing
   MP4 of the same name and only re-tagged it, so ticking *Compatible* and downloading again still
   left the AV1 file. A download now replaces a file of the same name, as MP3 and WAV already did.

@@ -181,6 +181,31 @@ Then `docs(analysis): record Phase B`.
 - **Done when:** the gate is green, and `pytest -m network` passes once on the development machine (record the
   output in the note).
 
+**As built** (2026-12-17, `refactor/final-cleanups`: C1 `42645fe`, C2 `3b39140`, C3 `92e6a60`):
+- **C1** as designed in `02` §3. `OutputDirectoryError` and `DownloadFailedError` keep the old messages. The GUI
+  catches `Exception` and the CLI lets errors through, so neither front-end changed. **Beyond the plan's file
+  list:** `docs/architecture.md` (the hierarchy) and `docs/library.md` (the import, the list, and the sentence that
+  promised "a generic `Exception`"). `AGENTS.md` §4's list was left as it is: it names the types to branch on, not
+  every type, and the launch set is already over its budget.
+- **C2:** `errors._http_status()` reads `status`, then `code`, as an int from 100 to 599. `is_forbidden()` answers
+  from the first link in the cause chain that has one. A real 403 arrives as `DownloadError` → `ExtractorError` →
+  `HTTPError(status=403)` (checked on yt-dlp 2026.12.12), which `_cause_chain` already walked. `ForbiddenError`'s
+  class `status = 403` counts too. The tests build that chain with yt-dlp's own classes: a 403 → yes; a 404 that
+  says "403" and a 429 that says "Forbidden" → no; urllib's `code` 403 and 404; the text-only cases unchanged.
+  The probe's comment and `docs/architecture.md` describe the new order.
+- **C3:** `tests/network/test_smoke.py` downloads **`jNQXAC9IVRw`**, not `BaW_jenozKc`, which is unavailable (Phase
+  B's note). It checks the path, a non-empty file, a `TIT2` title and an `APIC` cover (mutagen), and skips without
+  ffmpeg. **Beyond the plan:** `docs/contributing.md` names it, as the release check.
+- **Verification:**
+  - The gate on the branch (dev venv, Python 3.14.2, yt-dlp 2026.12.12): 308 passed, 1 deselected; ruff and mypy
+    clean; the guide check had 0 failures.
+  - `pytest -m network`, on the development machine with the local `ffmpeg.exe`:
+    `tests/network/test_smoke.py::test_mp3_download_has_audio_a_title_tag_and_a_cover PASSED`,
+    *1 passed, 308 deselected in 7.20s*.
+  - Each new test was seen failing before its change (C1: the import; C2: four of the new cases).
+  - **Not run:** CI (the PR's run). The planner, given the branch's files, plans ruff on the five changed Python
+    files, mypy and pytest, on the PR Pythons (3.11 and 3.15).
+
 ## Phase D — one way to install and start on Windows (PR 4)
 
 The designs are in `02` §4. Commit in this order: D1 first, so later commits don't edit build code about to go.

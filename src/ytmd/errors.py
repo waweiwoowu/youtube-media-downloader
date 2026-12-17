@@ -30,6 +30,15 @@ class PostProcessError(YtmdError):
     """ffmpeg post-processing failed."""
 
 
+class OutputDirectoryError(YtmdError):
+    """The output directory can't be created or written to."""
+
+
+class DownloadFailedError(YtmdError):
+    """A download failed for a reason none of the other types names. Its message is the
+    friendly one; the raw error is its ``__cause__``. (Not yt-dlp's ``DownloadError``.)"""
+
+
 class NetworkError(YtmdError):
     """The request never reached YouTube (DNS lookup failed, connection refused/reset,
     timeout). A local connectivity problem: retrying once the network is back fixes it;
@@ -57,8 +66,24 @@ def friendly_message(error):
     return text
 
 
+def _http_status(error):
+    """The HTTP status an exception carries: ``status`` on yt-dlp's ``HTTPError`` (and on
+    :class:`ForbiddenError`), ``code`` on urllib's. ``None`` when it has none."""
+    for attr in ("status", "code"):
+        value = getattr(error, attr, None)
+        if isinstance(value, int) and not isinstance(value, bool) and 100 <= value <= 599:
+            return value
+    return None
+
+
 def is_forbidden(error):
-    """Heuristic: does this error look like an HTTP 403 / Forbidden?"""
+    """Is this an HTTP 403 / Forbidden? The first HTTP status in the cause chain decides;
+    only when no link carries one does the message text ("403", "Forbidden") decide, so a
+    404 for a video titled "Error 403" doesn't walk the 403 ladder."""
+    for link in _cause_chain(error):
+        status = _http_status(link)
+        if status is not None:
+            return status == 403
     text = str(error)
     return "403" in text or "Forbidden" in text
 

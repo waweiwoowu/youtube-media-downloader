@@ -17,10 +17,12 @@ from ytmd.core.quality import QualitySelection, build_quality_options, quality_o
 from ytmd.core.sanitize import sanitize_title
 from ytmd.core.url import process_playlist_url
 from ytmd.errors import (
+    DownloadFailedError,
     ExtractionError,
     ForbiddenError,
     FormatUnavailableError,
     NetworkError,
+    OutputDirectoryError,
     PostProcessError,
     YtmdError,
     friendly_message,
@@ -150,7 +152,7 @@ class YouTubeMediaDownloader:
                 return result
         except Exception as e:
             self.logger.error(f"Video info extraction failed: {str(e)}")
-            # Network first: its checks are specific; is_forbidden matches "403" anywhere.
+            # Network first: is_forbidden falls back to the text, where "403" may appear anywhere.
             if is_network_error(e):
                 raise NetworkError(network_message(e)) from e
             if is_forbidden(e):
@@ -340,7 +342,7 @@ class YouTubeMediaDownloader:
 
         self._wait_for_rate_limit()
         if not self._ensure_output_dir(output_dir):
-            raise Exception(f"Cannot write to output directory: {output_dir}")
+            raise OutputDirectoryError(f"Cannot write to output directory: {output_dir}")
 
         filename = filename or self.safe_title
         kind = "audio" if profile.key in ("mp3", "wav") else "video"
@@ -360,7 +362,7 @@ class YouTubeMediaDownloader:
         except YtmdError:
             raise  # already typed with a user-facing message (e.g. NetworkError)
         except Exception as e:
-            raise Exception(friendly_message(e)) from e
+            raise DownloadFailedError(friendly_message(e)) from e
 
     def download_audio_mp3(
         self, output_dir=DEFAULT_OUTPUT_DIR, filename=None, bitrate=None, tags=True

@@ -187,11 +187,16 @@ YtmdError
 ├── ForbiddenError         # HTTP 403 / bot-gate — drives the ladder (status = 403)
 ├── FormatUnavailableError # requested output format not available for this video
 ├── NetworkError           # YouTube unreachable (DNS lookup, refused/reset connection, timeout)
-└── PostProcessError       # ffmpeg failure
+├── OutputDirectoryError   # the output directory can't be created or written to
+├── PostProcessError       # ffmpeg failure
+└── DownloadFailedError    # any other download failure (friendly message; raw error as __cause__)
 ```
 
 `is_network_error(e)` and `is_forbidden(e)` classify yt-dlp errors at the boundary (network first —
-it inspects the exception's cause chain, so it works with localized Windows messages too); `friendly_message(e)` maps known failures
+it inspects the exception's cause chain, so it works with localized Windows messages too).
+`is_forbidden` answers from the first HTTP status in the cause chain (`status` on yt-dlp's
+`HTTPError`), and reads the text for "403" / "Forbidden" only when no link carries one, so a 404
+that merely mentions "403" never walks the ladder. `friendly_message(e)` maps known failures
 ("Sign in to confirm…", "Private video", "Copyright", …) to user-facing text.
 
 ## ffmpeg & post-processing

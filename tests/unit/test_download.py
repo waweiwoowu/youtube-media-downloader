@@ -15,7 +15,14 @@ from yt_dlp.postprocessor import (
 import ytmd.downloader as downloader_mod
 from ytmd.core.formats import MP3_PROFILE, MP4_PROFILE, WAV_PROFILE
 from ytmd.core.quality import QualitySelection
-from ytmd.errors import ForbiddenError, NetworkError, PostProcessError
+from ytmd.errors import (
+    DownloadFailedError,
+    ForbiddenError,
+    NetworkError,
+    OutputDirectoryError,
+    PostProcessError,
+    YtmdError,
+)
 
 _DNS_FAILURE = (
     "ERROR: [youtube] abc: Unable to download API page: HTTPSConnection("
@@ -290,3 +297,33 @@ def test_download_format_keeps_network_error_typed_without_walking_the_ladder(ba
     with pytest.raises(NetworkError, match="Check your internet connection"):
         bare._download_format(MP3_PROFILE, "outdir", "name")
     assert len(attempts) == 1
+
+
+def _ready_for_download(bare, monkeypatch):
+    bare._info = {}
+    bare._available_formats = {"mp3": True, "wav": True, "mp4": True}
+    bare.last_download_time = 0
+    bare.min_download_interval = 0
+    monkeypatch.setattr(downloader_mod, "find_ffmpeg", lambda: "/opt/ffmpeg")
+
+
+def test_download_format_raises_typed_error_for_an_unwritable_output_dir(bare, monkeypatch):
+    _ready_for_download(bare, monkeypatch)
+    monkeypatch.setattr(bare, "_ensure_output_dir", lambda output_dir: False)
+    with pytest.raises(OutputDirectoryError, match="Cannot write to output directory: outdir"):
+        bare._download_format(MP3_PROFILE, "outdir", "name")
+
+
+def test_download_format_raises_typed_error_for_any_other_failure(bare, monkeypatch):
+    # A non-403, non-network failure fails fast and keeps the friendly message, but as a
+    # YtmdError a library caller can catch, not a bare Exception.
+    _ready_for_download(bare, monkeypatch)
+    monkeypatch.setattr(bare, "_ensure_output_dir", lambda output_dir: True)
+    monkeypatch.setattr(
+        bare, "_create_ydl", lambda opts=None: _FakeYDL(RuntimeError("This is a Private video"))
+    )
+    with pytest.raises(DownloadFailedError) as raised:
+        bare._download_format(MP3_PROFILE, "outdir", "name")
+    assert isinstance(raised.value, YtmdError)
+    assert str(raised.value) == "This video is private and cannot be downloaded."
+    assert isinstance(raised.value.__cause__, RuntimeError)
