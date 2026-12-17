@@ -30,6 +30,15 @@ class PostProcessError(YtmdError):
     """ffmpeg post-processing failed."""
 
 
+class OutputDirectoryError(YtmdError):
+    """The output directory can't be created or written to."""
+
+
+class DownloadFailedError(YtmdError):
+    """A download failed for a reason none of the other types names. Its message is the
+    friendly one; the raw error is its ``__cause__``. (Not yt-dlp's ``DownloadError``.)"""
+
+
 class NetworkError(YtmdError):
     """The request never reached YouTube (DNS lookup failed, connection refused/reset,
     timeout). A local connectivity problem: retrying once the network is back fixes it;

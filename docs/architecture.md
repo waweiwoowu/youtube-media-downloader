@@ -187,7 +187,9 @@ YtmdError
 ├── ForbiddenError         # HTTP 403 / bot-gate — drives the ladder (status = 403)
 ├── FormatUnavailableError # requested output format not available for this video
 ├── NetworkError           # YouTube unreachable (DNS lookup, refused/reset connection, timeout)
-└── PostProcessError       # ffmpeg failure
+├── OutputDirectoryError   # the output directory can't be created or written to
+├── PostProcessError       # ffmpeg failure
+└── DownloadFailedError    # any other download failure (friendly message; raw error as __cause__)
 ```
 
 `is_network_error(e)` and `is_forbidden(e)` classify yt-dlp errors at the boundary (network first —

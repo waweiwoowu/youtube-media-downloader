@@ -8,7 +8,15 @@ import pytest
 from yt_dlp.networking.exceptions import TransportError
 from yt_dlp.utils import DownloadError
 
-from ytmd.errors import friendly_message, is_forbidden, is_network_error, network_message
+from ytmd.errors import (
+    DownloadFailedError,
+    OutputDirectoryError,
+    YtmdError,
+    friendly_message,
+    is_forbidden,
+    is_network_error,
+    network_message,
+)
 
 # What yt-dlp raised in a real offline run (Windows, DNS down).
 _DNS_FAILURE = (
@@ -97,3 +105,8 @@ def test_network_message_names_the_host_that_failed_to_resolve():
     assert "DNS lookup for www.youtube.com failed" in message
     assert "Check your internet connection" in message
     assert "connection failed" in network_message(Exception("Connection refused"))
+
+
+@pytest.mark.parametrize("error_type", [OutputDirectoryError, DownloadFailedError])
+def test_download_failures_are_ytmd_errors(error_type):
+    assert issubclass(error_type, YtmdError)
