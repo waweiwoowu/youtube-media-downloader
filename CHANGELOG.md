@@ -22,8 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   about 1080p (on that video, 1080p60). It's a preference, not a filter: a video without H.264
   still downloads, in the codec yt-dlp ranks next (VP9 before AV1). Off by default. Each video
   quality now names its codec, and the resolution list and size estimates follow the choice.
-  GUI: a *Compatible (H.264, up to 1080p)* checkbox under *Video quality*, and the summary line
-  names the MP4's video codec. CLI: `--h264`; `ytmd <url>` shows each resolution's codec, and the
+  GUI: a *Compatible (H.264, up to 1080p)* checkbox under *Video quality*, and the summary under
+  the pickers names the MP4's video codec. CLI: `--h264`; `ytmd <url>` shows each resolution's codec, and the
   compatible list when it differs. Library: `download_video_mp4(..., h264=False)` and
   `QualitySelection.h264`.
 
@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pycryptodomex 3.24.2, charset-normalizer 3.5.3, idna 3.22, PyYAML 6.0.5 and brotli 1.2.1.
 
 ### Fixed
+- **The window keeps its width whatever formats are ticked.** The summary under the quality pickers
+  grew with what was ticked (the MP4's codec, a longer total) and widened the window. It is now two
+  lines, always reserved, that wrap at the width of the URL box: the video's length and source
+  audio, then the MP4's codec and the estimated total.
 - **When newer engines need a newer Python, the app says so instead of offering an update that
   changes nothing.** The engine check now reads each release's Python requirement from PyPI. When
   this Python is too old, `ytmd --check-engine` prints *"A newer engine (X) needs Python Y+; this is
