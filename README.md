@@ -1,5 +1,7 @@
 # YouTube Media Downloader
 
+English · [繁體中文](README_zh.md)
+
 A desktop app and command-line tool that saves YouTube videos and audio as **MP4**, **MP3** or
 **WAV**: paste a link, tick the formats, click **Download**. It is built on
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org/), with a Tkinter
