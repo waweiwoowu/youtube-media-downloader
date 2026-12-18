@@ -5,9 +5,9 @@ paths:
 
 # ci: rules
 
-CI is one `check` job. The repository is private, so every Actions minute is billed, and each job
-is rounded up to a whole minute. The job's first step, the planner, picks from the changed files
-which of ruff, mypy and pytest to run. Read this before you edit a file under `.github/`.
+CI is one `check` job. The job's first step, the planner, picks from the changed files which of
+ruff, mypy and pytest to run. It was built while the repository was private and every minute was
+billed; on a public repository it saves time. Read this before you edit a file under `.github/`.
 
 ## Map
 
@@ -23,7 +23,7 @@ which of ruff, mypy and pytest to run. Read this before you edit a file under `.
   classes every negated path `none` (`python .github/scripts/ci_plan.py --files <path>`). Why: a
   change to that path alone would start no run, and its check would be skipped.
 - **Remove both `paths` lists if checks ever become required.** They're only safe while no check
-  can be required. Check: `docs/status.md#hosts` says whether branch protection is available. Why:
+  is required. Check: `docs/status.md#hosts` says whether any check is required. Why:
   a required check whose workflow never starts stays "Expected" forever.
 - **Keep the `pull_request` and `push` `paths` lists identical.** Check: compare the two lists in
   `ci.yml`. Why: otherwise a change starts a PR run but no run on `main`, or the other way round.

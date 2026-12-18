@@ -1,14 +1,16 @@
 name: CI
 
-# This repository is private, so every Actions minute is billed, and every job is rounded up to a
-# whole minute. So CI is ONE job. Its first step (.github/scripts/ci_plan.py) decides, from the
-# changed files, which of ruff / mypy / pytest it must run, and fails open to "run everything".
+# CI is ONE job. Its first step (.github/scripts/ci_plan.py) decides, from the changed files, which
+# of ruff / mypy / pytest it must run, and fails open to "run everything". It was built while the
+# repository was private, when every Actions minute was billed and every job rounded up to a whole
+# minute. A public repository runs standard runners free, so the planner now saves time, not money.
 # What runs when, and how to force a full run: docs/contributing.md#continuous-integration.
 
 on:
   pull_request:
     # Docs-only changes start no run at all. A workflow-level filter is safe here ONLY because no
-    # check can be required: on this plan (private repo, GitHub Free) branch protection answers 403.
+    # check is required: the private repository (GitHub Free) can't require one, and the public one
+    # doesn't, as it is archived soon after the release (docs/status.md#hosts).
     # If checks ever become required, REMOVE both `paths` lists (the planner already skips docs):
     # a required check whose workflow never starts stays "Expected" forever.
     # Negate only paths no check reads (the planner's `none` rules). Later patterns win: the last

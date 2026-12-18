@@ -3,6 +3,8 @@
 A desktop app (Tkinter GUI), a command-line tool, and a reusable Python library that download and
 convert YouTube videos/audio to **MP4 / MP3 / WAV**, built on `yt-dlp` + `ffmpeg`.
 
+**The project is complete:** `v0.3.0` is the final release ([Status](status.md)).
+
 This folder is the human-facing documentation. For the **engineering guide** (conventions and rules
 when changing the code) see [`AGENTS.md`](../AGENTS.md); for a quick project overview see the
 [`README`](../README.md).

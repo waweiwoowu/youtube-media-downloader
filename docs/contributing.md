@@ -1,5 +1,8 @@
 # Contributing
 
+**The project is complete; issues and pull requests are closed. Forks are welcome under the MIT
+license.** This page stays for them, and for anyone reading the code.
+
 How to set up a dev environment, run the gates, and the conventions to follow. The authoritative
 engineering rules are in [`AGENTS.md`](../AGENTS.md); this is the practical how-to.
 
@@ -98,10 +101,12 @@ scripts/check_guides.py` from your `PATH`; it needs only the standard library.
 ## Continuous integration
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on PRs, on pushes to `main`, on `v*`
-tags, and on demand. The repository is private, so every Actions minute is billed against the monthly
-quota, and **each job is rounded up to a whole minute**. That is why CI is a single `check` job. Its
-first step, [`.github/scripts/ci_plan.py`](../.github/scripts/ci_plan.py), decides from the changed
-files what the rest of the job runs. Keep it green. Network tests never run in CI.
+tags, and on demand. It is a single `check` job. Its first step,
+[`.github/scripts/ci_plan.py`](../.github/scripts/ci_plan.py), decides from the changed files what
+the rest of the job runs. It was built while the repository was private, when every Actions minute
+was billed and **each job was rounded up to a whole minute**; a public repository runs standard
+runners free, so the planner now saves time rather than money. Keep it green. Network tests never
+run in CI.
 
 **What runs when**
 
@@ -136,9 +141,9 @@ files what the rest of the job runs. Keep it green. Network tests never run in C
   catches two changes that were never tested together.
 - **Batch CI changes.** Any change to the workflow or the planner runs everything, so put related CI
   changes in one PR.
-- **The docs-only filter assumes no check is required.** On this plan (private repository, GitHub
-  Free) branch protection isn't available. If checks ever become required, remove the `paths` lists
-  from `ci.yml`, as the comment there explains.
+- **The docs-only filter assumes no check is required.** The private repository (GitHub Free) can't
+  require one, and the public one doesn't ([Status → Hosts](status.md#hosts)). If checks ever become
+  required, remove the `paths` lists from `ci.yml`, as the comment there explains.
 - A superseded PR run is cancelled when you push again; runs on `main` and tags are never cancelled.
   [Dependabot](../.github/dependabot.yml) bumps the GitHub Actions weekly, in one grouped PR.
 
