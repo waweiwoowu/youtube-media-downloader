@@ -14,7 +14,8 @@ release, publishing and archive, is
 
 - **The final release, `v0.3.0`:** an annotated tag on `35c82cb` (the merge of PR #32, 2026-12-22).
   Its GitHub release, on the public repository, was published on 2026-12-22 and is marked Latest; it
-  was re-created the same day, with the same notes, when the repository was (see Hosts). It
+  was re-created the same day, from the notes saved before the deletion, when the repository was
+  (see Hosts). It
   carries no uploaded asset, only GitHub's two source archives. Its notes are
   `## [0.3.0] - 2026-12-22` in [`CHANGELOG.md`](../CHANGELOG.md): what PRs #25–#30 merged (the
   Python 3.11 floor, tags and cover art, the compatible MP4, typed errors, the Windows install and

@@ -477,8 +477,10 @@ had 0 forks, 0 stars and only `main`, and the archive date stays about 2027-01-0
   - the settings in `docs/status.md` (Hosts);
   - no `CI` run, only Dependabot and the dependency graph.
 
-  The release wasn't read by the session: `gh release` is on its deny list. The owner's `gh release create`
-  printed the release's URL.
+  With the owner's leave for one `gh api` read, the session also read the release: `v0.3.0`, published
+  (05:40:46Z), not a draft or a pre-release, no asset, marked Latest. Its body isn't byte-identical to the notes
+  file the owner saved before the deletion. That file starts with a blank line and ends with two newlines, and
+  GitHub trims a body's surrounding whitespace, which is the likely difference; the session didn't diff further.
 - **Verification:** the guide check. **Not run:** pytest, ruff and mypy: the branch is docs-only, and the venv has no
   dev tools. The PR starts no CI run.
 - **Left, the owner's:** merging this branch, then step 7.
