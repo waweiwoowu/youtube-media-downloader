@@ -391,6 +391,24 @@ commit that adds this note):
    and `.tasks/analysis/commit-map.txt` (`03` §2, step 6). A session may prepare it; the owner merges it.
 7. **Two weeks later:** Settings → Archive (G7).
 
+**As built, steps 1–2** (2026-12-22, `release/v0.3.0`: `668c4c5`, and the commit that adds this note):
+- **Step 1:** E was merged on 2026-12-18 (PR #31; its CI run and the `main` push run passed). The owner used the
+  app from then until 2026-12-22, then ran `pytest -m network`: 1 passed, 327 deselected (6.83 s). The downloads
+  themselves were the owner's and aren't recorded here.
+- **Step 2:** `chore(release): v0.3.0`:
+  - both version files `0.3.0a2` → `0.3.0`;
+  - `CHANGELOG.md` cut as `## [0.3.0] - 2026-12-22`, whose summary says it is the final release and includes
+    `0.3.0-alpha.2`, with the compare links `v0.3.0-alpha.2...v0.3.0` and `v0.3.0...HEAD`;
+  - one stray blank line inside its *Added* group removed. No entry changed.
+
+  The second commit brings `docs/status.md`'s *Release* and *Next* up to date, plus this note and the status
+  lines.
+- **Verification:** the gate (dev venv, Python 3.12.10): 327 passed, 1 deselected; ruff and mypy clean; the guide
+  check passed with 0 failures and the same 95 notes. **Not run:** the PR's CI run, which runs every check
+  because `pyproject.toml` changed.
+- **Found for step 4:** `git filter-repo` isn't installed on the development machine (2026-12-22).
+- **Left, the owner's:** steps 3–7.
+
 ---
 
 ## What the owner does next

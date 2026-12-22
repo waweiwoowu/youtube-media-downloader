@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+**The final release.** The project is complete, and no version follows this one; the app keeps
+working by updating its download engine (Help → *Update download engine*), which needs no new
+release. It includes `0.3.0-alpha.2` (choose the quality, with estimated sizes; the engine's
+self-update; audio from the best-ranked stream; network errors reported as such), listed in its
+own section below. New since then: tags and cover art in MP3 and MP4; a compatible MP4 (H.264, up
+to 1080p); on Windows, `install.bat` checks Python, downloads ffmpeg and installs Deno, and
+`start.bat` opens the window without a console; Python 3.11 or newer is required, as yt-dlp needs
+it; and the `.exe` build is gone. The `YouTubeMediaDownloader` API is unchanged and its new
+arguments are optional; a download now replaces a file of the same name, and every download
+failure is a `YtmdError`.
+
 ### Added
 - **MP3 and MP4 downloads carry tags and the video's thumbnail as cover art**, on by default: the
   title, artist or uploader, date, the video's address and its description (and its chapters, when
@@ -26,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the pickers names the MP4's video codec. CLI: `--h264`; `ytmd <url>` shows each resolution's codec, and the
   compatible list when it differs. Library: `download_video_mp4(..., h264=False)` and
   `QualitySelection.h264`.
-
 - **Deno, the JavaScript runtime yt-dlp needs for YouTube, is installed with the app,** through
   yt-dlp's own `deno` extra (`yt-dlp[default,deno]`), so there's no separate Node.js install. The app
   finds it beside the environment's Python even when the environment isn't activated, and an engine
@@ -419,7 +431,8 @@ a test/lint/type/CI net, and a `docs/` guide set. The public core API
 - Virtual environment setup for development
 - Requirements.txt for dependency management
 
-[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.3.0-alpha.2...HEAD
+[Unreleased]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.3.0-alpha.2...v0.3.0
 [0.3.0-alpha.2]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.1...v0.3.0-alpha.2
 [0.2.1]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/waweiwoowu/youtube-media-downloader/compare/v0.1.0...v0.2.0
