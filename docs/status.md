@@ -1,6 +1,6 @@
 # Status
 
-Last checked **2026-12-22**, before `v0.3.0` is tagged. Each fact names where it was read; re-read it before relying on it.
+Last checked **2026-12-22**, after `v0.3.0` was released and the repository made public. Each fact names where it was read; re-read it before relying on it.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
 
@@ -12,22 +12,27 @@ release, publishing and archive, is
 
 ## Release
 
-- **Latest stable:** `v0.2.1`, an annotated tag on `c38afba` (the merge of PR #5, 2026-06-13). Its
-  GitHub release is still marked Latest. Read from `git for-each-ref refs/tags` and
-  `gh api repos/{owner}/{repo}/releases/latest`.
-- **Latest pre-release:** `v0.3.0-alpha.2`, an annotated tag on `d910792` (the merge of PR #22,
-  2026-11-27). Its GitHub release is marked pre-release and has no assets. Its notes are
-  `## [0.3.0-alpha.2]` in [`CHANGELOG.md`](../CHANGELOG.md). Read from
-  `gh api repos/{owner}/{repo}/releases`.
-- **Older tags:** `v0.1.0`, `v0.2.0` and the lightweight `v0.3.0-alpha.1` (no GitHub release; its
-  changes are listed under `[0.3.0-alpha.2]`). No release has ever carried an asset.
-- **The final release, `v0.3.0`:** prepared on `release/v0.3.0` (2026-12-22), following
-  [Releasing](releasing.md) steps 1–5. `## [0.3.0] - 2026-12-22` in
-  [`CHANGELOG.md`](../CHANGELOG.md) holds what PRs #25–#30 merged (2026-12-16 and 2026-12-17): the
+- **The final release, `v0.3.0`:** an annotated tag on `35c82cb` (the merge of PR #32, 2026-12-22).
+  Its GitHub release, on the public repository, was published on 2026-12-22 and is marked Latest. It
+  carries no uploaded asset, only GitHub's two source archives. Its notes are
+  `## [0.3.0] - 2026-12-22` in [`CHANGELOG.md`](../CHANGELOG.md): what PRs #25–#30 merged (the
   Python 3.11 floor, tags and cover art, the compatible MP4, typed errors, the Windows install and
-  start, and two smaller fixes. The version files say `0.3.0`. Not yet tagged: the owner merges,
-  tags, and creates its GitHub release on the public repository after publishing. Read from
-  `git log --merges --first-parent v0.3.0-alpha.2..origin/main` and `pyproject.toml`.
+  start, and two smaller fixes), plus everything in `0.3.0-alpha.2`. Read from
+  `git for-each-ref refs/tags` and
+  <https://github.com/waweiwoowu/youtube-media-downloader/releases/tag/v0.3.0>.
+- **Earlier tags:**
+  - `v0.2.1`, annotated, on `c98ce53` (PR #5, 2026-06-13);
+  - `v0.3.0-alpha.2`, annotated, on `e39f43b` (PR #22, 2026-11-27);
+  - `v0.1.0` and `v0.2.0`;
+  - the lightweight `v0.3.0-alpha.1`.
+
+  Their GitHub releases stayed in the private archive (see Hosts): a mirror push copies tags but not
+  releases, and [`03_going_public.md` §2](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#2-three-ways-to-publish)
+  makes only `v0.3.0`'s on the public repository. No release has ever carried an uploaded asset.
+- **Commit ids and PR numbers from before 2026-12-22** are the private archive's: publishing rewrote
+  every commit. [`commit-map.txt`](../.tasks/analysis/commit-map.txt) maps each old id to its id
+  here, for all 193 commits. PR numbers are the archive's; the public repository has none yet.
+  Read from `git rev-list --all` against the map, and `gh pr list --state all`.
 
 ## Hosts
 
@@ -35,25 +40,40 @@ release, publishing and archive, is
   pushes to `main`; 3.11–3.15 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
   no run. Read from [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`PYTHONS_CHECK`,
   `PYTHONS_FULL`, the `paths` filters).
-- **GitHub, today:** a private repository on the Free plan. Branch protection and rulesets answer
-  HTTP 403 ("Upgrade to GitHub Pro or make this repository public"), so no check can be required.
-  Only merge commits are allowed (squash and rebase merges are off), and head branches are deleted
-  on merge. Read from `gh api repos/{owner}/{repo}`, its `branches/main/protection` and
-  `rulesets`.
-- **GitHub, after `v0.3.0`:** a new **public** repository under the same name, made from a copy of
-  the history without the old `ffmpeg.exe` and with every author mapped to one no-reply address.
-  This repository is renamed, stays private, and is archived. Issues, wiki, projects and
-  discussions are off. **No check will be required**, so the `paths` filters in `ci.yml` stay safe.
-  The public repository is archived two weeks after the release, if nothing critical comes up.
-  The steps: [`03_going_public.md`](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md).
-  This section is rewritten once it's done.
-- **No standalone `.exe`:** `[Unreleased]` removes the PyInstaller build. The app runs from source
-  only.
-- **Development machine:** Windows 11; a Python 3.12.10 venv, rebuilt by `install.bat` on
-  2026-12-17 and given the dev tools again; Claude Code 2.1.332 (the CLI); Node 24.22.2; gh 2.103.3;
-  git 2.51.2 with `core.autocrlf=true`. The pre-commit hook is installed (pre-commit 4.7.0, in the
-  venv): `.git/hooks/pre-commit` runs ruff, mypy and, on Markdown changes, the guide check. Read
-  from each tool's `--version`, `git config core.autocrlf` and `ls .git/hooks`.
+  No `CI` run yet on the public repository: the push that published it started none. Only Dependabot
+  and the dependency graph have run. Read from `gh run list` (2026-12-22).
+- **GitHub:** `waweiwoowu/youtube-media-downloader`, a **public** repository created on 2026-12-22
+  from a filtered copy of the history, following
+  [`03_going_public.md` §2](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#2-three-ways-to-publish):
+  - no commit holds the old `ffmpeg.exe`;
+  - every author and committer is one GitHub no-reply address;
+  - all six tags are present.
+
+  Its settings follow [`03` §5](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#5-github-settings-after-publishing):
+  - the description and the six topics are set;
+  - issues, wiki, projects and discussions are off;
+  - secret scanning, push protection and Dependabot alerts are on, and Dependabot security updates
+    are off.
+
+  It has no ruleset or branch protection, so **no check is required**, and the `paths` filters in
+  `ci.yml` stay safe. **The merge settings are GitHub's defaults**, unlike the private repository's:
+  merge commits, squash and rebase are all allowed, and head branches aren't deleted on merge.
+  [`AGENTS.md` §12](../AGENTS.md#12--working-agreements) still asks for a merge commit. Read from
+  `git log --all`, `git tag -l`, `gh api repos/{owner}/{repo}`, its `rulesets` and
+  `vulnerability-alerts`.
+
+  It is archived two weeks after the release (about 2027-01-05), if nothing critical comes up.
+- **The private archive:** the original repository, renamed
+  `waweiwoowu/youtube-media-downloader-private`. It is private and archived, and keeps the original
+  commit ids, the pull requests (the last is #32), the CI runs and the earlier GitHub releases.
+  Read from `gh repo view` (2026-12-22).
+- **No standalone `.exe`:** `v0.3.0` removed the PyInstaller build. The app runs from source only.
+- **Development machine:** Windows 11. Claude Code 2.1.332 (the CLI), Node 24.22.2, gh 2.103.3, and
+  git 2.51.2 with `core.autocrlf=true`. The working copy is a fresh clone of the public repository,
+  and the old clone is kept beside it as `youtube-media-downloader-old`. The clone's Python 3.12.10
+  venv holds the app only (yt-dlp 2026.12.12): it has no dev tools (pytest, ruff, mypy, pre-commit),
+  and no pre-commit hook is installed. Read from each tool's `--version`, `pip list`,
+  `git config core.autocrlf` and `ls .git/hooks`.
 
 ## Gates
 
@@ -65,8 +85,9 @@ release, publishing and archive, is
 - **The guide check**, `python scripts/check_guides.py`, runs locally only, after a Markdown change.
   Its unit tests are part of pytest, and a change to the script runs them in CI (`TEST_INPUTS` in
   `.github/scripts/ci_plan.py`).
-- **Docs-only changes are gated only on the development machine.** CI doesn't start; the
-  pre-commit hook runs the guide check there, on commits that touch Markdown.
+- **Docs-only changes are gated only on the development machine.** CI doesn't start. The
+  pre-commit hook, once installed, runs the guide check there on commits that touch Markdown; until
+  then, run it by hand.
 
 ## Switches
 
@@ -100,5 +121,6 @@ Each was reasonable, and none belongs in a final release
 ## Next
 
 [Phase F](../.tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md#phase-f--release-publish-archive-pr-6-and-the-owner):
-the `v0.3.0` release branch waits for its merge and tag; then publishing, the GitHub settings, a last
-docs-only branch on the public repository, and the archive two weeks later.
+`v0.3.0` is released and the repository is public, with its settings. Left: this last docs-only
+branch on the public repository (step 6), then Settings → Archive about 2027-01-05, two weeks after
+the release (step 7).
