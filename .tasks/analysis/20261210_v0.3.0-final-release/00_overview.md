@@ -9,7 +9,7 @@ reach `main` on `docs/v0.3.0-final-release-plan`, before Phase A.
 separate, more general system takes over new features. So the plan holds only small fixes, one small feature, an
 easier start for people who don't program, and what a public release needs. Anything bigger is out of scope (`02` §6).
 **Status:** all decisions made (`05`). G1–G8 on 2026-12-11 and G9–G14 on 2026-12-16, all as recommended except
-G12, where the owner chose `README_zh.md`. Phases A–E are merged, and the owner's check of D passed; Phase F's release branch is prepared (`04`, As built), and the rest of F is the owner's: the merge, the tag, publishing and the archive.
+G12, where the owner chose `README_zh.md`. Phases A–E are merged, and the owner's check of D passed; Phase F's steps 1–5 are done: `v0.3.0` is released and the repository is public (2026-12-22). Step 6, the last docs-only branch, is prepared (`04`, As built); step 7, the archive, is the owner's.
 **Verified against:** yt-dlp 2026.10.26 (the development venv) and PyPI's 2026.12.6; Python 3.14.2; ffmpeg 8.1.1;
 the GitHub repository on 2026-12-10; the install and start path on 2026-12-11.
 

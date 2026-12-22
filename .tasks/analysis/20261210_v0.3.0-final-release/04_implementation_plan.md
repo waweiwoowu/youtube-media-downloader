@@ -409,6 +409,33 @@ commit that adds this note):
 - **Found for step 4:** `git filter-repo` isn't installed on the development machine (2026-12-22).
 - **Left, the owner's:** steps 3–7.
 
+**As built, steps 3–6** (2026-12-22, `docs/status-after-publishing` on the public repository: two commits, and the
+one that adds this note). Steps 3–5 were the owner's; the session read their result:
+- **Step 3:** PR #32 (private) merged as `35c82cb`, tagged with the annotated `v0.3.0`. Ids are the public
+  repository's from here on: `.tasks/analysis/commit-map.txt` traces the older ones.
+- **Step 4 (`03` §2):**
+  - the public repository was created on 2026-12-22;
+  - its history has no `ffmpeg.exe`, one no-reply identity and all six tags;
+  - the map covers every one of its 193 commits;
+  - the `v0.3.0` GitHub release was published there the same day, marked Latest, with no uploaded asset;
+  - the private repository is renamed `youtube-media-downloader-private` and archived.
+- **Step 5 (`03` §5):** as planned. The description, the six topics, issues, wiki, projects and discussions off,
+  secret scanning, push protection and Dependabot alerts on, no ruleset. Two things `03` §5 doesn't list:
+  - Dependabot security updates are off;
+  - the merge settings are GitHub's defaults: squash and rebase allowed, head branches kept after merge. The
+    private repository allowed merge commits only and deleted head branches.
+
+  Both are the owner's to change or keep. No `CI` run has happened on the public repository yet.
+- **Step 6:**
+  - `docs(analysis): add the map of rewritten commit ids`: filter-repo's map, unchanged, under a two-line header;
+  - `docs(status): record the release and the public repository`: *Release* and *Hosts*, plus the *Gates* line
+    and *Next* they made wrong;
+  - this note, the index row and a line on the map in `.tasks/analysis/README.md`, and the overview's status.
+- **Verification:** the guide check, 0 failures and the same 95 notes. **Not run:** pytest, ruff and mypy. The
+  branch is docs-only, and the fresh clone's venv holds the app only, with no dev tools and no pre-commit hook.
+  The PR starts no CI run (`.tasks/**` and `**/*.md` are excluded).
+- **Left, the owner's:** merging this branch (the public repository's first PR), then step 7.
+
 ---
 
 ## What the owner does next
