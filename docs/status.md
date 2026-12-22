@@ -1,6 +1,6 @@
 # Status
 
-Last checked **2026-12-18**, before `v0.3.0`. Each fact names where it was read; re-read it before relying on it.
+Last checked **2026-12-22**, before `v0.3.0` is tagged. Each fact names where it was read; re-read it before relying on it.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
 
@@ -21,11 +21,12 @@ release, publishing and archive, is
   `gh api repos/{owner}/{repo}/releases`.
 - **Older tags:** `v0.1.0`, `v0.2.0` and the lightweight `v0.3.0-alpha.1` (no GitHub release; its
   changes are listed under `[0.3.0-alpha.2]`). No release has ever carried an asset.
-- **The final release, `v0.3.0`:** not yet cut. `## [Unreleased]` holds what PRs #25–#30 merged
-  (2026-12-16 and 2026-12-17): the Python 3.11 floor, tags and cover art, the compatible MP4, typed
-  errors, the Windows install and start, and two smaller fixes. The version files still say
-  `0.3.0a2`. Its release branch follows [Releasing](releasing.md) steps 1–5, after a few days of
-  normal use. Read from
+- **The final release, `v0.3.0`:** prepared on `release/v0.3.0` (2026-12-22), following
+  [Releasing](releasing.md) steps 1–5. `## [0.3.0] - 2026-12-22` in
+  [`CHANGELOG.md`](../CHANGELOG.md) holds what PRs #25–#30 merged (2026-12-16 and 2026-12-17): the
+  Python 3.11 floor, tags and cover art, the compatible MP4, typed errors, the Windows install and
+  start, and two smaller fixes. The version files say `0.3.0`. Not yet tagged: the owner merges,
+  tags, and creates its GitHub release on the public repository after publishing. Read from
   `git log --merges --first-parent v0.3.0-alpha.2..origin/main` and `pyproject.toml`.
 
 ## Hosts
@@ -99,4 +100,5 @@ Each was reasonable, and none belongs in a final release
 ## Next
 
 [Phase F](../.tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md#phase-f--release-publish-archive-pr-6-and-the-owner):
-a few days of normal use, then the `v0.3.0` release, publishing, and the archive two weeks later.
+the `v0.3.0` release branch waits for its merge and tag; then publishing, the GitHub settings, a last
+docs-only branch on the public repository, and the archive two weeks later.
