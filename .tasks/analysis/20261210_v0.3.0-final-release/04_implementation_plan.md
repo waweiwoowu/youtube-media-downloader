@@ -436,6 +436,57 @@ one that adds this note). Steps 3–5 were the owner's; the session read their r
   The PR starts no CI run (`.tasks/**` and `**/*.md` are excluded).
 - **Left, the owner's:** merging this branch (the public repository's first PR), then step 7.
 
+**As built, the identity fix** (2026-12-22, `docs/record-identity-fix`). The owner merged step 6's branch as the
+public repository's PR #1. Its three commits had been made with the owner's global git e-mail, then a personal
+address, and they reached `main` through the merge. Every other commit, GitHub's merges included, uses the no-reply
+address. A rewrite in place couldn't remove them: GitHub keeps a merged PR's refs read-only (`03` §2, column B). So
+the public repository was re-created from a corrected copy, the way G1 made it (`03` §2, option C). The repository
+had 0 forks, 0 stars and only `main`, and the archive date stays about 2027-01-05.
+- **The session's copy:** a bare clone (not `--mirror`) of the public repository, rewritten by
+  `git filter-repo --mailmap` with G1's mailmap. The check:
+  - every author and committer is the no-reply identity (361) or GitHub's (33);
+  - `35c82cb`, the 193 commits before it and all six tags (their tag objects too) kept their ids. Only the four
+    commits after `35c82cb` changed: the mailmap also maps the no-reply address to one name, so the merge's author
+    name, then the GitHub display name, became that name, like every other merge's;
+  - the new `main`'s tree is identical to the old one's;
+  - the only refs are `refs/heads/main` and the six tags, and no commit contains `ffmpeg.exe`;
+  - the personal address is in no identity, commit or tag message, or file of any commit.
+- **The owner:** turned on Settings → Emails → "Block command line pushes that expose my email" (with "Keep my
+  email addresses private") before pushing. Then the owner:
+  - deleted the public repository and created it again, empty, with the same name and description;
+  - pushed `main` and the six tags;
+  - re-created the `v0.3.0` release from its saved notes, with no asset, marked Latest;
+  - re-applied `03` §5;
+  - set the merge settings to match `AGENTS.md` §12: merge commits only, and head branches deleted on merge;
+  - re-synced this clone.
+
+  git's global `user.email` is now the no-reply address.
+- **The ids** (also in [`commit-map-identity-fix.txt`](../commit-map-identity-fix.txt)):
+
+  | Commit | Old | New |
+  |---|---|---|
+  | `docs(analysis): add the map of rewritten commit ids` | `18441ca` | `33b0607` |
+  | `docs(status): record the release and the public repository` | `126054b` | `0c47321` |
+  | `docs(analysis): record Phase F steps 3-6` | `cfbbace` | `aec1626` |
+  | `Merge pull request #1 …` | `97a5391` | `458096b` |
+
+- **The session read the result on GitHub:**
+  - `main` at `458096b`, with the same identities as the copy;
+  - the six tags, with `v0.3.0` on `35c82cb`;
+  - no `refs/pull/` and no pull requests, and the four old ids answer "No commit found";
+  - the settings in `docs/status.md` (Hosts);
+  - no `CI` run, only Dependabot and the dependency graph.
+
+  With the owner's leave for one `gh api` read, the session also read the release: `v0.3.0`, published
+  (05:40:46Z), not a draft or a pre-release, no asset, marked Latest. Its body isn't byte-identical to the notes
+  file the owner saved before the deletion: that file starts with a blank line and ends with two newlines, which
+  GitHub trims. The release page, which the owner sent, matches the file otherwise: the same summary, the same four
+  sections with 3, 6, 5 and 2 entries, and the same "Full changelog" link; only GitHub's two source archives under
+  Assets.
+- **Verification:** the guide check. **Not run:** pytest, ruff and mypy: the branch is docs-only, and the venv has no
+  dev tools. The PR starts no CI run.
+- **Left, the owner's:** merging this branch, then step 7.
+
 ---
 
 ## What the owner does next

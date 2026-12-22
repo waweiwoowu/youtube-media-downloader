@@ -13,7 +13,8 @@ release, publishing and archive, is
 ## Release
 
 - **The final release, `v0.3.0`:** an annotated tag on `35c82cb` (the merge of PR #32, 2026-12-22).
-  Its GitHub release, on the public repository, was published on 2026-12-22 and is marked Latest. It
+  Its GitHub release, on the public repository, was published on 2026-12-22 and is marked Latest; it
+  was re-created the same day, with the same notes, when the repository was (see Hosts). It
   carries no uploaded asset, only GitHub's two source archives. Its notes are
   `## [0.3.0] - 2026-12-22` in [`CHANGELOG.md`](../CHANGELOG.md): what PRs #25–#30 merged (the
   Python 3.11 floor, tags and cover art, the compatible MP4, typed errors, the Windows install and
@@ -31,8 +32,11 @@ release, publishing and archive, is
   makes only `v0.3.0`'s on the public repository. No release has ever carried an uploaded asset.
 - **Commit ids and PR numbers from before 2026-12-22** are the private archive's: publishing rewrote
   every commit. [`commit-map.txt`](../.tasks/analysis/commit-map.txt) maps each old id to its id
-  here, for all 193 commits. PR numbers are the archive's; the public repository has none yet.
-  Read from `git rev-list --all` against the map, and `gh pr list --state all`.
+  here, for all 193 commits. The four commits after `35c82cb` were rewritten once more when the
+  public repository was re-created:
+  [`commit-map-identity-fix.txt`](../.tasks/analysis/commit-map-identity-fix.txt) maps them. PR
+  numbers are the archive's; the public repository has none yet. Read from `git rev-list --all`
+  against the maps, and `gh pr list --state all`.
 
 ## Hosts
 
@@ -40,27 +44,37 @@ release, publishing and archive, is
   pushes to `main`; 3.11–3.15 on `v*` tags and manual runs. Docs-only and `.claude/` changes start
   no run. Read from [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`PYTHONS_CHECK`,
   `PYTHONS_FULL`, the `paths` filters).
-  No `CI` run yet on the public repository: the push that published it started none. Only Dependabot
-  and the dependency graph have run. Read from `gh run list` (2026-12-22).
+  No `CI` run yet on the public repository: the pushes that published it started none. Only
+  Dependabot and the dependency graph have run. Read from `gh run list` (2026-12-22).
 - **GitHub:** `waweiwoowu/youtube-media-downloader`, a **public** repository created on 2026-12-22
   from a filtered copy of the history, following
-  [`03_going_public.md` §2](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#2-three-ways-to-publish):
+  [`03_going_public.md` §2](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#2-three-ways-to-publish).
+  **It was re-created the same day, 2026-12-22,** the same way: the three commits of its first PR
+  carried a personal e-mail address, and GitHub keeps a merged PR's commits reachable, so the owner
+  deleted the repository and pushed a copy re-filtered with the same mailmap. Only the four commits
+  after `35c82cb` changed (the
+  [As built note](../.tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md#phase-f--release-publish-archive-pr-6-and-the-owner)
+  in Phase F). Now:
   - no commit holds the old `ffmpeg.exe`;
-  - every author and committer is one GitHub no-reply address;
-  - all six tags are present.
+  - every author and committer is one GitHub no-reply address, or GitHub's own on its merge
+    commits;
+  - the only refs are `main` and all six tags, and it has no pull requests;
+  - the owner's GitHub account blocks command-line pushes that expose a private e-mail address.
 
-  Its settings follow [`03` §5](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#5-github-settings-after-publishing):
+  Its settings follow [`03` §5](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#5-github-settings-after-publishing),
+  re-applied on 2026-12-22:
   - the description and the six topics are set;
   - issues, wiki, projects and discussions are off;
   - secret scanning, push protection and Dependabot alerts are on, and Dependabot security updates
-    are off.
+    are off;
+  - the Actions token is read-only by default and can't approve pull requests.
 
   It has no ruleset or branch protection, so **no check is required**, and the `paths` filters in
-  `ci.yml` stay safe. **The merge settings are GitHub's defaults**, unlike the private repository's:
-  merge commits, squash and rebase are all allowed, and head branches aren't deleted on merge.
-  [`AGENTS.md` §12](../AGENTS.md#12--working-agreements) still asks for a merge commit. Read from
-  `git log --all`, `git tag -l`, `gh api repos/{owner}/{repo}`, its `rulesets` and
-  `vulnerability-alerts`.
+  `ci.yml` stay safe. **The merge settings match
+  [`AGENTS.md` §12](../AGENTS.md#12--working-agreements)**, as the private repository's did: merge
+  commits only (no squash, no rebase), and head branches are deleted on merge. Read from
+  `git log --all`, `git ls-remote`, `gh api repos/{owner}/{repo}`, its `rulesets`,
+  `vulnerability-alerts` and `actions/permissions/workflow` (2026-12-22).
 
   It is archived two weeks after the release (about 2027-01-05), if nothing critical comes up.
 - **The private archive:** the original repository, renamed
@@ -70,10 +84,12 @@ release, publishing and archive, is
 - **No standalone `.exe`:** `v0.3.0` removed the PyInstaller build. The app runs from source only.
 - **Development machine:** Windows 11. Claude Code 2.1.332 (the CLI), Node 24.22.2, gh 2.103.3, and
   git 2.51.2 with `core.autocrlf=true`. The working copy is a fresh clone of the public repository,
-  and the old clone is kept beside it as `youtube-media-downloader-old`. The clone's Python 3.12.10
-  venv holds the app only (yt-dlp 2026.12.12): it has no dev tools (pytest, ruff, mypy, pre-commit),
-  and no pre-commit hook is installed. Read from each tool's `--version`, `pip list`,
-  `git config core.autocrlf` and `ls .git/hooks`.
+  re-synced to the re-created one (`main` reset to `origin/main`), and the old clone is kept
+  beside it as `youtube-media-downloader-old`. git's global `user.email` (no local one is set) is
+  the GitHub no-reply address. The clone's Python 3.12.10 venv holds the app only (yt-dlp
+  2026.12.12): it has no dev tools (pytest, ruff, mypy, pre-commit), and no pre-commit hook is
+  installed. Read from each tool's `--version`, `pip list`, `git config core.autocrlf`,
+  `git config --show-origin user.email` and `ls .git/hooks`.
 
 ## Gates
 
@@ -121,6 +137,7 @@ Each was reasonable, and none belongs in a final release
 ## Next
 
 [Phase F](../.tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md#phase-f--release-publish-archive-pr-6-and-the-owner):
-`v0.3.0` is released and the repository is public, with its settings. Left: this last docs-only
-branch on the public repository (step 6), then Settings → Archive about 2027-01-05, two weeks after
-the release (step 7).
+`v0.3.0` is released and the repository is public, with its settings; step 6's docs-only branch is
+merged, and the repository re-created without the personal address. Left: the docs-only branch
+that records that fix, then Settings → Archive about 2027-01-05, two weeks after the release
+(step 7).

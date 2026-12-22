@@ -1,0 +1,7 @@
+# Commit ids rewritten by git filter-repo when this public repository was re-created from a corrected copy (2026-12-22; .tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md, Phase F, "As built, the identity fix").
+# Only the four commits after 35c82cb changed: the three of the first public PR and its merge. Every id in commit-map.txt, 35c82cb and the six tags are unchanged; "old" ids are no longer on GitHub.
+old                                      new
+126054b49dd6e42c236800b768e375b4fdb8adb1 0c47321b920c00f81dad748034b11a9409c1de8e
+18441ca96ccdda4966483b967751c70c01c750e3 33b0607398032d16ed6e900c1076ef51a363ad66
+97a53910ccc3a9c5f99f45fe329a2007e74df125 458096b2bf86393145e915377acf7fdba2c9fde3
+cfbbace00b5d9132e86c5814bb9601ed5caeb07f aec1626e5976c7b25ead8e30e5a524ada48779cc
