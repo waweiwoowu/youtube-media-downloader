@@ -1,6 +1,7 @@
 # Status
 
 Last checked **2026-12-22**, after `v0.3.0` was released and the repository made public. Each fact names where it was read; re-read it before relying on it.
+Its own pull requests and [Next](#next) were read on **2026-12-31**.
 This page holds status only: the rules are in [`AGENTS.md`](../AGENTS.md), and the status of each
 design folder is in the [design index](../.tasks/analysis/README.md).
 
@@ -35,7 +36,7 @@ release, publishing and archive, is
   here, for all 193 commits. The four commits after `35c82cb` were rewritten once more when the
   public repository was re-created:
   [`commit-map-identity-fix.txt`](../.tasks/analysis/commit-map-identity-fix.txt) maps them. PR
-  numbers are the archive's; the public repository has none yet. Read from `git rev-list --all`
+  numbers on this page are the archive's. The public repository counts its own from 1 (2026-12-22). Read from `git rev-list --all`
   against the maps, and `gh pr list --state all`.
 
 ## Hosts
@@ -58,7 +59,7 @@ release, publishing and archive, is
   - no commit holds the old `ffmpeg.exe`;
   - every author and committer is one GitHub no-reply address, or GitHub's own on its merge
     commits;
-  - the only refs are `main` and all six tags, and it has no pull requests;
+  - the only refs are `main`, all six tags and those of its own pull requests;
   - the owner's GitHub account blocks command-line pushes that expose a private e-mail address.
 
   Its settings follow [`03` §5](../.tasks/analysis/20261210_v0.3.0-final-release/03_going_public.md#5-github-settings-after-publishing),
@@ -138,6 +139,5 @@ Each was reasonable, and none belongs in a final release
 
 [Phase F](../.tasks/analysis/20261210_v0.3.0-final-release/04_implementation_plan.md#phase-f--release-publish-archive-pr-6-and-the-owner):
 `v0.3.0` is released and the repository is public, with its settings; step 6's docs-only branch is
-merged, and the repository re-created without the personal address. Left: the docs-only branch
-that records that fix, then Settings → Archive about 2027-01-05, two weeks after the release
-(step 7).
+merged, and the repository re-created without the personal address, which its first pull request
+records. Left: Settings → Archive about 2027-01-05, two weeks after the release (step 7).
