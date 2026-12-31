@@ -14,7 +14,7 @@ engineering rules are in [`AGENTS.md`](../AGENTS.md); this is the practical how-
 - [Continuous integration](#continuous-integration)
 - [Project layout](#project-layout)
 - [Conventions](#conventions)
-- [Agent git guard](#agent-git-guard)
+- [Deny rules and the guard](#deny-rules-and-the-guard)
 
 ## Dev setup
 
@@ -179,46 +179,33 @@ Each rule is written once, in [`AGENTS.md`](../AGENTS.md). Where to find the one
 - **What never to commit** (generated or ignored artifacts, `ffmpeg.exe`, secrets): the never-list
   in [§12](../AGENTS.md#12--working-agreements).
 
-## Agent git guard
+## Deny rules and the guard
 
 Agent sessions work under a standing git grant
-([`AGENTS.md` §12](../AGENTS.md#12--working-agreements)). Two parts of the committed
-[`.claude/settings.json`](../.claude/settings.json) stop the actions the grant keeps for the owner:
+([`AGENTS.md` §12](../AGENTS.md#12--working-agreements)). Two things stop the actions the grant
+keeps for the owner:
 
-- **Deny rules** (`permissions.deny`, in both the Bash and PowerShell forms) for pushing `main`,
-  force-pushes, tags, remote branch deletes, `--no-verify`, `gh pr merge`, `gh release`,
-  `gh repo edit|delete`, and reading `.env` files. They apply in any clone with no trust step, but
-  only to the spelling they name: `git -C . push origin main` gets past them.
-- **The guard**, [`.claude/hooks/git-guard.mjs`](../.claude/hooks/git-guard.mjs), a `PreToolUse`
-  hook on the Bash and PowerShell tools. It reads the command text: chains, nested shells, quoted
-  programs, Git Bash `/c/...` paths, and an earlier `cd` or `git switch` in the same command. It
-  blocks, with a message back to the session:
-  - committing, merging, cherry-picking or rebasing on `main`; pushing to `main`; `git pull` on
-    `main` without `--ff-only`;
-  - creating, moving, deleting or pushing tags; force-pushes; `--no-verify`; deleting remote
-    branches;
-  - `gh pr merge`; every `gh release` verb but `list` and `view`; `gh repo edit|delete|rename|archive`;
-    `gh secret|variable set|delete`; `gh workflow enable|disable`; `gh api` with a method other than
-    `GET`, or with fields and no explicit `-X GET`.
+- **Deny rules** (`permissions.deny` in the committed
+  [`.claude/settings.json`](../.claude/settings.json), in both the Bash and PowerShell forms) for
+  pushing `main`, force-pushes, tags, remote branch deletes, `--no-verify`, `gh pr merge`,
+  `gh release`, `gh repo edit|delete`, and reading `.env` files. They apply in any clone with no
+  trust step, but only to the spelling they name: `git -C . push origin main` gets past them.
+- **A guard, on the owner's PC only.** It is in the owner's `dev-kit` repository and reads each
+  command of every Claude Code session there before it runs, in all projects: chains, nested shells,
+  quoted programs, and an earlier `cd` or `git switch` in the same command. It blocks, with a message
+  back to the session:
+  - committing, merging, cherry-picking or rebasing on `main`, and pushing `main`;
+  - setting, deleting or pushing tags; force-pushes; `--no-verify`; deleting remote branches;
+  - `gh pr merge`; a change to a GitHub release, the repository, its secrets, variables or workflows,
+    also through `gh api`;
+  - what would show a key or a password.
 
-**Neither is a security boundary.** The guard reads text and never runs a shell. It can't see git
-aliases, scripts that run git, or the rewriting of a topic branch that's already pushed; the grant
-covers those in words, and the reviewer has the last word. It errs toward blocking, so a command
-whose branch it can't tell (`cd "$VAR"`, a missing directory) is blocked, and so is
-`gh api graphql -f ...`. If it blocks something it shouldn't, say so; don't rephrase the command
-around it.
+**Neither is a security boundary.** Both read text and never run a shell. They can't see git aliases,
+scripts that run git, or the rewriting of a topic branch that's already pushed; the grant covers those
+in words. GitHub has no lock on `main` here ([Hosts](status.md#hosts)), so the reviewer has the last
+word. If something is blocked that shouldn't be, say so; don't rephrase the command around it.
 
-Run its tests after changing it (Node 22+; `node --test` doesn't take a bare directory):
-
-```bash
-node --test ".claude/hooks/*.test.mjs"
-```
-
-The hook runs `node` with `onFailure: "block"`, so **if `node` is missing, every shell command in
-a session is blocked.** That is on purpose: a guard that fails open in silence is worse. To get going
-again, install Node 22+, or delete the `hooks` block from `.claude/settings.json` in an editor (the
-shell is blocked) and tell the owner. In a session, `/hooks` lists the guard and `/permissions` lists
-the deny rules.
+In a session, `/permissions` lists the deny rules.
 
 Personal allow rules (one-off commands, paths on your machine) go in an untracked
 `.claude/settings.local.json`, never in the committed file. Let Claude Code create it (it adds the

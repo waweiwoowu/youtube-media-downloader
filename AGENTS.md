@@ -136,8 +136,7 @@ Design rationale: `.tasks/analysis/20260603_refactor-and-restructure/03_403_resi
 
 ## §10 — Tooling & CI
 
-- **Tests:** `pytest` (offline by default) must pass; the test rules: `.claude/rules/tests.md`. A
-  guard change also runs `node --test ".claude/hooks/*.test.mjs"`.
+- **Tests:** `pytest` (offline by default) must pass; the test rules: `.claude/rules/tests.md`.
 - **Guides:** after a Markdown change, `python scripts/check_guides.py` must pass (section citations,
   links and anchors, area-guide sizes).
 - **Lint/type:** `ruff check .` and `mypy src` must pass. `.pre-commit-config.yaml` runs them on commit

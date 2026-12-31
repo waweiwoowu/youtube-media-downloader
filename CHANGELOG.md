@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **The git guard for agent sessions** (dev tooling; no runtime change): `.claude/hooks/git-guard.mjs`
+  and its tests. On the owner's PC the guard in the `dev-kit` repository does its work, for all
+  projects at once. The deny rules in `.claude/settings.json` stay, for everybody
+  (`docs/contributing.md#deny-rules-and-the-guard`).
+
 ## [0.3.0] - 2026-12-22
 
 **The final release.** The project is complete, and no version follows this one; the app keeps
