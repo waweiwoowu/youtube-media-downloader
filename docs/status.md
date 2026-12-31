@@ -97,8 +97,6 @@ release, publishing and archive, is
 - **ruff, mypy and pytest (offline)** must pass ([`AGENTS.md` §10](../AGENTS.md#10--tooling--ci)).
   CI runs the ones its planner picks from the changed files.
 - **The network test**, `pytest -m network`, runs locally only: one real MP3 download.
-- **The guard tests**, `node --test ".claude/hooks/*.test.mjs"`, run locally only: `.claude/`
-  changes start no CI run.
 - **The guide check**, `python scripts/check_guides.py`, runs locally only, after a Markdown change.
   Its unit tests are part of pytest, and a change to the script runs them in CI (`TEST_INPUTS` in
   `.github/scripts/ci_plan.py`).

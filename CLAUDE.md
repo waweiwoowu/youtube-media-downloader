@@ -12,8 +12,8 @@ plans: `.tasks/analysis/README.md`. Releases: `docs/releasing.md`.
 - Start from the remote (AGENTS.md §12, step 2). Never trust a cached git snapshot, including the
   git status shown at session start.
 - Every turn ends with the live state and "what you do next" as numbered steps.
-- A guard (`.claude/hooks/git-guard.mjs`) blocks the owner's git actions. A block is a reason to
-  stop and ask, never to rephrase the command.
+- The deny rules in `.claude/settings.json`, and a guard on the owner's PC, block the owner's git
+  actions. A block is a reason to stop and ask, never to rephrase the command.
 
 ## Environment notes (the development machine)
 - Windows 11. The Bash tool is Git Bash (POSIX; paths look like `/c/Users/...`). The PowerShell
@@ -21,6 +21,6 @@ plans: `.tasks/analysis/README.md`. Releases: `docs/releasing.md`.
 - Run Python tools through the venv: `.venv\Scripts\python.exe -m pytest` (likewise `ruff`, `mypy`).
 - Write a commit message to a file and run `git commit -F <file>`: quoting and here-strings differ
   between the two shells.
-- `gh` is at `C:\Program Files\GitHub CLI\gh.exe` (on PATH in both shells). `node` 24 runs the guard.
+- `gh` is at `C:\Program Files\GitHub CLI\gh.exe` (on PATH in both shells).
 - `core.autocrlf=true`: the working tree is CRLF and the blobs are LF. Measure sizes and line
   endings on the blob (`git show HEAD:<file>`), not on the working tree.
